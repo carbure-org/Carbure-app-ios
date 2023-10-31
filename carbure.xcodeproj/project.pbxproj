@@ -8,15 +8,20 @@
 
 /* Begin PBXBuildFile section */
 		4F13FDF12AEDB56500B63CA2 /* Transaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FDF02AEDB56500B63CA2 /* Transaction.swift */; };
-		4F13FDF32AEDB7BF00B63CA2 /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FDF22AEDB7BF00B63CA2 /* Account.swift */; };
 		4F13FDF72AEDBA4A00B63CA2 /* TransactionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FDF62AEDBA4A00B63CA2 /* TransactionView.swift */; };
 		4F13FDF92AEDBB2700B63CA2 /* BudgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FDF82AEDBB2700B63CA2 /* BudgetView.swift */; };
-		4F13FDFC2AEDBCFD00B63CA2 /* Logger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FDFB2AEDBCFD00B63CA2 /* Logger.swift */; };
 		4F13FE012AEDCFE600B63CA2 /* TransactionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE002AEDCFE600B63CA2 /* TransactionRow.swift */; };
-		4F13FE042AEDD23A00B63CA2 /* TransactionList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE032AEDD23A00B63CA2 /* TransactionList.swift */; };
-		4F13FE072AEDDF5500B63CA2 /* Date.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE062AEDDF5500B63CA2 /* Date.swift */; };
 		4F13FE092AEDE19E00B63CA2 /* SettingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE082AEDE19E00B63CA2 /* SettingView.swift */; };
-		4F13FE0F2AEDE4CF00B63CA2 /* TrendView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE0E2AEDE4CF00B63CA2 /* TrendView.swift */; };
+		4F13FE192AEF0BFA00B63CA2 /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE182AEF0BFA00B63CA2 /* Category.swift */; };
+		4F6EAAAD2AEF99A8002B3505 /* Date.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAAA2AEF99A8002B3505 /* Date.swift */; };
+		4F6EAAAE2AEF99A8002B3505 /* AppData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAAB2AEF99A8002B3505 /* AppData.swift */; };
+		4F6EAAAF2AEF99A8002B3505 /* Logger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAAC2AEF99A8002B3505 /* Logger.swift */; };
+		4F6EAAB12AEF99C1002B3505 /* TransactionList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAB02AEF99C0002B3505 /* TransactionList.swift */; };
+		4F6EAAB32AEF9AE3002B3505 /* CarbureServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAB22AEF9AE3002B3505 /* CarbureServer.swift */; };
+		4F6EAAB52AEF9B60002B3505 /* SplashScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAB42AEF9B60002B3505 /* SplashScreenView.swift */; };
+		4F6EAAB72AEF9B6D002B3505 /* TrendView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAB62AEF9B6D002B3505 /* TrendView.swift */; };
+		4F6EAAB92AEFE2AF002B3505 /* TransactionDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAB82AEFE2AF002B3505 /* TransactionDetail.swift */; };
+		4F6EAABB2AF06568002B3505 /* Budget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAABA2AF06568002B3505 /* Budget.swift */; };
 		4F7362CA2AE86AF0005D7397 /* CarbureApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7362C92AE86AF0005D7397 /* CarbureApp.swift */; };
 		4F7362CC2AE86AF0005D7397 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7362CB2AE86AF0005D7397 /* MainView.swift */; };
 		4F7362CE2AE86AF2005D7397 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F7362CD2AE86AF2005D7397 /* Assets.xcassets */; };
@@ -25,15 +30,20 @@
 
 /* Begin PBXFileReference section */
 		4F13FDF02AEDB56500B63CA2 /* Transaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transaction.swift; sourceTree = "<group>"; };
-		4F13FDF22AEDB7BF00B63CA2 /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Account.swift; path = ../../../../../Account.swift; sourceTree = "<group>"; };
 		4F13FDF62AEDBA4A00B63CA2 /* TransactionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionView.swift; sourceTree = "<group>"; };
 		4F13FDF82AEDBB2700B63CA2 /* BudgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetView.swift; sourceTree = "<group>"; };
-		4F13FDFB2AEDBCFD00B63CA2 /* Logger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Logger.swift; path = ../../../../../Logger.swift; sourceTree = "<group>"; };
 		4F13FE002AEDCFE600B63CA2 /* TransactionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionRow.swift; sourceTree = "<group>"; };
-		4F13FE032AEDD23A00B63CA2 /* TransactionList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TransactionList.swift; path = ../../../../../../TransactionList.swift; sourceTree = "<group>"; };
-		4F13FE062AEDDF5500B63CA2 /* Date.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Date.swift; path = ../../../../../Date.swift; sourceTree = "<group>"; };
 		4F13FE082AEDE19E00B63CA2 /* SettingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingView.swift; sourceTree = "<group>"; };
-		4F13FE0E2AEDE4CF00B63CA2 /* TrendView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TrendView.swift; path = ../../../../../../TrendView.swift; sourceTree = "<group>"; };
+		4F13FE182AEF0BFA00B63CA2 /* Category.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Category.swift; sourceTree = "<group>"; };
+		4F6EAAAA2AEF99A8002B3505 /* Date.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Date.swift; sourceTree = "<group>"; };
+		4F6EAAAB2AEF99A8002B3505 /* AppData.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppData.swift; sourceTree = "<group>"; };
+		4F6EAAAC2AEF99A8002B3505 /* Logger.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Logger.swift; sourceTree = "<group>"; };
+		4F6EAAB02AEF99C0002B3505 /* TransactionList.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TransactionList.swift; sourceTree = "<group>"; };
+		4F6EAAB22AEF9AE3002B3505 /* CarbureServer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CarbureServer.swift; sourceTree = "<group>"; };
+		4F6EAAB42AEF9B60002B3505 /* SplashScreenView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SplashScreenView.swift; sourceTree = "<group>"; };
+		4F6EAAB62AEF9B6D002B3505 /* TrendView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TrendView.swift; sourceTree = "<group>"; };
+		4F6EAAB82AEFE2AF002B3505 /* TransactionDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionDetail.swift; sourceTree = "<group>"; };
+		4F6EAABA2AF06568002B3505 /* Budget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Budget.swift; sourceTree = "<group>"; };
 		4F7362C62AE86AF0005D7397 /* carbure.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = carbure.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F7362C92AE86AF0005D7397 /* CarbureApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarbureApp.swift; sourceTree = "<group>"; };
 		4F7362CB2AE86AF0005D7397 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
@@ -55,8 +65,7 @@
 		4F13FDEF2AEDB53700B63CA2 /* Services */ = {
 			isa = PBXGroup;
 			children = (
-				4F13FDF02AEDB56500B63CA2 /* Transaction.swift */,
-				4F13FDF22AEDB7BF00B63CA2 /* Account.swift */,
+				4F6EAAB22AEF9AE3002B3505 /* CarbureServer.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -64,6 +73,7 @@
 		4F13FDF42AEDB90300B63CA2 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				4F13FE102AEEDC2B00B63CA2 /* SplashScreen */,
 				4F13FE0D2AEDE4A500B63CA2 /* Trend */,
 				4F13FE0B2AEDE1BE00B63CA2 /* Setting */,
 				4F13FE0A2AEDE1B800B63CA2 /* Budget */,
@@ -84,8 +94,9 @@
 		4F13FDFA2AEDBCE600B63CA2 /* Extensions */ = {
 			isa = PBXGroup;
 			children = (
-				4F13FDFB2AEDBCFD00B63CA2 /* Logger.swift */,
-				4F13FE062AEDDF5500B63CA2 /* Date.swift */,
+				4F6EAAAB2AEF99A8002B3505 /* AppData.swift */,
+				4F6EAAAA2AEF99A8002B3505 /* Date.swift */,
+				4F6EAAAC2AEF99A8002B3505 /* Logger.swift */,
 			);
 			path = Extensions;
 			sourceTree = "<group>";
@@ -95,7 +106,8 @@
 			children = (
 				4F13FDF62AEDBA4A00B63CA2 /* TransactionView.swift */,
 				4F13FE002AEDCFE600B63CA2 /* TransactionRow.swift */,
-				4F13FE032AEDD23A00B63CA2 /* TransactionList.swift */,
+				4F6EAAB02AEF99C0002B3505 /* TransactionList.swift */,
+				4F6EAAB82AEFE2AF002B3505 /* TransactionDetail.swift */,
 			);
 			path = Transaction;
 			sourceTree = "<group>";
@@ -119,9 +131,27 @@
 		4F13FE0D2AEDE4A500B63CA2 /* Trend */ = {
 			isa = PBXGroup;
 			children = (
-				4F13FE0E2AEDE4CF00B63CA2 /* TrendView.swift */,
+				4F6EAAB62AEF9B6D002B3505 /* TrendView.swift */,
 			);
 			path = Trend;
+			sourceTree = "<group>";
+		};
+		4F13FE102AEEDC2B00B63CA2 /* SplashScreen */ = {
+			isa = PBXGroup;
+			children = (
+				4F6EAAB42AEF9B60002B3505 /* SplashScreenView.swift */,
+			);
+			path = SplashScreen;
+			sourceTree = "<group>";
+		};
+		4F13FE172AEF0BE000B63CA2 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				4F13FE182AEF0BFA00B63CA2 /* Category.swift */,
+				4F13FDF02AEDB56500B63CA2 /* Transaction.swift */,
+				4F6EAABA2AF06568002B3505 /* Budget.swift */,
+			);
+			path = Models;
 			sourceTree = "<group>";
 		};
 		4F7362BD2AE86AF0005D7397 = {
@@ -143,6 +173,7 @@
 		4F7362C82AE86AF0005D7397 /* carbure */ = {
 			isa = PBXGroup;
 			children = (
+				4F13FE172AEF0BE000B63CA2 /* Models */,
 				4F13FDFA2AEDBCE600B63CA2 /* Extensions */,
 				4F13FDF52AEDB91B00B63CA2 /* App */,
 				4F13FDF42AEDB90300B63CA2 /* Views */,
@@ -231,17 +262,22 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4F6EAAB32AEF9AE3002B3505 /* CarbureServer.swift in Sources */,
 				4F7362CC2AE86AF0005D7397 /* MainView.swift in Sources */,
-				4F13FE072AEDDF5500B63CA2 /* Date.swift in Sources */,
-				4F13FE042AEDD23A00B63CA2 /* TransactionList.swift in Sources */,
+				4F6EAAB72AEF9B6D002B3505 /* TrendView.swift in Sources */,
+				4F6EAAB12AEF99C1002B3505 /* TransactionList.swift in Sources */,
+				4F6EAAAD2AEF99A8002B3505 /* Date.swift in Sources */,
 				4F13FDF92AEDBB2700B63CA2 /* BudgetView.swift in Sources */,
-				4F13FDF32AEDB7BF00B63CA2 /* Account.swift in Sources */,
+				4F13FE192AEF0BFA00B63CA2 /* Category.swift in Sources */,
+				4F6EAAB52AEF9B60002B3505 /* SplashScreenView.swift in Sources */,
 				4F13FDF72AEDBA4A00B63CA2 /* TransactionView.swift in Sources */,
-				4F13FDFC2AEDBCFD00B63CA2 /* Logger.swift in Sources */,
 				4F13FE012AEDCFE600B63CA2 /* TransactionRow.swift in Sources */,
 				4F7362CA2AE86AF0005D7397 /* CarbureApp.swift in Sources */,
+				4F6EAABB2AF06568002B3505 /* Budget.swift in Sources */,
+				4F6EAAB92AEFE2AF002B3505 /* TransactionDetail.swift in Sources */,
+				4F6EAAAF2AEF99A8002B3505 /* Logger.swift in Sources */,
+				4F6EAAAE2AEF99A8002B3505 /* AppData.swift in Sources */,
 				4F13FDF12AEDB56500B63CA2 /* Transaction.swift in Sources */,
-				4F13FE0F2AEDE4CF00B63CA2 /* TrendView.swift in Sources */,
 				4F13FE092AEDE19E00B63CA2 /* SettingView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -373,6 +409,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"carbure/Preview Content\"";
@@ -406,6 +443,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"carbure/Preview Content\"";

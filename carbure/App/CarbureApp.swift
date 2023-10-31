@@ -11,7 +11,7 @@ import SwiftUI
 struct CarbureApp: App {
     var body: some Scene {
         WindowGroup {
-            MainView()
+            SplashScreenView()
         }
     }
 }

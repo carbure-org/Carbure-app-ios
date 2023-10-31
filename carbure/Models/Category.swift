@@ -6,18 +6,77 @@
 //
 
 import Foundation
+import SwiftUI
 
 struct Category: Codable, Identifiable, Hashable{
     
     let id: String
-    let date: String
-    let rdate: String
+    let name: String
+    let parent_category: String
     let type: String
-    let label: String
-    let category: String
-    let amount: String
-    let card: String
-    let pointed: String
-    let user: String
+    let budget: String
+    let icon: String
+    let color: String
     
+    /**
+     * Return the default icon if set, the default one otherwise
+     */
+    func getIcon() -> String {
+        if icon.isEmpty {
+            return "star"
+        }
+        return icon
+    }
+    
+    /**
+     * Return true if the category is a root category
+     */
+    func isRoot() -> Bool {
+        if parent_category == "0" {
+            return true
+        }
+        return false
+    }
+    
+    /**
+     * Return the UIColor from the Color String value
+     */
+    func getColor() -> UIColor {
+        
+        var categoryColor: String = color
+        
+        if !isRoot() {
+            let parentCategory = CarbureServer.getCategory(categoryId: parent_category)
+            categoryColor = parentCategory.color
+        }
+        
+        switch categoryColor {
+            case "red":
+                return UIColor.red
+            case "blue":
+                return UIColor.blue
+            case "green":
+                return UIColor.green
+            case "purple":
+                return UIColor.purple
+            case "yellow":
+                return UIColor.yellow
+            case "brown":
+                return UIColor.brown
+            case "cyan":
+                return UIColor.cyan
+            case "darkGray":
+                return UIColor.darkGray
+            case "gray":
+                return UIColor.gray
+            case "magenta" :
+                return UIColor.magenta
+            case "pink":
+                return UIColor.systemPink
+            case "orange":
+                return UIColor.orange
+            default:
+                return UIColor.systemPink
+        }
+    }
 }

@@ -1,0 +1,30 @@
+//
+//  TrendView.swift
+//  carbure
+//
+//  Created by Ludovic Toinel on 29/10/2023.
+//
+
+import SwiftUI
+
+struct TrendView: View {
+    
+    var body: some View {
+        
+        VStack {
+            
+            // App Title
+            Text("Trends")
+                .bold()
+                .font(Font.custom("Helvetica Neue", size: 30.0))
+            
+            Spacer()
+        }
+        
+    }
+}
+
+#Preview {
+    TrendView()
+}
+

@@ -8,34 +8,26 @@
 import SwiftUI
 
 struct TransactionView: View {
-    
-    @State var transactions: [Transaction]?
-    
+
     var body: some View {
         
         VStack {
             
+            let transactions = CarbureServer.getPendingTransactions()
+            
             // Transaction list
-            if let transactions {
+            if  !transactions.isEmpty {
           
                 TransactionList(transactions: transactions)
          
             } else {
-                Text("No data available")
+                Text("No transactions available")
             }
             
             Spacer()
     
         }
         .contentMargins(0)
-        .task {
-            do {
-                transactions = try await Account.getPendingTransactions()
-            } catch {
-                transactions = nil
-            }
-        }
-        
     }
 }
 

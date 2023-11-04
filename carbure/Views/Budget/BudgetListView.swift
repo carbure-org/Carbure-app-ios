@@ -22,7 +22,7 @@ struct BudgetListView: View {
                     
                     NavigationLink(destination: BudgetGraphView(budget:budget)) {
                        
-                        BudgetRowView(budget: <#T##Budget#>)
+                        BudgetRowView(budget:budget)
                         
                     }
                 }

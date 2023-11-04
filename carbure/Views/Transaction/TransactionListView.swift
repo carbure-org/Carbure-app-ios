@@ -8,7 +8,7 @@
 import SwiftUI
 
 
-struct TransactionList: View {
+struct TransactionListView: View {
     
    @State var transactions : [Transaction]
     
@@ -18,7 +18,7 @@ struct TransactionList: View {
         NavigationSplitView {
             List(transactions) { transaction in
                 NavigationLink(destination: TransactionDetail(transaction: transaction)) {
-                    TransactionRow(transaction: transaction)
+                    TransactionRowView(transaction: transaction)
                 }
             }
         } detail: {
@@ -28,5 +28,5 @@ struct TransactionList: View {
 }
 
 #Preview {
-    TransactionList(transactions:CarbureServer.getPendingTransactions())
+    TransactionListView(transactions:CarbureServer.getPendingTransactions())
 }

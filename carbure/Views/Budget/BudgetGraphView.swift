@@ -1,0 +1,79 @@
+//
+//  ProgressBarView.swift
+//  carbure
+//
+//  Created by Ludovic Toinel on 31/10/2023.
+//
+import SwiftUI
+
+struct BudgetGraphView: View {
+    
+    @State var budget : Budget
+
+    var body: some View {
+        
+        let max : Float = Float(budget.max)!
+        let consummed : Float = Float(budget.consummed)!
+        let progress : Float = Float(budget.progress)!
+        let category : Category = CarbureServer.getCategory(categoryId: budget.id)
+        
+
+        ZStack {
+            
+            // The Cicle
+            Circle()
+                .stroke(lineWidth: 30.0)
+                .opacity(0.4)
+                .foregroundColor(Color(uiColor: .lightGray))
+                .background(Circle().foregroundColor(Color(uiColor: category.getColor())).padding(15).opacity(0.5))
+            
+            Circle()
+                .trim(from: 0.0, to: CGFloat(min(progress/100, 1.0)))
+                .stroke(style: StrokeStyle(lineWidth: 30.0, lineCap: .round, lineJoin: .round))
+                .foregroundColor(Color(uiColor: getGraphColor(value: progress)))
+                .rotationEffect(Angle(degrees: 270.0))
+                
+            
+            VStack{
+                
+                // The Category of transaction
+                Image(systemName: category.getIcon())
+                    .font(.title)
+                    .frame(width: 30, height: 30)
+                    .padding(8)
+                
+                // The category name
+                Text(category.name)
+                    .font(Font.custom("Futura", size: 20))
+                
+                // The buget consummed
+                Text(String(format: "%.0f %%", progress))
+                    .font(Font.custom("Futura Bold", size: 20))
+                    .padding(10)
+                
+                HStack {
+                    
+                    // The total amount in euros
+                    Text(String(format: "%.0f €", consummed))
+                        .font(Font.custom("Futura Bold", size: 15))
+                    
+                    // The initial budget
+                    Text(" / " + String(format: "%.0f €", max))
+                        .font(Font.custom("Futura", size: 10))
+                }
+     
+            } .foregroundColor(.white)
+        }
+    }
+    
+    func getGraphColor(value: Float) -> UIColor{
+        var color : UIColor = UIColor.green
+        
+        if value > 90 && value <= 100 {
+            color = UIColor.orange
+        } else if  value > 100 {
+            color = UIColor.red
+        }
+        return color
+    }
+}

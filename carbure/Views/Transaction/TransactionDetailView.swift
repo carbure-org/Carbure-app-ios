@@ -8,7 +8,7 @@
 import SwiftUI
 
 
-struct TransactionDetail: View {
+struct TransactionDetailView: View {
     
     @State var transaction : Transaction
     
@@ -65,6 +65,6 @@ struct TransactionDetail: View {
 }
 
 #Preview {
-    TransactionDetail(transaction : Transaction(id: "1", date: "2023-04-02", rdate: "2023-04-03", type: "7", label: "FACTURE CARTE DU 081023 SARL GALIPY SAINT SEBA", category: "1", amount: "100.10", card: "XXXXXX XXXXX XXXX", pointed: "0", user: "1"))
+    TransactionDetailView(transaction : Transaction(id: "1", date: "2023-04-02", rdate: "2023-04-03", type: "7", label: "FACTURE CARTE DU 081023 SARL GALIPY SAINT SEBA", category: "1", amount: "100.10", card: "XXXXXX XXXXX XXXX", pointed: "0", user: "1"))
     
 }

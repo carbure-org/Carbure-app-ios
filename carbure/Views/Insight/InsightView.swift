@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct TrendView: View {
+struct InsightView: View {
     
     var body: some View {
         
@@ -25,6 +25,6 @@ struct TrendView: View {
 }
 
 #Preview {
-    TrendView()
+    InsightView()
 }
 

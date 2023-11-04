@@ -13,16 +13,25 @@ struct BudgetListView: View {
     
     var body: some View {
         
-        HStack {
-            
+        // We show all the transactions
+        NavigationSplitView {
+
             List(budgets) { budget in
                 
                 if (budget.max != "0"){
-
-                    ProgressBarView(budget:budget).padding(40)
+                    
+                    NavigationLink(destination: BudgetGraphView(budget:budget)) {
+                       
+                        BudgetRowView(budget: <#T##Budget#>)
+                        
+                    }
                 }
             }
+            
+        } detail: {
+            Text("Select a budget line")
         }
+        
     }
 }
 

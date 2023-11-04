@@ -18,7 +18,7 @@ struct TransactionView: View {
             // Transaction list
             if  !transactions.isEmpty {
           
-                TransactionList(transactions: transactions)
+                TransactionListView(transactions: transactions)
          
             } else {
                 Text("No transactions available")

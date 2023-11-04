@@ -44,14 +44,14 @@ struct MainView: View {
             
         
             // Display the budget view
-            BudgetView()
+            BudgetListView()
             .tabItem {
                         Text("Budget")
                         Image(systemName: "gauge.open.with.lines.needle.33percent")
             }
             
             // Display the budget view
-            TrendView()
+            InsightView()
             .tabItem {
                         Text("Insights")
                         Image(systemName: "wand.and.stars")

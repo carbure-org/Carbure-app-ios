@@ -17,7 +17,6 @@ struct BudgetGraphView: View {
         let progress : Float = Float(budget.progress)!
         let category : Category = CarbureServer.getCategory(categoryId: budget.id)
         
-
         ZStack {
             
             // The Cicle

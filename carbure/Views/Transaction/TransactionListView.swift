@@ -17,7 +17,7 @@ struct TransactionListView: View {
         // We show all the transactions
         NavigationSplitView {
             List(transactions) { transaction in
-                NavigationLink(destination: TransactionDetail(transaction: transaction)) {
+                NavigationLink(destination: TransactionDetailView(transaction: transaction)) {
                     TransactionRowView(transaction: transaction)
                 }
             }

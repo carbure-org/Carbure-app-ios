@@ -12,8 +12,21 @@ struct Budget: Codable, Identifiable, Hashable{
     
     let id: String
     let name: String
-    let budget: String
-    let amount: String
-    let consummed : String
+    let max: String
+    let consummed: String
+    let progress : String
     
+    func getConsummed()-> Double{
+        return Double(consummed)!
+    }
+    
+    func getMax()-> Double{
+        return Double(max)!
+    }
+    
+    func getProgress()-> Double{
+        return Double(progress)!
+    }
+}
+
 }

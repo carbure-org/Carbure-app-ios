@@ -14,7 +14,7 @@ struct InsightView: View {
         VStack {
             
             // App Title
-            Text("Trends")
+            Text("Insights")
                 .bold()
                 .font(Font.custom("Helvetica Neue", size: 30.0))
             

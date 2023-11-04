@@ -29,4 +29,3 @@ struct Budget: Codable, Identifiable, Hashable{
     }
 }
 
-}

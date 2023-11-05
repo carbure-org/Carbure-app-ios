@@ -20,7 +20,10 @@ struct TransactionListView: View {
                 NavigationLink(destination: TransactionDetailView(transaction: transaction)) {
                     TransactionRowView(transaction: transaction)
                 }
+            } .refreshable {
+                transactions = CarbureServer.getPendingTransactions(forceUpdate: true)
             }
+            
         } detail: {
                  Text("Select a transaction")
         }

@@ -112,9 +112,9 @@ struct CarbureServer{
     /**
      * Return the transaction category
      */
-    static func getPendingTransactions() -> [Transaction] {
+    static func getPendingTransactions(forceUpdate:Bool = false) -> [Transaction] {
         
-        if pendingTransactions.isEmpty{
+        if pendingTransactions.isEmpty || forceUpdate{
             Task {
                 await loadPendingTransactions()
             }

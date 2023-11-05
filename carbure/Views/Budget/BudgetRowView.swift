@@ -16,7 +16,7 @@ struct BudgetRowView: View {
     
     var body: some View {
         
-        let gradient = Gradient(colors: [.blue, .green, .pink])
+        let gradient = Gradient(colors: [.green, .orange, .red])
         
         HStack {
             
@@ -25,14 +25,14 @@ struct BudgetRowView: View {
             // Display the flat gauge
             Gauge(value: budget.getConsummed(), in: minValue...budget.getMax()) {
                 Label(category.name, systemImage: category.getIcon())
-                .font(.caption)
+                .font(Font.custom("Futura Bold", size: 13))
                 .foregroundColor(Color(uiColor: category.getColor()))
                 
             } currentValueLabel: {
                 Text(budget.consummed+"€")
                    
             } minimumValueLabel: {
-                Text("0")
+                Text("0€")
                 .font(.caption)
                 
             } maximumValueLabel: {

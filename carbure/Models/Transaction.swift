@@ -31,6 +31,7 @@ struct Transaction: Codable, Identifiable, Hashable{
         let realDate : Date = dateFormatter.date(from: rdate)!
         dateFormatter.dateStyle = .long
         dateFormatter.timeStyle = .none
+        dateFormatter.locale = Locale.autoupdatingCurrent
         return dateFormatter.string(from: realDate)
     }
     

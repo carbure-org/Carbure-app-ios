@@ -8,11 +8,21 @@
 import SwiftUI
 
 struct BudgetDetailView: View {
+    
+    @State var budget : Budget
+    
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
+        
+        VStack{
+            
+            
+            // We show the graph
+            BudgetGraphView(budget:budget)
+            
+            // We list the transactions
+            TransactionListView(transactions: CarbureServer.getPendingTransactions(),categoryId: Int(budget.id)!)
+            
+        }
     }
 }
 
-#Preview {
-    BudgetDetailView()
-}

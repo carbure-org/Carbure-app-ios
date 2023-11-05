@@ -45,6 +45,7 @@ struct TransactionRowView: View {
             
             Spacer()
         }
+
     }
 }
 

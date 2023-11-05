@@ -17,12 +17,11 @@ struct MainView: View {
         HStack {
 
             // Settings
-            Image(systemName: "person.circle")
-                .renderingMode(.original)
+            Image(systemName: "line.3.horizontal")
                 .frame(alignment: .leading)
-                .font(.system(size: 26))
-            
-            
+                .font(.system(size: 22))
+                .padding(5)
+
             // Current date
             let date = Date()
             Text(date.monthName())

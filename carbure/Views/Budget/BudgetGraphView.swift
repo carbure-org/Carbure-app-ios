@@ -44,18 +44,18 @@ struct BudgetGraphView: View {
                 
                 // The category name
                 Text(category.name)
-                    .font(Font.custom("Futura", size: 20))
+                    .font(Font.custom("Futura", size: 16))
                 
                 // The buget consummed
                 Text(String(format: "%.0f %%", progress))
-                    .font(Font.custom("Futura Bold", size: 20))
+                    .font(Font.custom("Futura Bold", size: 16))
                     .padding(10)
                 
                 HStack {
                     
                     // The total amount in euros
                     Text(String(format: "%.0f €", consummed))
-                        .font(Font.custom("Futura Bold", size: 15))
+                        .font(Font.custom("Futura Bold", size: 12))
                     
                     // The initial budget
                     Text(" / " + String(format: "%.0f €", max))
@@ -65,7 +65,7 @@ struct BudgetGraphView: View {
             } 
             .foregroundColor(Color(uiColor: category.getColor()))
            
-        } .padding(60)
+        } .padding(30)
     }
     
     /**

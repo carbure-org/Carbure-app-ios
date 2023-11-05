@@ -22,7 +22,7 @@ struct BudgetListView: View {
                     
                     BudgetRowView(budget:budget)
                         .background(
-                            NavigationLink("", destination: BudgetGraphView(budget:budget))
+                            NavigationLink("", destination: BudgetDetailView(budget:budget))
                                 .opacity(0)
                         )
     

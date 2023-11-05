@@ -11,6 +11,7 @@ import SwiftUI
 struct TransactionListView: View {
     
    @State var transactions : [Transaction]
+   @State var categoryId: Int = -1
     
     var body: some View {
         
@@ -18,11 +19,17 @@ struct TransactionListView: View {
         NavigationSplitView {
             List(transactions) { transaction in
                 
-                TransactionRowView(transaction: transaction)
-                    .background(
-                        NavigationLink("", destination: TransactionDetailView(transaction: transaction))
-                            .opacity(0)
-                    )
+                // We display the transactions for a specific category if a category has been set
+                if Int(transaction.category) == categoryId
+                    ||  Int(CarbureServer.getCategory(categoryId: transaction.category).parent_category) == categoryId
+                    || categoryId == -1 {
+                    
+                    TransactionRowView(transaction: transaction)
+                        .background(
+                            NavigationLink("", destination: TransactionDetailView(transaction: transaction))
+                                .opacity(0)
+                        )
+                }
                 
             } .refreshable {
                 transactions = CarbureServer.getPendingTransactions(forceUpdate: true)

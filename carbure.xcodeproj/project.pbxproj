@@ -28,6 +28,7 @@
 		4F7362CE2AE86AF2005D7397 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F7362CD2AE86AF2005D7397 /* Assets.xcassets */; };
 		4F7362D12AE86AF2005D7397 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F7362D02AE86AF2005D7397 /* Preview Assets.xcassets */; };
 		4FA2819A2AF6AFEB00F6DF2E /* BudgetRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA281992AF6AFEB00F6DF2E /* BudgetRowView.swift */; };
+		4FA2819F2AF83BBC00F6DF2E /* SideMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA2819E2AF83BBC00F6DF2E /* SideMenuView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -53,6 +54,7 @@
 		4F7362CD2AE86AF2005D7397 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4F7362D02AE86AF2005D7397 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		4FA281992AF6AFEB00F6DF2E /* BudgetRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetRowView.swift; sourceTree = "<group>"; };
+		4FA2819E2AF83BBC00F6DF2E /* SideMenuView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SideMenuView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,6 +79,7 @@
 		4F13FDF42AEDB90300B63CA2 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				4FA2819B2AF83B8900F6DF2E /* Menu */,
 				4F13FE102AEEDC2B00B63CA2 /* SplashScreen */,
 				4F13FE0D2AEDE4A500B63CA2 /* Insight */,
 				4F13FE0B2AEDE1BE00B63CA2 /* Setting */,
@@ -198,6 +201,14 @@
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
+		4FA2819B2AF83B8900F6DF2E /* Menu */ = {
+			isa = PBXGroup;
+			children = (
+				4FA2819E2AF83BBC00F6DF2E /* SideMenuView.swift */,
+			);
+			path = Menu;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -282,6 +293,7 @@
 				4F7362CA2AE86AF0005D7397 /* CarbureApp.swift in Sources */,
 				4F6EAABB2AF06568002B3505 /* Budget.swift in Sources */,
 				4F6EAAB92AEFE2AF002B3505 /* TransactionDetailView.swift in Sources */,
+				4FA2819F2AF83BBC00F6DF2E /* SideMenuView.swift in Sources */,
 				4FA2819A2AF6AFEB00F6DF2E /* BudgetRowView.swift in Sources */,
 				4F6EAAAF2AEF99A8002B3505 /* Logger.swift in Sources */,
 				4F6EAAAE2AEF99A8002B3505 /* AppData.swift in Sources */,

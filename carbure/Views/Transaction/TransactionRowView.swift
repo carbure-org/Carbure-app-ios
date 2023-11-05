@@ -42,10 +42,9 @@ struct TransactionRowView: View {
             
             // The Amount
             Text(transaction.amount+"€").font(Font.custom("Helvetica Neue", size: 12.0)).frame(alignment: .trailing)
+            
             Spacer()
         }
-        //.foregroundColor(transaction.pointed ? Color.black : Color.red)
-        //.symbolRenderingMode(transaction.pointed ? .monochrome : .multicolor)
     }
 }
 

@@ -17,9 +17,13 @@ struct TransactionListView: View {
         // We show all the transactions
         NavigationSplitView {
             List(transactions) { transaction in
-                NavigationLink(destination: TransactionDetailView(transaction: transaction)) {
-                    TransactionRowView(transaction: transaction)
-                }
+                
+                TransactionRowView(transaction: transaction)
+                    .background(
+                        NavigationLink("", destination: TransactionDetailView(transaction: transaction))
+                            .opacity(0)
+                    )
+                
             } .refreshable {
                 transactions = CarbureServer.getPendingTransactions(forceUpdate: true)
             }

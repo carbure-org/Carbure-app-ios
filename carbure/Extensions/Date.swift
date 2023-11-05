@@ -8,6 +8,10 @@
 import Foundation
 
 extension Date {
+    
+    /**
+     * Return the month name of the date.
+     */
     func monthName() -> String {
             let df = DateFormatter()
             df.setLocalizedDateFormatFromTemplate("MMMM YYYY")

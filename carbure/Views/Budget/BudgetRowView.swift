@@ -12,9 +12,11 @@ import SwiftUI
 struct BudgetRowView: View {
     
    @State var budget : Budget
-    @State private var minValue = 0.0
+   @State private var minValue = 0.0
     
     var body: some View {
+        
+        let gradient = Gradient(colors: [.blue, .green, .pink])
         
         HStack {
             
@@ -23,13 +25,23 @@ struct BudgetRowView: View {
             // Display the flat gauge
             Gauge(value: budget.getConsummed(), in: minValue...budget.getMax()) {
                 Label(category.name, systemImage: category.getIcon())
+                .font(.caption)
+                .foregroundColor(Color(uiColor: category.getColor()))
+                
             } currentValueLabel: {
                 Text(budget.consummed+"€")
+                   
             } minimumValueLabel: {
                 Text("0")
+                .font(.caption)
+                
             } maximumValueLabel: {
                 Text(budget.max+"€")
+                .font(.caption)
+                
             }
+            .gaugeStyle(.accessoryLinearCapacity)
+            .tint(gradient)
 
         }
     }

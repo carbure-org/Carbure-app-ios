@@ -17,12 +17,13 @@ struct SplashScreenView: View {
 
         if isActive {
             MainView()
+            
         } else {
             VStack {
                 VStack {
                     // We show the default icon image
                     if let image = UIImage(named: AppData.icon()) {
-                        Image(uiImage: image).frame(width: /*@START_MENU_TOKEN@*/100/*@END_MENU_TOKEN@*/,height: 100)
+                        Image(uiImage: image)
                     }
                     
                     // The Name of the app
@@ -32,6 +33,13 @@ struct SplashScreenView: View {
                     // The current Bundle version
                     Text("Version v\(AppData.version())")
                         .font(Font.custom("Futura Medium Italic", size: 14))
+
+                    
+                    ProgressView()
+                          .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                          .scaleEffect(1.4, anchor: .center)
+                          .padding(40)
+    
                 }
                 .scaleEffect(size)
                 .opacity(opacity)
@@ -50,16 +58,17 @@ struct SplashScreenView: View {
             .foregroundColor(Color.white)
             .onAppear {
                 Task{
-                    await CarbureServer.loadPendingTransactions()
                     await CarbureServer.loadCategories()
+                    await CarbureServer.loadPendingTransactions()
                     await CarbureServer.loadCurrentBudget()
+                    self.isActive = true
                 }
                 
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-                    withAnimation {
-                        self.isActive = true
-                    }
-                }
+                //DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                //    withAnimation {
+                //        self.isActive = true
+                //    }
+                //}
             }
         }
     }

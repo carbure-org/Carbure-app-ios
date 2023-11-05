@@ -8,6 +8,10 @@
 import Foundation
 
 enum AppData {
+    
+    /**
+     * Return the app icon.
+     */
     static func icon(in bundle: Bundle = .main) -> String {
         
         guard let icons = bundle.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any],
@@ -24,6 +28,9 @@ enum AppData {
         return iconFileName
     }
     
+    /**
+     * Return the app version
+     */
     static func version(in bundle: Bundle = .main) -> String {
         guard let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else {
             fatalError("CFBundleShortVersionString should not be missing from info dictionary")

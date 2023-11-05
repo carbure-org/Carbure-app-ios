@@ -22,7 +22,7 @@ struct Transaction: Codable, Identifiable, Hashable{
     
     
     /**
-     * Return the real date of this transaction
+     * Return the real date of this transaction 
      */
     func getRealDate() -> String{
 

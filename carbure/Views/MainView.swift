@@ -9,6 +9,9 @@ import SwiftUI
 
 struct MainView: View {
     
+    @State var countTransactions = CarbureServer.getPendingTransactions().count
+    
+    
     var body: some View {
 
         HStack {
@@ -37,8 +40,9 @@ struct MainView: View {
             
             // Display the list of the last transactions
             TransactionView()
+
             .tabItem {
-                        Text("Transactions")
+                        Text(String(countTransactions)+" Transactions")
                         Image(systemName: "checkmark.rectangle.stack")
             }
             

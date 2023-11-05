@@ -11,6 +11,8 @@ import SwiftUI
 struct CarbureApp: App {
     var body: some Scene {
         WindowGroup {
+            
+            // We start the app with the Splashscreen
             SplashScreenView()
         }
     }

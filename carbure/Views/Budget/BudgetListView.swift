@@ -21,9 +21,7 @@ struct BudgetListView: View {
                 if (budget.max != "0"){
                     
                     NavigationLink(destination: BudgetGraphView(budget:budget)) {
-                       
                         BudgetRowView(budget:budget)
-                        
                     }
                 }
             }
@@ -31,7 +29,6 @@ struct BudgetListView: View {
         } detail: {
             Text("Select a budget line")
         }
-        
     }
 }
 

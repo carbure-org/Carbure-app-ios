@@ -24,15 +24,16 @@ struct BudgetGraphView: View {
                 .stroke(lineWidth: 30.0)
                 .opacity(0.4)
                 .foregroundColor(Color(uiColor: .lightGray))
-                .background(Circle().foregroundColor(Color(uiColor: category.getColor())).padding(15).opacity(0.5))
+                .opacity(0.5)
             
+            // The progress circle
             Circle()
                 .trim(from: 0.0, to: CGFloat(min(progress/100, 1.0)))
                 .stroke(style: StrokeStyle(lineWidth: 30.0, lineCap: .round, lineJoin: .round))
                 .foregroundColor(Color(uiColor: getGraphColor(value: progress)))
                 .rotationEffect(Angle(degrees: 270.0))
                 
-            
+            // The information in the middle
             VStack{
                 
                 // The Category of transaction
@@ -61,10 +62,15 @@ struct BudgetGraphView: View {
                         .font(Font.custom("Futura", size: 10))
                 }
      
-            } .foregroundColor(.white)
-        }
+            } 
+            .foregroundColor(Color(uiColor: category.getColor()))
+           
+        } .padding(60)
     }
     
+    /**
+     * Compute the graph color regarding the progression
+     */
     func getGraphColor(value: Float) -> UIColor{
         var color : UIColor = UIColor.green
         

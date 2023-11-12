@@ -27,7 +27,7 @@ struct CarbureServer{
      */
     static func loadPendingTransactions() async {
         
-        let url = URL(string: baseUrl+"api.php?resource=Transaction&action=getPendingTransactions")!
+        let url = URL(string: baseUrl+"transaction")!
 
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
@@ -43,7 +43,7 @@ struct CarbureServer{
      */
     static func loadCategories() async  {
         
-        let url = URL(string: baseUrl+"api.php?resource=Transaction&action=getCategories")!
+        let url = URL(string: baseUrl+"category")!
         var categoryArray : [Category] = Array()
         
         do {
@@ -64,7 +64,7 @@ struct CarbureServer{
      */
     static func loadCurrentBudget() async {
         
-        let url = URL(string: baseUrl+"api.php?resource=Transaction&action=getCurrentBudget")!
+        let url = URL(string: baseUrl+"budget")!
         var budgetArray : [Budget] = Array()
         
         do {

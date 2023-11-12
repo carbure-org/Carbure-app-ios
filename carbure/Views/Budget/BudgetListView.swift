@@ -18,15 +18,12 @@ struct BudgetListView: View {
 
             List(budgets) { budget in
                 
-                if (budget.max != "0"){
-                    
-                    BudgetRowView(budget:budget)
-                        .background(
-                            NavigationLink("", destination: BudgetDetailView(budget:budget))
-                                .opacity(0)
-                        )
+                BudgetRowView(budget:budget)
+                    .background(
+                        NavigationLink("", destination: BudgetDetailView(budget:budget))
+                            .opacity(0)
+                    )
     
-                }
             }
             
         } detail: {

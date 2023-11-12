@@ -49,6 +49,7 @@
 		4F6EAAB82AEFE2AF002B3505 /* TransactionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionDetailView.swift; sourceTree = "<group>"; };
 		4F6EAABA2AF06568002B3505 /* Budget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Budget.swift; sourceTree = "<group>"; };
 		4F6EAABC2AF1092C002B3505 /* BudgetGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetGraphView.swift; sourceTree = "<group>"; };
+		4F6F78C92B01900F003E6B63 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		4F7362C62AE86AF0005D7397 /* carbure.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = carbure.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F7362C92AE86AF0005D7397 /* CarbureApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarbureApp.swift; sourceTree = "<group>"; };
 		4F7362CB2AE86AF0005D7397 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
@@ -185,6 +186,7 @@
 		4F7362C82AE86AF0005D7397 /* carbure */ = {
 			isa = PBXGroup;
 			children = (
+				4F6F78C92B01900F003E6B63 /* Info.plist */,
 				4F13FE172AEF0BE000B63CA2 /* Models */,
 				4F13FDFA2AEDBCE600B63CA2 /* Extensions */,
 				4F13FDF52AEDB91B00B63CA2 /* App */,
@@ -440,6 +442,7 @@
 				DEVELOPMENT_TEAM = M5QBT9H9V7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = carbure/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Carbure;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -474,6 +477,7 @@
 				DEVELOPMENT_TEAM = M5QBT9H9V7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = carbure/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Carbure;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

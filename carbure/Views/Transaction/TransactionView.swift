@@ -8,12 +8,12 @@
 import SwiftUI
 
 struct TransactionView: View {
+    
+    @State var transactions = CarbureServer.getTransactions()
 
     var body: some View {
         
         VStack {
-            
-            let transactions = CarbureServer.getPendingTransactions()
             
             // Transaction list
             if  !transactions.isEmpty {

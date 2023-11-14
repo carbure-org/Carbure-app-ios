@@ -7,78 +7,143 @@
 
 import Foundation
 import OSLog
+import Alamofire
 
 struct CarbureServer{
     
     static let baseUrl = "https://ludovic.toinel.com/carbure/"
     
     // Type for parsing
-    typealias Transactions = [Transaction]
-    typealias Categories = [Category]
-    typealias Budgets = [Budget]
+    private typealias Transactions = [Transaction]
+    private typealias Categories = [Category]
+    private typealias Budgets = [Budget]
     
     // Categories
-    static var categories: [String: Category] = [String: Category]()
-    static var currentBudget: [String: Budget] = [String: Budget]()
-    static var pendingTransactions : [Transaction] = Array()
+    private static var categories: [String: Category] = [String: Category]()
+    private static var budgets: [String: Budget] = [String: Budget]()
+    private static var transactions : [Transaction] = Array()
+    
+    /**
+     * Load all the resources for the session
+     */
+    static func loadSession(){
+        loadTransactions()
+        loadCategories()
+        loadBudgets()
+    }
     
     /**
      * Return the list of transactions
      */
-    static func loadPendingTransactions() async {
+    static func loadTransactions() {
         
-        let url = URL(string: baseUrl+"transaction")!
-
-        do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            pendingTransactions =  try JSONDecoder().decode(Transactions.self, from: data)
-        } catch  {
-            Logger.viewCycle.error("Error Loading Transactions: \(error)")
-        }
-
+        Logger.viewCycle.info("Loading Transactions from server")
+        
+        AF.request(baseUrl+"transaction")
+            .responseDecodable(of: Transactions.self){ response in
+                switch response.result {
+                    
+                    case .success(let transactionArray):
+                        transactions = transactionArray
+                        return
+                    
+                    case .failure(let error):
+                        Logger.viewCycle.error("Error Loading Transactions: \(error)")
+                        return
+                }
+            }
     }
     
     /**
      * Return the list of categories
      */
-    static func loadCategories() async  {
+    static func loadCategories() {
         
-        let url = URL(string: baseUrl+"category")!
-        var categoryArray : [Category] = Array()
+        Logger.viewCycle.info("Loading Categories from server")
         
-        do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            categoryArray =  try JSONDecoder().decode(Categories.self, from: data)
-        } catch  {
-            Logger.viewCycle.error("Error Loading Categories : \(error)")
-        }
-        
-        // Transform to a Map
-        categories = categoryArray.reduce(into: [String: Category]()) {
-            $0[$1.id] = $1
-        }
+        AF.request(baseUrl+"category")
+            .responseDecodable(of: Categories.self){ response in
+                switch response.result {
+                    
+                    case .success(let categoryArray):
+                        categories = categoryArray.reduce(into: [String: Category]()) {
+                            $0[$1.id] = $1
+                        }
+                        return
+                    
+                    case .failure(let error):
+                        Logger.viewCycle.error("Error Loading Categories : \(error)")
+                        return
+                }
+            }
     }
     
     /**
      * Get the current budget values
      */
-    static func loadCurrentBudget() async {
+    static func loadBudgets() {
         
-        let url = URL(string: baseUrl+"budget")!
-        var budgetArray : [Budget] = Array()
+        Logger.viewCycle.info("Loading Budgets from server")
         
-        do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            budgetArray =  try JSONDecoder().decode(Budgets.self, from: data)
-        } catch  {
-            Logger.viewCycle.error("Error Loading Budget : \(error)")
-        }
+        AF.request(baseUrl+"budget")
+            .responseDecodable(of: Budgets.self){ response in
+                switch response.result {
+                    
+                    case .success(let budgetArray):
+                        budgets = budgetArray.reduce(into: [String: Budget]()) {
+                            $0[$1.id] = $1
+                        }
+                        return
+                        
+                    case .failure(let error):
+                        Logger.viewCycle.error("Error Loading Budget : \(error)")
+                        return
+                }
+            }
+    }
+    
+    
+    /**
+     * Get the current budget values
+     */
+    static func pointTransaction(transactionId: String) {
         
-        // Transform to a Map
-        currentBudget = budgetArray.reduce(into: [String: Budget]()) {
-            $0[$1.id] = $1
+        Logger.viewCycle.info("Point a transaction on the server")
+        let params: Parameters = [
+            "id": transactionId
+        ]
+        
+        AF.request(baseUrl+"transaction/pointed", method: .put,parameters: params,headers: nil).validate(statusCode: 200 ..< 299).responseData { response in
+            switch response.result {
+            case .success(let data):
+                Logger.viewCycle.info("Transaction pointed : \(data)")
+            case .failure(let error):
+                print(error)
+            }
         }
     }
+    
+    /**
+     * Update a transaction category
+     */
+    static func updateTransactionCategory(transactionId:String,categoryId:String){
+        
+        Logger.viewCycle.info("Change transaction category on the server")
+        let params: Parameters = [
+            "id": transactionId,
+            "category" :categoryId
+        ]
+        
+        AF.request(baseUrl+"transaction/category", method: .put,parameters: params,headers: nil).validate(statusCode: 200 ..< 299).responseData { response in
+            switch response.result {
+            case .success(let data):
+                Logger.viewCycle.info("Category updated : \(data)")
+            case .failure(let error):
+                print(error)
+            }
+        }
+    }
+    
     
     /**
      * Return the transaction category
@@ -86,42 +151,49 @@ struct CarbureServer{
     static func getCategory(categoryId: String) -> Category {
         
         if categories.isEmpty{
-            Task {
-                await loadCategories()
-            }
+            loadCategories()
         }
         
         return categories[categoryId]!
     }
     
+    
+    /**
+     * Return the transaction categories
+     */
+    static func getCategories() -> [Category] {
+        
+        if categories.isEmpty{
+            loadCategories()
+        }
+        
+        return Array(categories.values)
+    }
+    
+    
 
     /**
      * Return the transaction category
      */
-    static func getCurrentBudget() -> [Budget] {
+    static func getBudgets() -> [Budget] {
         
-        if currentBudget.isEmpty{
-            Task {
-                await loadCurrentBudget()
-            }
+        if budgets.isEmpty{
+            loadBudgets()
         }
         
-        return Array(currentBudget.values)
+        return Array(budgets.values)
     }
     
     /**
      * Return the transaction category
      */
-    static func getPendingTransactions(forceUpdate:Bool = false) -> [Transaction] {
+    static func getTransactions(forceUpdate:Bool = false) -> [Transaction] {
         
-        if pendingTransactions.isEmpty || forceUpdate{
-            Task {
-                await loadPendingTransactions()
-            }
+        if transactions.isEmpty || forceUpdate{
+            loadTransactions()
         }
         
-        return pendingTransactions
+        return transactions
     }
-    
     
 }

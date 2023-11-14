@@ -13,6 +13,8 @@
 		4F13FE012AEDCFE600B63CA2 /* TransactionRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE002AEDCFE600B63CA2 /* TransactionRowView.swift */; };
 		4F13FE092AEDE19E00B63CA2 /* SettingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE082AEDE19E00B63CA2 /* SettingView.swift */; };
 		4F13FE192AEF0BFA00B63CA2 /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE182AEF0BFA00B63CA2 /* Category.swift */; };
+		4F1AFF942B02DA5D00DCF197 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 4F1AFF932B02DA5D00DCF197 /* Alamofire */; };
+		4F1AFF972B02EDB700DCF197 /* CategoryListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1AFF962B02EDB700DCF197 /* CategoryListView.swift */; };
 		4F6EAAAD2AEF99A8002B3505 /* Date.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAAA2AEF99A8002B3505 /* Date.swift */; };
 		4F6EAAAE2AEF99A8002B3505 /* AppData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAAB2AEF99A8002B3505 /* AppData.swift */; };
 		4F6EAAAF2AEF99A8002B3505 /* Logger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAAC2AEF99A8002B3505 /* Logger.swift */; };
@@ -39,6 +41,7 @@
 		4F13FE002AEDCFE600B63CA2 /* TransactionRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionRowView.swift; sourceTree = "<group>"; };
 		4F13FE082AEDE19E00B63CA2 /* SettingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingView.swift; sourceTree = "<group>"; };
 		4F13FE182AEF0BFA00B63CA2 /* Category.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Category.swift; sourceTree = "<group>"; };
+		4F1AFF962B02EDB700DCF197 /* CategoryListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryListView.swift; sourceTree = "<group>"; };
 		4F6EAAAA2AEF99A8002B3505 /* Date.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Date.swift; sourceTree = "<group>"; };
 		4F6EAAAB2AEF99A8002B3505 /* AppData.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppData.swift; sourceTree = "<group>"; };
 		4F6EAAAC2AEF99A8002B3505 /* Logger.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Logger.swift; sourceTree = "<group>"; };
@@ -65,6 +68,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4F1AFF942B02DA5D00DCF197 /* Alamofire in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -82,6 +86,7 @@
 		4F13FDF42AEDB90300B63CA2 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				4F1AFF952B02ED8F00DCF197 /* Category */,
 				4FA2819B2AF83B8900F6DF2E /* Menu */,
 				4F13FE102AEEDC2B00B63CA2 /* SplashScreen */,
 				4F13FE0D2AEDE4A500B63CA2 /* Insight */,
@@ -167,6 +172,14 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
+		4F1AFF952B02ED8F00DCF197 /* Category */ = {
+			isa = PBXGroup;
+			children = (
+				4F1AFF962B02EDB700DCF197 /* CategoryListView.swift */,
+			);
+			path = Category;
+			sourceTree = "<group>";
+		};
 		4F7362BD2AE86AF0005D7397 = {
 			isa = PBXGroup;
 			children = (
@@ -230,6 +243,9 @@
 			dependencies = (
 			);
 			name = carbure;
+			packageProductDependencies = (
+				4F1AFF932B02DA5D00DCF197 /* Alamofire */,
+			);
 			productName = carbure;
 			productReference = 4F7362C62AE86AF0005D7397 /* carbure.app */;
 			productType = "com.apple.product-type.application";
@@ -258,6 +274,9 @@
 				Base,
 			);
 			mainGroup = 4F7362BD2AE86AF0005D7397;
+			packageReferences = (
+				4F1AFF922B02DA5D00DCF197 /* XCRemoteSwiftPackageReference "Alamofire" */,
+			);
 			productRefGroup = 4F7362C72AE86AF0005D7397 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -286,6 +305,7 @@
 			files = (
 				4F6EAAB32AEF9AE3002B3505 /* CarbureServer.swift in Sources */,
 				4F6EAABD2AF1092C002B3505 /* BudgetGraphView.swift in Sources */,
+				4F1AFF972B02EDB700DCF197 /* CategoryListView.swift in Sources */,
 				4F7362CC2AE86AF0005D7397 /* MainView.swift in Sources */,
 				4F6EAAB72AEF9B6D002B3505 /* InsightView.swift in Sources */,
 				4F6EAAB12AEF99C1002B3505 /* TransactionListView.swift in Sources */,
@@ -522,6 +542,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4F1AFF922B02DA5D00DCF197 /* XCRemoteSwiftPackageReference "Alamofire" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Alamofire/Alamofire";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.8.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4F1AFF932B02DA5D00DCF197 /* Alamofire */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4F1AFF922B02DA5D00DCF197 /* XCRemoteSwiftPackageReference "Alamofire" */;
+			productName = Alamofire;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 4F7362BE2AE86AF0005D7397 /* Project object */;
 }

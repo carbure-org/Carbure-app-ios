@@ -19,7 +19,6 @@ struct TransactionDetailView: View {
             VStack {
                 // Get the Category for this transaction
                 let category =  CarbureServer.getCategory(categoryId: transaction.category)
-                
 
                 // The Category of transaction
                 Image(systemName: category.getIcon())
@@ -28,43 +27,71 @@ struct TransactionDetailView: View {
                     .padding(8)
                     .background(Color(uiColor: category.getColor()))
                     .foregroundColor(.white)
+
+                // The transaction amount
+                Text(category.name)
+                    .font(.title3)
+                    .padding(10)
+                    .foregroundColor(Color(uiColor:category.getColor()))
                 
                 // The transaction amount
-                Text(transaction.amount+"€").font(.largeTitle).padding(10)
+                Text(transaction.amount+"€")
+                    .font(.largeTitle)
+                    .padding(10)
                 
                 // The transaction label
-                Text(transaction.label).font(.subheadline).padding(10)
+                Text(transaction.label)
+                    .font(.subheadline)
+                    .padding(20)
+                    .background(Color(uiColor:category.getColor()).opacity(0.2))
+                    .frame(maxWidth: .infinity)
                 
                 // The date and the card numer
-                Text(transaction.getRealDate()).font(.caption).padding(10)
+                Text(transaction.getRealDate())
+                    .font(.caption)
+                    .padding(10)
                 
                 // The card number for this transaction
                 Text(transaction.card).font(.caption).padding(10)
                
                 Spacer()
                 
-                // The button to point the transaction
+                //
+                NavigationLink(destination: CategoryListView(transaction: transaction)) {
+
+                    HStack {
+                        Image(systemName: "rectangle.stack.fill")
+                        Text("Categoriser")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(5)
+                }
+                .buttonStyle(.borderedProminent)
+                .frame(maxWidth: .infinity)
+
+                
+                // Point the transaction
                 if !transaction.isPointed(){
                     Button {
                         
+                        CarbureServer.pointTransaction(transactionId: transaction.id)
+                        
                     } label: {
-                        VStack {
+                        HStack {
                             Image(systemName: "wand.and.rays.inverse")
                             Text("Pointer")
                         }
-                    }.buttonStyle(.borderedProminent)
+                        .frame(maxWidth: .infinity)
+                        .padding(5)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .frame(maxWidth: .infinity)
                 }
 
             }.padding(20)
-     
         }
-        //.foregroundColor(transaction.pointed ? Color.black : Color.red)
-        //.symbolRenderingMode(transaction.pointed ? .monochrome : .multicolor)
+
     }
     
 }
 
-#Preview {
-    TransactionDetailView(transaction : Transaction(id: "1", date: "2023-04-02", rdate: "2023-04-03", type: "7", label: "FACTURE CARTE DU 081023 SARL GALIPY SAINT SEBA", category: "1", amount: "100.10", card: "XXXXXX XXXXX XXXX", pointed: "0", user: "1"))
-    
-}

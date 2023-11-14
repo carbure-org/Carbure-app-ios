@@ -20,7 +20,7 @@ struct BudgetDetailView: View {
             BudgetGraphView(budget:budget)
             
             // We list the transactions
-            TransactionListView(transactions: CarbureServer.getPendingTransactions(),categoryId: Int(budget.id)!)
+            TransactionListView(transactions: CarbureServer.getTransactions(),categoryId: Int(budget.id)!)
             
         }
     }

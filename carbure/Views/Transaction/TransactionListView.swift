@@ -31,9 +31,7 @@ struct TransactionListView: View {
                         )
                 }
                 
-            } .refreshable {
-                transactions = CarbureServer.getPendingTransactions(forceUpdate: true)
-            }
+            } 
             
         } detail: {
                  Text("Select a transaction")
@@ -42,5 +40,5 @@ struct TransactionListView: View {
 }
 
 #Preview {
-    TransactionListView(transactions:CarbureServer.getPendingTransactions())
+    TransactionListView(transactions:CarbureServer.getTransactions())
 }

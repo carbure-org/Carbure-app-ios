@@ -8,11 +8,34 @@
 import SwiftUI
 
 struct CategoryListView: View {
+    
+    @State var transaction: Transaction
+    @Environment(\.presentationMode) var presentationMode
+    
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
-    }
-}
+        
+        // We show all the transactions
+        NavigationSplitView {
 
-#Preview {
-    CategoryListView()
+            var categories:[Category] = CarbureServer.getCategories()
+            
+            List(categories) { category in
+                
+                Button(action:{onButtonPressed(category: category)  }){
+                    Label(category.name, systemImage: category.getIcon())
+                        .font(Font.custom("Futura Bold", size: 13))
+                        .foregroundColor(Color(uiColor: category.getColor()))
+                }
+
+            }
+            
+        } detail: {
+            Text("Select a category")
+        }
+    }
+    
+    func onButtonPressed(category:Category){
+        CarbureServer.updateTransactionCategory(transactionId:transaction.id,categoryId:category.id)
+        self.presentationMode.wrappedValue.dismiss()
+    }
 }

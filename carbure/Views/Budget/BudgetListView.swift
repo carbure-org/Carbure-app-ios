@@ -9,21 +9,27 @@ import SwiftUI
 
 struct BudgetListView: View {
     
-    @State var budgets:[Budget] = CarbureServer.getCurrentBudget()
+    @State var budgets:[Budget] = CarbureServer.getBudgets()
     
     var body: some View {
         
         // We show all the transactions
         NavigationSplitView {
 
+            
             List(budgets) { budget in
                 
-                BudgetRowView(budget:budget)
-                    .background(
-                        NavigationLink("", destination: BudgetDetailView(budget:budget))
-                            .opacity(0)
-                    )
-    
+                let category : Category = CarbureServer.getCategory(categoryId: budget.id)
+                
+                // We only displ
+                if (category.type == "DEBIT"){
+                    
+                    BudgetRowView(budget:budget)
+                        .background(
+                            NavigationLink("", destination: BudgetDetailView(budget:budget))
+                                .opacity(0)
+                        )
+                }
             }
             
         } detail: {

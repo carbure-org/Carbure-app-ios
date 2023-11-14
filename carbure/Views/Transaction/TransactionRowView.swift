@@ -33,6 +33,8 @@ struct TransactionRowView: View {
                     .font(Font.custom("Helvetica Neue", size: 12.0))
                     .frame(maxWidth: .infinity,alignment: .leading)
                     .foregroundStyle(.gray)
+                    .lineLimit(2)
+                    .truncationMode(.tail)
                 
                 Text(transaction.getRealDate())
                     .font(Font.custom("Helvetica Neue Italic", size: 10.0))

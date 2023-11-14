@@ -58,17 +58,13 @@ struct SplashScreenView: View {
             .foregroundColor(Color.white)
             .onAppear {
                 Task{
-                    await CarbureServer.loadCategories()
-                    await CarbureServer.loadPendingTransactions()
-                    await CarbureServer.loadCurrentBudget()
-                    self.isActive = true
+                    CarbureServer.loadSession()
                 }
-                
-                //DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-                //    withAnimation {
-                //        self.isActive = true
-                //    }
-                //}
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                    withAnimation {
+                        self.isActive = true
+                    }
+                }
             }
         }
     }

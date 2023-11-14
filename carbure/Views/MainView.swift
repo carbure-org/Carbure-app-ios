@@ -9,8 +9,7 @@ import SwiftUI
 
 struct MainView: View {
     
-    @State var countTransactions = CarbureServer.getPendingTransactions().count
-    
+    @State var countTransactions = CarbureServer.getTransactions().count
     
     var body: some View {
 
@@ -39,25 +38,23 @@ struct MainView: View {
             
             // Display the list of the last transactions
             TransactionView()
-
             .tabItem {
-                        Text(String(countTransactions)+" Transactions")
-                        Image(systemName: "checkmark.rectangle.stack")
+                Text(String(countTransactions)+" Transactions")
+                Image(systemName: "checkmark.rectangle.stack")
             }
             
-        
             // Display the budget view
             BudgetListView()
             .tabItem {
-                        Text("Budget")
-                        Image(systemName: "gauge.open.with.lines.needle.33percent")
+                Text("Budget")
+                Image(systemName: "gauge.open.with.lines.needle.33percent")
             }
             
             // Display the budget view
             InsightView()
             .tabItem {
-                        Text("Insights")
-                        Image(systemName: "wand.and.stars")
+                Text("Insights")
+                Image(systemName: "wand.and.stars")
             }
                 
         }

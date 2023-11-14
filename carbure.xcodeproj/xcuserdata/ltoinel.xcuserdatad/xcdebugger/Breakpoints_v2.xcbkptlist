@@ -3,4 +3,54 @@
    uuid = "F5E09390-4BFE-4451-81B5-64AA74C444BA"
    type = "1"
    version = "2.0">
+   <Breakpoints>
+      <BreakpointProxy
+         BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
+         <BreakpointContent
+            uuid = "E3B1D0BE-8CCE-4DD6-A875-0AA71F4AAD13"
+            shouldBeEnabled = "No"
+            ignoreCount = "0"
+            continueAfterRunningActions = "No"
+            filePath = "carbure/Services/CarbureServer.swift"
+            startingColumnNumber = "9223372036854775807"
+            endingColumnNumber = "9223372036854775807"
+            startingLineNumber = "117"
+            endingLineNumber = "117"
+            landmarkName = "pointTransaction(transactionId:)"
+            landmarkType = "7">
+            <Locations>
+               <Location
+                  uuid = "E3B1D0BE-8CCE-4DD6-A875-0AA71F4AAD13 - cd6a3bac800c75be"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #1 (Alamofire.DataResponse&lt;Foundation.Data, Alamofire.AFError&gt;) -&gt; () in static carbure.CarbureServer.pointTransaction(transactionId: Swift.String) -&gt; ()"
+                  moduleName = "carbure"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/ltoinel/Documents/Carbure/carbure/carbure/Services/CarbureServer.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "117"
+                  endingLineNumber = "117"
+                  offsetFromSymbolStart = "332">
+               </Location>
+               <Location
+                  uuid = "E3B1D0BE-8CCE-4DD6-A875-0AA71F4AAD13 - cd6a3bac800c75be"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #1 (Alamofire.DataResponse&lt;Foundation.Data, Alamofire.AFError&gt;) -&gt; () in static carbure.CarbureServer.pointTransaction(transactionId: Swift.String) -&gt; ()"
+                  moduleName = "carbure"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/ltoinel/Documents/Carbure/carbure/carbure/Services/CarbureServer.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "117"
+                  endingLineNumber = "117"
+                  offsetFromSymbolStart = "280">
+               </Location>
+            </Locations>
+         </BreakpointContent>
+      </BreakpointProxy>
+   </Breakpoints>
 </Bucket>

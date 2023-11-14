@@ -20,27 +20,25 @@ struct BudgetRowView: View {
             
             let category : Category = CarbureServer.getCategory(categoryId: budget.id)
             
-            if (category.type == "DEBIT"){
+            // Display the flat gauge
+            Gauge(value: budget.getConsummed(), in: minValue...budget.getMax()) {
+                Label(category.name, systemImage: category.getIcon())
+                    .font(Font.custom("Futura Bold", size: 13))
+                    .foregroundColor(Color(uiColor: category.getColor()))
                 
-                // Display the flat gauge
-                Gauge(value: budget.getConsummed(), in: minValue...budget.getMax()) {
-                    Label(category.name, systemImage: category.getIcon())
-                        .font(Font.custom("Futura Bold", size: 13))
-                        .foregroundColor(Color(uiColor: category.getColor()))
-                    
-                } currentValueLabel: {
-                    Text(budget.consummed+"€")
-                    
-                } minimumValueLabel: {
-                    Text("")
-                    
-                } maximumValueLabel: {
-                    Text(budget.max+"€")
-                        .font(.caption)
-                    
-                }
-                .gaugeStyle(.accessoryLinearCapacity)
+            } currentValueLabel: {
+                Text(budget.consummed+"€")
+                
+            } minimumValueLabel: {
+                Text("")
+                
+            } maximumValueLabel: {
+                Text(budget.max+"€")
+                    .font(.caption)
+                
             }
+            .gaugeStyle(.accessoryLinearCapacity)
+            
         }
     }
 }

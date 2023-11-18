@@ -39,6 +39,22 @@ struct Category: Codable, Identifiable, Hashable{
     }
     
     /**
+     * We check if the category has childrens
+     */
+    func hasChildren(categories : [Category]) -> Bool {
+        
+        var hasChildren : Bool = false
+        
+        categories.forEach{
+            if ($0.parent_category == id) {
+                hasChildren = true
+                return
+            }
+        }
+        return hasChildren
+    }
+    
+    /**
      * Return the UIColor from the Color String value
      */
     func getColor() -> UIColor {

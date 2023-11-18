@@ -9,7 +9,8 @@ import SwiftUI
 
 struct BudgetListView: View {
     
-    @State var budgets:[Budget] = CarbureServer.getBudgets()
+    @Binding var budgets:[Budget]
+    @Binding var transactions:[Transaction]
     
     var body: some View {
         
@@ -26,7 +27,7 @@ struct BudgetListView: View {
                     
                     BudgetRowView(budget:budget)
                         .background(
-                            NavigationLink("", destination: BudgetDetailView(budget:budget))
+                            NavigationLink("", destination: BudgetDetailView(budget:budget, transactions: $transactions))
                                 .opacity(0)
                         )
                 }
@@ -37,8 +38,3 @@ struct BudgetListView: View {
         }
     }
 }
-
-#Preview {
-    MainView()
-}
-

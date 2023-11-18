@@ -17,9 +17,7 @@ struct Transaction: Codable, Identifiable, Hashable{
     var category: String
     let amount: String
     let card: String
-    let pointed: String
-    let user: String
-    
+    var pointed: String
     
     /**
      * Return the real date of this transaction 

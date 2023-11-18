@@ -16,7 +16,7 @@ struct SplashScreenView: View {
     var body: some View {
 
         if isActive {
-            MainView()
+            MainView(transactions: CarbureServer.getTransactions(), budget: CarbureServer.getBudgets())
             
         } else {
             VStack {

@@ -9,7 +9,9 @@ import SwiftUI
 
 struct CategoryListView: View {
     
-    @State var transaction: Transaction
+    @Binding var transaction: Transaction
+    @State var parentCategory: String
+    
     @Environment(\.presentationMode) var presentationMode
     
     var body: some View {
@@ -21,16 +23,15 @@ struct CategoryListView: View {
             
             List(categories) { category in
                 
-                if(transaction.getType() == category.type){
-                    if (category.parent_category == "0") {
-                        Button(action:{onButtonPressed(category: category)  }){
-                            Label(category.name, systemImage: category.getIcon())
-                                .font(Font.custom("Futura Bold", size: 13))
-                                .foregroundColor(Color(uiColor: category.getColor()))
-                        }
+                // We filter on the category ID
+                if (category.parent_category == parentCategory) {
+                    
+                    Button(action:{onButtonPressed(category: category, categories: categories)  }){
+                        Label(category.name, systemImage: category.getIcon())
+                            .font(Font.custom("Futura Bold", size: 13))
+                            .foregroundColor(Color(uiColor: category.getColor()))
                     }
                 }
-
             }
             
         } detail: {
@@ -38,8 +39,22 @@ struct CategoryListView: View {
         }
     }
     
-    func onButtonPressed(category:Category){
-        CarbureServer.updateTransactionCategory(transactionId:transaction.id,categoryId:category.id)
-        self.presentationMode.wrappedValue.dismiss()
+    /**
+     * When the user select a category
+     */
+    func onButtonPressed(category:Category, categories:[Category]){
+        
+        if (category.hasChildren(categories:categories)){
+            
+            // The category has children, we display the childrens
+            parentCategory = category.id
+            
+        } else {
+            
+            // No children, we update the category
+            CarbureServer.updateTransactionCategory(transactionId:transaction.id,categoryId:category.id)
+            transaction.category = category.id
+            self.presentationMode.wrappedValue.dismiss()
+        }
     }
 }

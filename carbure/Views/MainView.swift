@@ -9,10 +9,11 @@ import SwiftUI
 
 struct MainView: View {
     
-    @State var countTransactions = CarbureServer.getTransactions().count
+    @State var transactions: [Transaction]
+    @State var budget: [Budget]
     
     var body: some View {
-
+        
         HStack {
 
             // Settings
@@ -37,14 +38,14 @@ struct MainView: View {
         TabView {
             
             // Display the list of the last transactions
-            TransactionView()
+            TransactionView(transactions: $transactions)
             .tabItem {
-                Text(String(countTransactions)+" Transactions")
+                Text(String(transactions.count)+" Transactions")
                 Image(systemName: "checkmark.rectangle.stack")
             }
             
             // Display the budget view
-            BudgetListView()
+            BudgetListView(budgets: $budget, transactions: $transactions)
             .tabItem {
                 Text("Budget")
                 Image(systemName: "gauge.open.with.lines.needle.33percent")
@@ -61,9 +62,5 @@ struct MainView: View {
        
     }
 
-}
-
-#Preview {
-    MainView()
 }
 

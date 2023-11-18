@@ -10,7 +10,7 @@ import SwiftUI
 
 struct TransactionDetailView: View {
     
-    @State var transaction : Transaction
+    @Binding var transaction : Transaction
     
     var body: some View {
 
@@ -56,8 +56,8 @@ struct TransactionDetailView: View {
                
                 Spacer()
                 
-                //
-                NavigationLink(destination: CategoryListView(transaction: transaction)) {
+                // Select the transaction
+                NavigationLink(destination: CategoryListView(transaction: $transaction, parentCategory: "0")) {
 
                     HStack {
                         Image(systemName: "rectangle.stack.fill")
@@ -75,6 +75,7 @@ struct TransactionDetailView: View {
                     Button {
                         
                         CarbureServer.pointTransaction(transactionId: transaction.id)
+                        transaction.pointed = "true"
                         
                     } label: {
                         HStack {

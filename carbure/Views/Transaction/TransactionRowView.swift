@@ -10,7 +10,7 @@ import SwiftUI
 
 struct TransactionRowView: View {
     
-   @State var transaction : Transaction
+   @Binding var transaction : Transaction
     
     var body: some View {
         
@@ -51,6 +51,3 @@ struct TransactionRowView: View {
     }
 }
 
-#Preview {
-        TransactionRowView(transaction : Transaction(id: "1", date: "2023-04-02", rdate: "2023-04-03", type: "7", label: "FACTURE CARTE DU 081023 SARL GALIPY SAINT SEBA", category: "3", amount: "10.10", card: "XXXXXX XXXXX XXXX", pointed: "0", user: "1"))
-}

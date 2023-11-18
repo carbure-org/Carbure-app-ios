@@ -9,7 +9,7 @@ import SwiftUI
 
 struct TransactionView: View {
     
-    @State var transactions = CarbureServer.getTransactions()
+    @Binding var transactions : [Transaction]
 
     var body: some View {
         
@@ -18,7 +18,7 @@ struct TransactionView: View {
             // Transaction list
             if  !transactions.isEmpty {
           
-                TransactionListView(transactions: transactions)
+                TransactionListView(transactions: $transactions)
          
             } else {
                 Text("No transactions available")
@@ -29,9 +29,5 @@ struct TransactionView: View {
         }
         .contentMargins(0)
     }
-}
-
-#Preview {
-    MainView()
 }
 

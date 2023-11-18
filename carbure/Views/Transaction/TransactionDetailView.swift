@@ -47,7 +47,7 @@ struct TransactionDetailView: View {
                     .frame(maxWidth: .infinity)
                 
                 // The date and the card numer
-                Text(transaction.getRealDate())
+                Text(transaction.getRealDateFormatted())
                     .font(.caption)
                     .padding(10)
                 

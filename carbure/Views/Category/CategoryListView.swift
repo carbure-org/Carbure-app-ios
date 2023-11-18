@@ -17,14 +17,18 @@ struct CategoryListView: View {
         // We show all the transactions
         NavigationSplitView {
 
-            var categories:[Category] = CarbureServer.getCategories()
+            let categories:[Category] = CarbureServer.getCategories()
             
             List(categories) { category in
                 
-                Button(action:{onButtonPressed(category: category)  }){
-                    Label(category.name, systemImage: category.getIcon())
-                        .font(Font.custom("Futura Bold", size: 13))
-                        .foregroundColor(Color(uiColor: category.getColor()))
+                if(transaction.getType() == category.type){
+                    if (category.parent_category == "0") {
+                        Button(action:{onButtonPressed(category: category)  }){
+                            Label(category.name, systemImage: category.getIcon())
+                                .font(Font.custom("Futura Bold", size: 13))
+                                .foregroundColor(Color(uiColor: category.getColor()))
+                        }
+                    }
                 }
 
             }

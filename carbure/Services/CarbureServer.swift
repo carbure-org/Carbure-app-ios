@@ -21,7 +21,7 @@ struct CarbureServer{
     // Categories
     private static var categories: [String: Category] = [String: Category]()
     private static var budgets: [String: Budget] = [String: Budget]()
-    private static var transactions : [Transaction] = Array()
+    private static var transactions : [String: Transaction] = [String: Transaction]()
     
     /**
      * Load all the resources for the session
@@ -44,7 +44,10 @@ struct CarbureServer{
                 switch response.result {
                     
                     case .success(let transactionArray):
-                        transactions = transactionArray
+                        transactions = transactionArray.reduce(into: [String: Transaction]()) {
+                            $0[$1.id] = $1
+                        }
+                  
                         return
                     
                     case .failure(let error):
@@ -113,10 +116,17 @@ struct CarbureServer{
             "id": transactionId
         ]
         
-        AF.request(baseUrl+"transaction/pointed", method: .put,parameters: params,headers: nil).validate(statusCode: 200 ..< 299).responseData { response in
+        AF.request(baseUrl+"transaction/pointed", 
+                   method: .put,
+                   parameters: params,
+                   encoding: URLEncoding(destination: .queryString),
+                   headers: nil)
+            .validate(statusCode: 200 ..< 299)
+            .responseData { response in
             switch response.result {
             case .success(let data):
                 Logger.viewCycle.info("Transaction pointed : \(data)")
+                
             case .failure(let error):
                 print(error)
             }
@@ -134,10 +144,18 @@ struct CarbureServer{
             "category" :categoryId
         ]
         
-        AF.request(baseUrl+"transaction/category", method: .put,parameters: params,headers: nil).validate(statusCode: 200 ..< 299).responseData { response in
+        AF.request(baseUrl+"transaction/category", 
+                   method: .put,
+                   parameters: params,
+                   encoding: URLEncoding(destination: .queryString),
+                   headers: nil)
+            .validate(statusCode: 200 ..< 299)
+            .responseData { response in
             switch response.result {
             case .success(let data):
                 Logger.viewCycle.info("Category updated : \(data)")
+                // @TODO : Ludo Fix this
+                //getTransaction(transactionId:transactionId).setCategory(categoryId:categoryId)
             case .failure(let error):
                 print(error)
             }
@@ -167,11 +185,11 @@ struct CarbureServer{
             loadCategories()
         }
         
-        return Array(categories.values)
+        var categoryArray = Array(categories.values)
+        categoryArray = categoryArray.sorted(by: { $0.name < $1.name} )
+        return categoryArray
     }
     
-    
-
     /**
      * Return the transaction category
      */
@@ -181,7 +199,9 @@ struct CarbureServer{
             loadBudgets()
         }
         
-        return Array(budgets.values)
+        var budgetArray = Array(budgets.values)
+        budgetArray = budgetArray.sorted(by: { $0.max < $1.max} )
+        return budgetArray
     }
     
     /**
@@ -193,7 +213,23 @@ struct CarbureServer{
             loadTransactions()
         }
         
-        return transactions
+        var transactionsArray = Array(transactions.values)
+        transactionsArray =  transactionsArray.sorted(by: {$0.getRealDate() > $1.getRealDate()})
+        return transactionsArray
     }
+    
+    /**
+     * Return the transaction category
+     */
+    static func getTransaction(transactionId: String) -> Transaction {
+        
+        if transactions.isEmpty {
+            loadTransactions()
+        }
+        
+        return transactions[transactionId]!
+    }
+    
+    
     
 }

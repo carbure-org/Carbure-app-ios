@@ -36,7 +36,7 @@ struct TransactionRowView: View {
                     .lineLimit(2)
                     .truncationMode(.tail)
                 
-                Text(transaction.getRealDate())
+                Text(transaction.getRealDateFormatted())
                     .font(Font.custom("Helvetica Neue Italic", size: 10.0))
                     .frame(maxWidth: .infinity,alignment:.leading)
                     .foregroundStyle(.gray)

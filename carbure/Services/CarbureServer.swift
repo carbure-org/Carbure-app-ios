@@ -109,11 +109,12 @@ struct CarbureServer{
     /**
      * Get the current budget values
      */
-    static func pointTransaction(transactionId: String) {
+    static func pointTransaction(transaction: inout Transaction){
         
         Logger.viewCycle.info("Point a transaction on the server")
+
         let params: Parameters = [
-            "id": transactionId
+            "id": transaction.id
         ]
         
         AF.request(baseUrl+"transaction/pointed", 
@@ -131,16 +132,19 @@ struct CarbureServer{
                 print(error)
             }
         }
+        
+        transaction.setPointed()
     }
+    
     
     /**
      * Update a transaction category
      */
-    static func updateTransactionCategory(transactionId:String,categoryId:String){
+    static func updateTransactionCategory(transaction: inout Transaction,categoryId:String){
         
         Logger.viewCycle.info("Change transaction category on the server")
         let params: Parameters = [
-            "id": transactionId,
+            "id": transaction.id,
             "category" :categoryId
         ]
         
@@ -154,12 +158,12 @@ struct CarbureServer{
             switch response.result {
             case .success(let data):
                 Logger.viewCycle.info("Category updated : \(data)")
-                // @TODO : Ludo Fix this
-                //getTransaction(transactionId:transactionId).setCategory(categoryId:categoryId)
             case .failure(let error):
                 print(error)
             }
         }
+        
+        transaction.setCategory(categoryId: categoryId);
     }
     
     
@@ -200,7 +204,7 @@ struct CarbureServer{
         }
         
         var budgetArray = Array(budgets.values)
-        budgetArray = budgetArray.sorted(by: { $0.max < $1.max} )
+        budgetArray = budgetArray.sorted(by: { $0.getProgress() > $1.getProgress()} )
         return budgetArray
     }
     

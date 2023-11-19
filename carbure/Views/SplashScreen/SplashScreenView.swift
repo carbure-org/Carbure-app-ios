@@ -16,11 +16,14 @@ struct SplashScreenView: View {
     var body: some View {
 
         if isActive {
-            MainView(transactions: CarbureServer.getTransactions(), budget: CarbureServer.getBudgets())
+            MainView(transactions: CarbureServer.getTransactions(), budget: CarbureServer.getBudgets(), pointedFilter: false)
             
         } else {
             VStack {
                 VStack {
+                    
+                    Spacer()
+                    
                     // We show the default icon image
                     if let image = UIImage(named: AppData.icon()) {
                         Image(uiImage: image)
@@ -29,16 +32,29 @@ struct SplashScreenView: View {
                     // The Name of the app
                     Text("Carbure")
                         .font(Font.custom("Futura Bold", size: 35))
+                        .padding(10)
                     
                     // The current Bundle version
                     Text("Version v\(AppData.version())")
-                        .font(Font.custom("Futura Medium Italic", size: 14))
-
+                        .font(Font.custom("Futura Medium", size: 18))
+                        .padding(5)
                     
+                    // Loader
                     ProgressView()
                           .progressViewStyle(CircularProgressViewStyle(tint: .white))
                           .scaleEffect(1.4, anchor: .center)
                           .padding(40)
+                    
+                    Spacer()
+                    
+                    // Messages
+                    Text("Made with 💖 by Ludo & Sterenn")
+                        .font(Font.custom("Futura Medium", size: 14))
+                        .padding(5)
+                    
+                    // Build version
+                    Text("Build \(AppData.buildVersion())")
+                        .font(Font.custom("Futura Medium Italic", size: 12))
     
                 }
                 .scaleEffect(size)

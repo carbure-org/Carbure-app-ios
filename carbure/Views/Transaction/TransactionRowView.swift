@@ -43,7 +43,7 @@ struct TransactionRowView: View {
             }
             
             // The Amount
-            Text(transaction.amount+"€").font(Font.custom("Helvetica Neue", size: 12.0)).frame(alignment: .trailing)
+            Text(transaction.amount+"€").font(Font.custom("Helvetica Neue Bold", size: 12.0)).frame(alignment: .trailing)
             
             Spacer()
         }

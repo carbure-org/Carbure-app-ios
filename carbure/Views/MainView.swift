@@ -11,6 +11,7 @@ struct MainView: View {
     
     @State var transactions: [Transaction]
     @State var budget: [Budget]
+    @State var pointedFilter: Bool
     
     var body: some View {
         
@@ -22,6 +23,8 @@ struct MainView: View {
                 .font(.system(size: 22))
                 .padding(5)
 
+            Spacer()
+            
             // Current date
             let date = Date()
             Text(date.monthName())
@@ -29,7 +32,13 @@ struct MainView: View {
                 .font(Font.custom("Helvetica Neue", size: 20.0))
                 .frame(maxWidth: .infinity, alignment: .center)
 
+            
             Spacer()
+            
+            Toggle("", isOn: $pointedFilter)
+                .labelsHidden()
+                .toggleStyle(SwitchToggleStyle(tint: .orange))
+                    
             
         }.padding(20)
             .background(Color.pink)
@@ -38,14 +47,14 @@ struct MainView: View {
         TabView {
             
             // Display the list of the last transactions
-            TransactionView(transactions: $transactions)
+            TransactionView(transactions: $transactions, pointedFilter: $pointedFilter)
             .tabItem {
                 Text(String(transactions.count)+" Transactions")
                 Image(systemName: "checkmark.rectangle.stack")
             }
             
             // Display the budget view
-            BudgetListView(budgets: $budget, transactions: $transactions)
+            BudgetListView(budgets: $budget, transactions: $transactions, pointedFilter:$pointedFilter)
             .tabItem {
                 Text("Budget")
                 Image(systemName: "gauge.open.with.lines.needle.33percent")

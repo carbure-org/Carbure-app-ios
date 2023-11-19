@@ -10,15 +10,16 @@ import SwiftUI
 struct TransactionView: View {
     
     @Binding var transactions : [Transaction]
+    @Binding var pointedFilter: Bool
 
     var body: some View {
         
         VStack {
             
             // Transaction list
-            if  !transactions.isEmpty {
+            if (!transactions.isEmpty) {
           
-                TransactionListView(transactions: $transactions)
+                TransactionListView(transactions: $transactions, pointedFilter: $pointedFilter)
          
             } else {
                 Text("No transactions available")

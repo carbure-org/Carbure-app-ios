@@ -20,24 +20,33 @@ struct BudgetRowView: View {
             
             let category : Category = CarbureServer.getCategory(categoryId: budget.id)
             
-            // Display the flat gauge
-            Gauge(value: budget.getConsummed(), in: minValue...budget.getMax()) {
-                Label(category.name, systemImage: category.getIcon())
-                    .font(Font.custom("Futura Bold", size: 13))
+            if (budget.getMax() != 0){
+                // Display the flat gauge
+                Gauge(value: budget.getConsummed(), in: minValue...budget.getMax()) {
+                    Label(category.name + " : " + budget.progress + "%", systemImage: category.getIcon())
+                        .font(Font.custom("Futura Bold", size: 12))
+                        .foregroundColor(Color(uiColor: category.getColor()))
+                    
+                    
+                } currentValueLabel: {
+                    Text(budget.consummed+"€")
+                        .frame(maxWidth: .infinity, alignment: .center)
+                    
+                } minimumValueLabel: {
+                    Text("")
+                    
+                } maximumValueLabel: {
+                    Text(budget.max+"€")
+                        .font(.caption)
+                    
+                }
+                .gaugeStyle(.accessoryLinearCapacity)
+                .tint(Color(uiColor: category.getColor()))
+            } else {
+                Label(category.name + " : " + budget.consummed + "€", systemImage: category.getIcon())
+                    .font(Font.custom("Futura Bold", size: 12))
                     .foregroundColor(Color(uiColor: category.getColor()))
-                
-            } currentValueLabel: {
-                Text(budget.consummed+"€")
-                
-            } minimumValueLabel: {
-                Text("")
-                
-            } maximumValueLabel: {
-                Text(budget.max+"€")
-                    .font(.caption)
-                
             }
-            .gaugeStyle(.accessoryLinearCapacity)
             
         }
     }

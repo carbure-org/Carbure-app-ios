@@ -28,7 +28,7 @@ struct Transaction: Codable, Identifiable, Hashable{
         let dateFormatter = DateFormatter()
         dateFormatter.dateStyle = .long
         dateFormatter.timeStyle = .none
-        dateFormatter.locale = Locale.autoupdatingCurrent
+        dateFormatter.locale = Locale.current
         return dateFormatter.string(from: realDate)
     }
     
@@ -56,6 +56,13 @@ struct Transaction: Codable, Identifiable, Hashable{
      */
     func isPointed() -> Bool{
         return pointed == "true"
+    }
+    
+    /**
+     * Return true if the transaction has been already pointed
+     */
+    mutating func setPointed() {
+        pointed = "true"
     }
     
     mutating func setCategory(categoryId:String){

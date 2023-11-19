@@ -11,16 +11,29 @@ struct BudgetDetailView: View {
     
     @State var budget : Budget
     @Binding var transactions : [Transaction]
+    @Binding var pointedFilter : Bool
     
     var body: some View {
         
-        VStack{
+        
+        ZStack{
             
-            // We show the graph
-            BudgetGraphView(budget:budget)
+            let category :Category = CarbureServer.getCategory(categoryId: budget.id)
             
-            // We list the transactions
-            TransactionListView(transactions: $transactions, categoryId: Int(budget.id)!)
+            LinearGradient(colors: [.white, Color(uiColor: category.getColor())],
+                           startPoint: .top,
+                           endPoint: .bottom)
+            .opacity(0.2)
+            
+            VStack{
+
+                // We show the graph
+                BudgetGraphView(budget:budget)
+                
+                // We list the transactions
+                TransactionListView(transactions: $transactions, pointedFilter: $pointedFilter, categoryId: Int(budget.id)!)
+                
+            }
             
         }
     }

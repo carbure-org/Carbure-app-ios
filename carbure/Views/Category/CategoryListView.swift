@@ -52,8 +52,8 @@ struct CategoryListView: View {
         } else {
             
             // No children, we update the category
-            CarbureServer.updateTransactionCategory(transactionId:transaction.id,categoryId:category.id)
-            transaction.category = category.id
+            CarbureServer.updateTransactionCategory(transaction: &transaction,categoryId:category.id)
+     
             self.presentationMode.wrappedValue.dismiss()
         }
     }

@@ -16,15 +16,14 @@ enum AppData {
         
         guard let icons = bundle.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any],
               
-              let primaryIcon = icons["CFBundlePrimaryIcon"] as? [String: Any],
-              
+                let primaryIcon = icons["CFBundlePrimaryIcon"] as? [String: Any],
               let iconFiles = primaryIcon["CFBundleIconFiles"] as? [String],
               
-              let iconFileName = iconFiles.last else {
+                let iconFileName = iconFiles.last else {
             
-                fatalError("Could not find icons in bundle")
-            }
-
+            fatalError("Could not find icons in bundle")
+        }
+        
         return iconFileName
     }
     
@@ -37,5 +36,18 @@ enum AppData {
         }
         return version
     }
+    
+    /**
+     * Return the build version
+     */
+    static func buildVersion(in bundle: Bundle = .main) -> String {
+        guard let version = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String else {
+            fatalError("CFBundleVersion should not be missing from info dictionary")
+        }
+        return version
+    }
+    
+    
+    
     
 }

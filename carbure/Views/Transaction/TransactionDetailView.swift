@@ -35,7 +35,7 @@ struct TransactionDetailView: View {
                     .foregroundColor(Color(uiColor:category.getColor()))
                 
                 // The transaction amount
-                Text(transaction.amount+"€")
+                Text(transaction.amount+" €")
                     .font(.largeTitle)
                     .padding(10)
                 
@@ -56,40 +56,45 @@ struct TransactionDetailView: View {
                
                 Spacer()
                 
-                // Select the transaction
-                NavigationLink(destination: CategoryListView(transaction: $transaction, parentCategory: "0")) {
-
-                    HStack {
-                        Image(systemName: "rectangle.stack.fill")
-                        Text("Categoriser")
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(5)
-                }
-                .buttonStyle(.borderedProminent)
-                .frame(maxWidth: .infinity)
-
-                
-                // Point the transaction
-                if !transaction.isPointed(){
-                    Button {
+                HStack{
+                    
+                    // Change the category
+                    NavigationLink(destination: CategoryListView(transaction: $transaction, parentCategory: "0")) {
                         
-                        CarbureServer.pointTransaction(transactionId: transaction.id)
-                        transaction.pointed = "true"
-                        
-                    } label: {
                         HStack {
-                            Image(systemName: "wand.and.rays.inverse")
-                            Text("Pointer")
+                            Image(systemName: "rectangle.stack.fill")
+                            Text("Categoriser")
                         }
                         .frame(maxWidth: .infinity)
                         .padding(5)
                     }
                     .buttonStyle(.borderedProminent)
                     .frame(maxWidth: .infinity)
+                    
+                    
+                    // Point the transaction
+                    if !transaction.isPointed(){
+                        Button {
+                            
+                            // Point the transaction
+                            CarbureServer.pointTransaction(transaction: &transaction)
+                            
+                        } label: {
+                            HStack {
+                                Image(systemName: "wand.and.rays.inverse")
+                                Text("Pointer")
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(5)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .frame(maxWidth: .infinity)
+                    }
                 }
 
-            }.padding(20)
+            }
+            .padding(20)
+
         }
 
     }

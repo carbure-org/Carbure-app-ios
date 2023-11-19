@@ -19,9 +19,9 @@ struct CarbureServer{
     private typealias Budgets = [Budget]
     
     // Categories
-    private static var categories: [String: Category] = [String: Category]()
-    private static var budgets: [String: Budget] = [String: Budget]()
-    private static var transactions : [String: Transaction] = [String: Transaction]()
+    private static var categories: [Int: Category] = [Int: Category]()
+    private static var budgets: [Int: Budget] = [Int: Budget]()
+    private static var transactions : [Int: Transaction] = [Int: Transaction]()
     
     /**
      * Load all the resources for the session
@@ -44,7 +44,7 @@ struct CarbureServer{
                 switch response.result {
                     
                     case .success(let transactionArray):
-                        transactions = transactionArray.reduce(into: [String: Transaction]()) {
+                        transactions = transactionArray.reduce(into: [Int: Transaction]()) {
                             $0[$1.id] = $1
                         }
                   
@@ -69,7 +69,7 @@ struct CarbureServer{
                 switch response.result {
                     
                     case .success(let categoryArray):
-                        categories = categoryArray.reduce(into: [String: Category]()) {
+                        categories = categoryArray.reduce(into: [Int: Category]()) {
                             $0[$1.id] = $1
                         }
                         return
@@ -93,7 +93,7 @@ struct CarbureServer{
                 switch response.result {
                     
                     case .success(let budgetArray):
-                        budgets = budgetArray.reduce(into: [String: Budget]()) {
+                        budgets = budgetArray.reduce(into: [Int: Budget]()) {
                             $0[$1.id] = $1
                         }
                         return
@@ -140,7 +140,7 @@ struct CarbureServer{
     /**
      * Update a transaction category
      */
-    static func updateTransactionCategory(transaction: inout Transaction,categoryId:String){
+    static func updateTransactionCategory(transaction: inout Transaction,categoryId:Int){
         
         Logger.viewCycle.info("Change transaction category on the server")
         let params: Parameters = [
@@ -170,7 +170,7 @@ struct CarbureServer{
     /**
      * Return the transaction category
      */
-    static func getCategory(categoryId: String) -> Category {
+    static func getCategory(categoryId: Int) -> Category {
         
         if categories.isEmpty{
             loadCategories()
@@ -204,7 +204,7 @@ struct CarbureServer{
         }
         
         var budgetArray = Array(budgets.values)
-        budgetArray = budgetArray.sorted(by: { $0.getProgress() > $1.getProgress()} )
+        budgetArray = budgetArray.sorted(by: { $0.progress > $1.progress} )
         return budgetArray
     }
     
@@ -225,7 +225,7 @@ struct CarbureServer{
     /**
      * Return the transaction category
      */
-    static func getTransaction(transactionId: String) -> Transaction {
+    static func getTransaction(transactionId: Int) -> Transaction {
         
         if transactions.isEmpty {
             loadTransactions()

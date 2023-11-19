@@ -46,8 +46,4 @@ enum AppData {
         }
         return version
     }
-    
-    
-    
-    
 }

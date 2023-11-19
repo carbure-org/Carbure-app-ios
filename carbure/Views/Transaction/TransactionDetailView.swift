@@ -35,7 +35,7 @@ struct TransactionDetailView: View {
                     .foregroundColor(Color(uiColor:category.getColor()))
                 
                 // The transaction amount
-                Text(transaction.amount+" €")
+                Text(String(transaction.amount)+" €")
                     .font(.largeTitle)
                     .padding(10)
                 
@@ -59,7 +59,7 @@ struct TransactionDetailView: View {
                 HStack{
                     
                     // Change the category
-                    NavigationLink(destination: CategoryListView(transaction: $transaction, parentCategory: "0")) {
+                    NavigationLink(destination: CategoryListView(transaction: $transaction, parentCategory: 0)) {
                         
                         HStack {
                             Image(systemName: "rectangle.stack.fill")
@@ -71,25 +71,22 @@ struct TransactionDetailView: View {
                     .buttonStyle(.borderedProminent)
                     .frame(maxWidth: .infinity)
                     
-                    
+
                     // Point the transaction
-                    if !transaction.isPointed(){
-                        Button {
-                            
-                            // Point the transaction
-                            CarbureServer.pointTransaction(transaction: &transaction)
-                            
-                        } label: {
-                            HStack {
-                                Image(systemName: "wand.and.rays.inverse")
-                                Text("Pointer")
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(5)
+                    Button {
+                        CarbureServer.pointTransaction(transaction: &transaction)
+                        
+                    } label: {
+                        HStack {
+                            Image(systemName: "checkmark.square.fill")
+                            Text("Pointer")
                         }
-                        .buttonStyle(.borderedProminent)
                         .frame(maxWidth: .infinity)
+                        .padding(5)
                     }
+                    .buttonStyle(.borderedProminent)
+                    .frame(maxWidth: .infinity)
+                    .disabled(transaction.isPointed())
                 }
 
             }

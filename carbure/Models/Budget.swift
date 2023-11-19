@@ -10,22 +10,11 @@ import Foundation
 
 struct Budget: Codable, Identifiable, Hashable{
     
-    let id: String
+    let id: Int
     let name: String
-    let max: String
-    let consummed: String
-    let progress : String
+    let max: Double
+    let consummed: Double
+    let progress : Double
     
-    func getConsummed()-> Double{
-        return Double(consummed)!
-    }
-    
-    func getMax()-> Double{
-        return Double(max)!
-    }
-    
-    func getProgress()-> Double{
-        return Double(progress)!
-    }
 }
 

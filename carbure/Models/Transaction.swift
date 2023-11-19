@@ -9,15 +9,15 @@ import Foundation
 
 struct Transaction: Codable, Identifiable, Hashable{
     
-    let id: String
+    let id: Int
     let date: String
     let rdate: String
-    let type: String
+    let type: Int
     let label: String
-    var category: String
-    let amount: String
+    var category: Int
+    let amount: Double
     let card: String
-    var pointed: String
+    var pointed: Int
     
     /**
      * Return the real date of this transaction 
@@ -46,7 +46,7 @@ struct Transaction: Codable, Identifiable, Hashable{
      * Return the type of transaction
      */
     func getType()->String{
-        if (Float(amount)! <= 0){
+        if (amount <= 0){
             return "DEBIT"
         }
         return "CREDIT"
@@ -55,17 +55,17 @@ struct Transaction: Codable, Identifiable, Hashable{
      * Return true if the transaction has been already pointed
      */
     func isPointed() -> Bool{
-        return pointed == "true"
+        return pointed == 1
     }
     
     /**
      * Return true if the transaction has been already pointed
      */
     mutating func setPointed() {
-        pointed = "true"
+        pointed = 1
     }
     
-    mutating func setCategory(categoryId:String){
+    mutating func setCategory(categoryId:Int){
         category = categoryId;
     }
 }

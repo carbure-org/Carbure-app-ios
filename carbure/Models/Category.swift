@@ -10,11 +10,11 @@ import SwiftUI
 
 struct Category: Codable, Identifiable, Hashable{
     
-    let id: String
+    let id: Int
     let name: String
-    let parent_category: String
+    let parent_category: Int
     let type: String
-    let budget: String
+    let budget: Double
     let icon: String
     let color: String
     
@@ -32,7 +32,7 @@ struct Category: Codable, Identifiable, Hashable{
      * Return true if the category is a root category
      */
     func isRoot() -> Bool {
-        if parent_category == "0" {
+        if (parent_category == 0){
             return true
         }
         return false

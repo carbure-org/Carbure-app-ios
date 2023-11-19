@@ -31,7 +31,7 @@ struct BudgetDetailView: View {
                 BudgetGraphView(budget:budget)
                 
                 // We list the transactions
-                TransactionListView(transactions: $transactions, pointedFilter: $pointedFilter, categoryId: Int(budget.id)!)
+                TransactionListView(transactions: $transactions, pointedFilter: $pointedFilter, categoryId: budget.id)
                 
             }
             

@@ -19,13 +19,27 @@ struct TransactionRowView: View {
             // Get the Category for this transaction
             let category = CarbureServer.getCategory(categoryId: transaction.category)
             
-            // The Category image
-            Image(systemName: category.getIcon())
-                .font(.headline)
-                .frame(width: 20, height: 20)
-                .padding(8)
-                .background(Color(uiColor: category.getColor()))
-                .foregroundColor(.white)
+            ZStack (alignment:.bottomTrailing){
+                // The Category image
+                Image(systemName: category.getIcon())
+                    .font(.headline)
+                    .frame(width: 20, height: 20)
+                    .padding(8)
+                    .background(Color(uiColor: category.getColor()))
+                    .foregroundColor(.white)
+                
+                // For pointed transaction we add a check icon
+                if (transaction.isPointed()){
+                    // The Category image
+                    Image(systemName: "checkmark.square.fill")
+                        .resizable()
+                        .frame(width: 8, height: 8)
+                        .padding(1)
+                        .foregroundColor(.white)
+                        .opacity(0.6)
+                }
+                
+            }.padding(0)
             
             // The Label and the real transaction date
             VStack{
@@ -43,7 +57,7 @@ struct TransactionRowView: View {
             }
             
             // The Amount
-            Text(transaction.amount+"€").font(Font.custom("Helvetica Neue Bold", size: 12.0)).frame(alignment: .trailing)
+            Text(String(transaction.amount)+"€").font(Font.custom("Helvetica Neue Bold", size: 12.0)).frame(alignment: .trailing)
             
             Spacer()
         }

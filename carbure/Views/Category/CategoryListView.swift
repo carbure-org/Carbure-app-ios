@@ -10,7 +10,7 @@ import SwiftUI
 struct CategoryListView: View {
     
     @Binding var transaction: Transaction
-    @State var parentCategory: String
+    @State var parentCategory: Int
     
     @Environment(\.presentationMode) var presentationMode
     

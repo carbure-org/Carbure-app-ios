@@ -12,9 +12,9 @@ struct BudgetGraphView: View {
 
     var body: some View {
         
-        let max : Float = Float(budget.max)!
-        let consummed : Float = Float(budget.consummed)!
-        let progress : Float = Float(budget.progress)!
+        let max : Double = budget.max
+        let consummed : Double = budget.consummed
+        let progress : Double = budget.progress
         let category : Category = CarbureServer.getCategory(categoryId: budget.id)
         
         ZStack {
@@ -71,7 +71,7 @@ struct BudgetGraphView: View {
     /**
      * Compute the graph color regarding the progression
      */
-    func getGraphColor(value: Float) -> UIColor{
+    func getGraphColor(value: Double) -> UIColor{
         var color : UIColor = UIColor.green
         
         if value > 90 && value <= 100 {

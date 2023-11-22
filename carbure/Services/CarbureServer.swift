@@ -35,11 +35,25 @@ struct CarbureServer{
     /**
      * Return the list of transactions
      */
-    static func loadTransactions() {
+    static func loadTransactions(date: Date = Date()) {
         
         Logger.viewCycle.info("Loading Transactions from server")
         
-        AF.request(baseUrl+"transaction")
+        // Get the date components from date
+        let dateComponents = Calendar.current.dateComponents([.month, .year], from: date)
+        
+        let params: Parameters = [
+            "month": dateComponents.month!,
+            "year": dateComponents.year!
+        ]
+        
+        // HTTP Request to the Carbure service
+        AF.request(baseUrl+"transaction",
+                   method: .get,
+                   parameters: params,
+                   encoding: URLEncoding(destination: .queryString),
+                   headers: nil)
+            .validate(statusCode: 200 ..< 299)
             .responseDecodable(of: Transactions.self){ response in
                 switch response.result {
                     
@@ -64,7 +78,9 @@ struct CarbureServer{
         
         Logger.viewCycle.info("Loading Categories from server")
         
+        // HTTP Request to the Carbure service
         AF.request(baseUrl+"category")
+            .validate(statusCode: 200 ..< 299)
             .responseDecodable(of: Categories.self){ response in
                 switch response.result {
                     
@@ -84,11 +100,24 @@ struct CarbureServer{
     /**
      * Get the current budget values
      */
-    static func loadBudgets() {
+    static func loadBudgets(date: Date = Date()) {
         
         Logger.viewCycle.info("Loading Budgets from server")
         
-        AF.request(baseUrl+"budget")
+        let dateComponents = Calendar.current.dateComponents([.month, .year], from: date)
+        
+        let params: Parameters = [
+            "month": dateComponents.month!,
+            "year": dateComponents.year!
+        ]
+        
+        // HTTP Request to the Carbure service
+        AF.request(baseUrl+"budget",
+                   method: .get,
+                   parameters: params,
+                   encoding: URLEncoding(destination: .queryString),
+                   headers: nil)
+            .validate(statusCode: 200 ..< 299)
             .responseDecodable(of: Budgets.self){ response in
                 switch response.result {
                     
@@ -117,7 +146,8 @@ struct CarbureServer{
             "id": transaction.id
         ]
         
-        AF.request(baseUrl+"transaction/pointed", 
+        // HTTP Request to the Carbure service
+        AF.request(baseUrl+"transaction/pointed",
                    method: .put,
                    parameters: params,
                    encoding: URLEncoding(destination: .queryString),

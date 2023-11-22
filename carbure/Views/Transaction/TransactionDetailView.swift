@@ -14,12 +14,19 @@ struct TransactionDetailView: View {
     
     var body: some View {
 
-        VStack {
+        ZStack {
 
+            // Get the Category for this transaction
+            let category =  CarbureServer.getCategory(categoryId: transaction.category)
+
+            LinearGradient(colors: [.white, Color(uiColor: category.getColor())],
+                           startPoint: .top,
+                           endPoint: .bottom)
+            .opacity(0.2)
+            
             VStack {
-                // Get the Category for this transaction
-                let category =  CarbureServer.getCategory(categoryId: transaction.category)
 
+                
                 // The Category of transaction
                 Image(systemName: category.getIcon())
                     .font(.largeTitle)
@@ -43,8 +50,12 @@ struct TransactionDetailView: View {
                 Text(transaction.label)
                     .font(.subheadline)
                     .padding(20)
-                    .background(Color(uiColor:category.getColor()).opacity(0.2))
                     .frame(maxWidth: .infinity)
+                    .overlay(
+                        Rectangle()
+                            .stroke(Color(uiColor:category.getColor()), lineWidth: 1)
+                            .background(Color(uiColor:category.getColor()).opacity(0.2))
+                    )
                 
                 // The date and the card numer
                 Text(transaction.getRealDateFormatted())

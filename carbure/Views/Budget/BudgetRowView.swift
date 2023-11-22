@@ -23,27 +23,27 @@ struct BudgetRowView: View {
             if (budget.max != 0){
                 // Display the flat gauge
                 Gauge(value: budget.consummed, in: minValue...budget.max) {
-                    Label(category.name + " : " + String(budget.progress) + "%", systemImage: category.getIcon())
+                    Label(category.name + " : " + String(Int(budget.progress)) + "%", systemImage: category.getIcon())
                         .font(Font.custom("Futura Bold", size: 12))
                         .foregroundColor(Color(uiColor: category.getColor()))
                     
                     
                 } currentValueLabel: {
-                    Text(String(budget.consummed)+"€")
+                    Text(String(Int(budget.consummed))+"€")
                         .frame(maxWidth: .infinity, alignment: .center)
                     
                 } minimumValueLabel: {
                     Text("")
                     
                 } maximumValueLabel: {
-                    Text(String(budget.max)+"€")
+                    Text(String(Int(budget.max))+"€")
                         .font(.caption)
                     
                 }
                 .gaugeStyle(.accessoryLinearCapacity)
                 .tint(Color(uiColor: category.getColor()))
             } else {
-                Label(category.name + " : " + String(budget.consummed) + "€", systemImage: category.getIcon())
+                Label(category.name + " : " + String(Int(budget.consummed)) + "€", systemImage: category.getIcon())
                     .font(Font.custom("Futura Bold", size: 12))
                     .foregroundColor(Color(uiColor: category.getColor()))
             }

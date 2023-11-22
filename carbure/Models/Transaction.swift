@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import UIKit
 
 struct Transaction: Codable, Identifiable, Hashable{
     
@@ -65,7 +66,21 @@ struct Transaction: Codable, Identifiable, Hashable{
         pointed = 1
     }
     
+    /**
+     * Change the category id
+     */
     mutating func setCategory(categoryId:Int){
         category = categoryId;
+    }
+    
+    /**
+     * Return the transaction color
+     */
+    func getColor() -> UIColor {
+        if (amount < 0) {
+            return UIColor.darkGray
+        } else {
+            return UIColor.systemGreen
+        }
     }
 }

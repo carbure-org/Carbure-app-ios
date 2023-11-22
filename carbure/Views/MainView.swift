@@ -13,6 +13,9 @@ struct MainView: View {
     @State var budget: [Budget]
     @State var pointedFilter: Bool
     
+    // Month date to use
+    @State  var date = Date()
+    
     var body: some View {
         
         HStack {
@@ -25,16 +28,25 @@ struct MainView: View {
 
             Spacer()
             
+            // Previous month
+            Button(action: previousMonth) {
+                Label("", systemImage: "arrowtriangle.left.fill")
+            }.opacity(0.4)
+            
             // Current date
-            let date = Date()
             Text(date.monthName())
                 .bold()
                 .font(Font.custom("Helvetica Neue", size: 20.0))
-                .frame(maxWidth: .infinity, alignment: .center)
 
+            // Next Month
+            Button(action: nextMonth) {
+                Label("", systemImage: "arrowtriangle.right.fill")
+            }.opacity(0.4)
+     
             
             Spacer()
             
+            // Filter pointed transactions
             Toggle("", isOn: $pointedFilter)
                 .labelsHidden()
                 .toggleStyle(SwitchToggleStyle(tint: .orange))
@@ -69,6 +81,17 @@ struct MainView: View {
                 
         }
        
+    }
+    
+    func previousMonth(){
+        date = Calendar.current.date(byAdding: .month, value: -1, to: date)!
+    }
+    
+    func nextMonth(){
+        
+        if (Date() > Calendar.current.date(byAdding: .month, value: 1, to: date)!){
+            date = Calendar.current.date(byAdding: .month, value: 1, to: date)!
+        }
     }
 
 }

@@ -9,8 +9,9 @@ import SwiftUI
 
 struct MainView: View {
     
-    @State var transactions: [Transaction]
-    @State var budget: [Budget]
+    @Binding var transactions: [Transaction]
+    @Binding var budgets: [Budget]
+    
     @State var pointedFilter: Bool
     
     // Month date to use
@@ -18,6 +19,7 @@ struct MainView: View {
     
     var body: some View {
         
+        // Side bar
         HStack {
 
             // Settings
@@ -56,6 +58,8 @@ struct MainView: View {
             .background(Color.pink)
             .foregroundColor(Color.white)
         
+        
+        // Tab view with the main content.
         TabView {
             
             // Display the list of the last transactions
@@ -66,7 +70,7 @@ struct MainView: View {
             }
             
             // Display the budget view
-            BudgetListView(budgets: $budget, transactions: $transactions, pointedFilter:$pointedFilter)
+            BudgetListView(budgets: $budgets, transactions: $transactions, pointedFilter:$pointedFilter)
             .tabItem {
                 Text("Budget")
                 Image(systemName: "gauge.open.with.lines.needle.33percent")
@@ -83,15 +87,46 @@ struct MainView: View {
        
     }
     
+    /**
+     * Move to the previuous month in the side bar.
+     */
     func previousMonth(){
         date = Calendar.current.date(byAdding: .month, value: -1, to: date)!
+        loadData()
     }
     
+    /**
+     * Move to the next month in the side bar
+     */
     func nextMonth(){
-        
+        // We change the date only of the current date is less than today
         if (Date() > Calendar.current.date(byAdding: .month, value: 1, to: date)!){
             date = Calendar.current.date(byAdding: .month, value: 1, to: date)!
+            loadData()
         }
+      
+    }
+    
+    /**
+     * Load the data : transaction and budget ins session
+     */
+    func loadData(){
+        CarbureServer.loadTransactions(date: date, completion: setTransactions(transactions:))
+        CarbureServer.loadBudgets(date: date, completion: setBudgets(budgets:))
+    }
+    
+    /**
+     * Set the transactions in the view
+     */
+    func setTransactions(transactions:[Transaction]){
+        self.transactions = transactions
+    }
+    
+    /**
+     * Set the budget in the session.
+     */
+    func setBudgets(budgets:[Budget]){
+        self.budgets = budgets
     }
 
 }

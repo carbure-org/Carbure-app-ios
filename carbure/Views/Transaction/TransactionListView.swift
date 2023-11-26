@@ -12,6 +12,7 @@ struct TransactionListView: View {
     
     @Binding var transactions : [Transaction]
     @Binding var pointedFilter: Bool
+    
     @State var categoryId: Int = -1
     
     var body: some View {

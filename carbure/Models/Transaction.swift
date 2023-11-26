@@ -26,20 +26,20 @@ struct Transaction: Codable, Identifiable, Hashable{
     func getRealDateFormatted() -> String{
 
         let realDate = getRealDate()
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateStyle = .long
-        dateFormatter.timeStyle = .none
-        dateFormatter.locale = Locale.current
-        return dateFormatter.string(from: realDate)
+        let df = DateFormatter()
+        df.dateStyle = .long
+        df.timeStyle = .none
+        df.locale = Locale(identifier: "fr_fr")
+        return df.string(from: realDate)
     }
     
     /**
      * Return the real date.
      */
     func getRealDate()->Date{
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "yyyy-MM-dd"
-        let realDate : Date = dateFormatter.date(from: rdate)!
+        let df = DateFormatter()
+        df.dateFormat = "yyyy-MM-dd"
+        let realDate : Date = df.date(from: rdate)!
         return realDate
     }
     

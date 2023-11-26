@@ -11,7 +11,8 @@ import Alamofire
 
 struct CarbureServer{
     
-    static let baseUrl = "https://ludovic.toinel.com/carbure/"
+    // Server API URL
+    private static let baseUrl = "https://ludovic.toinel.com/carbure/"
     
     // Type for parsing
     private typealias Transactions = [Transaction]
@@ -23,19 +24,11 @@ struct CarbureServer{
     private static var budgets: [Int: Budget] = [Int: Budget]()
     private static var transactions : [Int: Transaction] = [Int: Transaction]()
     
+
     /**
-     * Load all the resources for the session
+     * Return the list of transactions.
      */
-    static func loadSession(){
-        loadTransactions()
-        loadCategories()
-        loadBudgets()
-    }
-    
-    /**
-     * Return the list of transactions
-     */
-    static func loadTransactions(date: Date = Date()) {
+    static func loadTransactions(date: Date = Date(), completion: @escaping ([Transaction]) -> Void) {
         
         Logger.viewCycle.info("Loading Transactions from server")
         
@@ -61,7 +54,9 @@ struct CarbureServer{
                         transactions = transactionArray.reduce(into: [Int: Transaction]()) {
                             $0[$1.id] = $1
                         }
-                  
+                    
+                        completion(getTransactions())
+                    
                         return
                     
                     case .failure(let error):
@@ -74,7 +69,7 @@ struct CarbureServer{
     /**
      * Return the list of categories
      */
-    static func loadCategories() {
+    static func loadCategories(completion: @escaping ([Category]) -> Void) {
         
         Logger.viewCycle.info("Loading Categories from server")
         
@@ -88,6 +83,7 @@ struct CarbureServer{
                         categories = categoryArray.reduce(into: [Int: Category]()) {
                             $0[$1.id] = $1
                         }
+                        completion(getCategories())
                         return
                     
                     case .failure(let error):
@@ -100,7 +96,7 @@ struct CarbureServer{
     /**
      * Get the current budget values
      */
-    static func loadBudgets(date: Date = Date()) {
+    static func loadBudgets(date: Date = Date(), completion: @escaping ([Budget]) -> Void) {
         
         Logger.viewCycle.info("Loading Budgets from server")
         
@@ -125,6 +121,7 @@ struct CarbureServer{
                         budgets = budgetArray.reduce(into: [Int: Budget]()) {
                             $0[$1.id] = $1
                         }
+                        completion(getBudgets())
                         return
                         
                     case .failure(let error):
@@ -202,10 +199,6 @@ struct CarbureServer{
      */
     static func getCategory(categoryId: Int) -> Category {
         
-        if categories.isEmpty{
-            loadCategories()
-        }
-        
         return categories[categoryId]!
     }
     
@@ -214,10 +207,6 @@ struct CarbureServer{
      * Return the transaction categories
      */
     static func getCategories() -> [Category] {
-        
-        if categories.isEmpty{
-            loadCategories()
-        }
         
         var categoryArray = Array(categories.values)
         categoryArray = categoryArray.sorted(by: { $0.name < $1.name} )
@@ -229,10 +218,6 @@ struct CarbureServer{
      */
     static func getBudgets() -> [Budget] {
         
-        if budgets.isEmpty{
-            loadBudgets()
-        }
-        
         var budgetArray = Array(budgets.values)
         budgetArray = budgetArray.sorted(by: { $0.progress > $1.progress} )
         return budgetArray
@@ -243,10 +228,6 @@ struct CarbureServer{
      */
     static func getTransactions(forceUpdate:Bool = false) -> [Transaction] {
         
-        if transactions.isEmpty || forceUpdate{
-            loadTransactions()
-        }
-        
         var transactionsArray = Array(transactions.values)
         transactionsArray =  transactionsArray.sorted(by: {$0.getRealDate() > $1.getRealDate()})
         return transactionsArray
@@ -256,10 +237,6 @@ struct CarbureServer{
      * Return the transaction category
      */
     static func getTransaction(transactionId: Int) -> Transaction {
-        
-        if transactions.isEmpty {
-            loadTransactions()
-        }
         
         return transactions[transactionId]!
     }

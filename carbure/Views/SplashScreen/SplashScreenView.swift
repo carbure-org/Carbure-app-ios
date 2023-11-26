@@ -8,15 +8,18 @@ import SwiftUI
 
 struct SplashScreenView: View {
     
-    @State var isActive : Bool = false
+    @State private var loaded : Int = 0
     @State private var size = 0.8
     @State private var opacity = 0.5
+    
+    @State private var transactions: [Transaction] = Array()
+    @State private var budgets: [Budget] = Array()
     
     // Customise your SplashScreen here
     var body: some View {
 
-        if isActive {
-            MainView(transactions: CarbureServer.getTransactions(), budget: CarbureServer.getBudgets(), pointedFilter: false)
+        if loaded >= 3 {
+            MainView(transactions: $transactions, budgets: $budgets, pointedFilter: false)
             
         } else {
             VStack {
@@ -73,21 +76,41 @@ struct SplashScreenView: View {
             .background(Color.pink)
             .foregroundColor(Color.white)
             .onAppear {
-                Task{
-                    CarbureServer.loadSession()
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-                    withAnimation {
-                        self.isActive = true
-                    }
-                }
+                loadData()
             }
         }
     }
-}
+    
+    /**
+     * Set the transactions in the view
+     */
+    func setTransactions(transactions:[Transaction]){
+        self.transactions = transactions
+        self.loaded+=1
+    }
+    
+    /**
+     * Set the budget in the session.
+     */
+    func setBudgets(budgets:[Budget]){
+        self.budgets = budgets
+        self.loaded+=1
+    }
+    
+    /**
+     * Set the budget in the session.
+     */
+    func setCategories(categories:[Category]){
+        self.loaded+=1
+    }
 
-struct SplashScreenView_Previews: PreviewProvider {
-    static var previews: some View {
-        SplashScreenView()
+    /**
+     * Load the data from the server
+     */
+    func loadData(){
+        CarbureServer.loadTransactions(completion: setTransactions(transactions: ))
+        CarbureServer.loadBudgets(completion: setBudgets(budgets:))
+        CarbureServer.loadCategories(completion: setCategories(categories:))
     }
 }
+

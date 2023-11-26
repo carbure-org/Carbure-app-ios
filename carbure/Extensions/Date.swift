@@ -14,8 +14,9 @@ extension Date {
      */
     func monthName() -> String {
             let df = DateFormatter()
+            df.locale = Locale(identifier: "fr_fr")
             df.setLocalizedDateFormatFromTemplate("MMMM YYYY")
-            df.locale = Locale.autoupdatingCurrent
-            return df.string(from: self)
+            let month = df.string(from: self).capitalizedSentence
+            return month
     }
 }

@@ -14,12 +14,13 @@ struct SplashScreenView: View {
     
     @State private var transactions: [Transaction] = Array()
     @State private var budgets: [Budget] = Array()
+    @State private var insights: [Insight] = Array()
     
     // Customise your SplashScreen here
     var body: some View {
 
-        if loaded >= 3 {
-            MainView(transactions: $transactions, budgets: $budgets, pointedFilter: false)
+        if loaded >= 4 {
+            MainView(transactions: $transactions, budgets: $budgets, insights: $insights, pointedFilter: false)
             
         } else {
             VStack {
@@ -100,6 +101,15 @@ struct SplashScreenView: View {
     /**
      * Set the budget in the session.
      */
+    func setInsights(insights:[Insight]){
+        self.insights = insights
+        self.loaded+=1
+    }
+    
+    
+    /**
+     * Set the budget in the session.
+     */
     func setCategories(categories:[Category]){
         self.loaded+=1
     }
@@ -111,6 +121,7 @@ struct SplashScreenView: View {
         CarbureServer.loadTransactions(completion: setTransactions(transactions: ))
         CarbureServer.loadBudgets(completion: setBudgets(budgets:))
         CarbureServer.loadCategories(completion: setCategories(categories:))
+        CarbureServer.loadInsights(completion: setInsights(insights:))
     }
 }
 

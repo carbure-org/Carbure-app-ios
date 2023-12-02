@@ -91,8 +91,10 @@ struct Category: Codable, Identifiable, Hashable{
                 return UIColor.systemPink
             case "orange":
                 return UIColor.orange
+            case "mint":
+                return UIColor.systemMint
             default:
-                return UIColor.systemPink
+                return UIColor.gray
         }
     }
 }

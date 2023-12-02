@@ -42,7 +42,7 @@ struct TransactionDetailView: View {
                     .foregroundColor(Color(uiColor:category.getColor()))
                 
                 // The transaction amount
-                Text(String(transaction.amount)+" €")
+                Text(transaction.getAmount())
                     .font(.largeTitle)
                     .padding(10)
                 

@@ -15,7 +15,6 @@ struct Budget: Codable, Identifiable, Hashable{
     let max: Double
     let consummed: Double
     let progress : Double
-    
 
 }
 

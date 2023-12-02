@@ -18,12 +18,13 @@ struct CarbureServer{
     private typealias Transactions = [Transaction]
     private typealias Categories = [Category]
     private typealias Budgets = [Budget]
+    private typealias Insights = [Insight]
     
     // Categories
     private static var categories: [Int: Category] = [Int: Category]()
     private static var budgets: [Int: Budget] = [Int: Budget]()
     private static var transactions : [Int: Transaction] = [Int: Transaction]()
-    
+    private static var insights : [Int: Insight] = [Int: Insight]()
 
     /**
      * Return the list of transactions.
@@ -88,6 +89,33 @@ struct CarbureServer{
                     
                     case .failure(let error):
                         Logger.viewCycle.error("Error Loading Categories : \(error)")
+                        return
+                }
+            }
+    }
+    
+    /**
+     * Return the list of insights
+     */
+    static func loadInsights(completion: @escaping ([Insight]) -> Void) {
+        
+        Logger.viewCycle.info("Loading Insights from server")
+        
+        // HTTP Request to the Carbure service
+        AF.request(baseUrl+"budget/insights")
+            .validate(statusCode: 200 ..< 299)
+            .responseDecodable(of: Insights.self){ response in
+                switch response.result {
+                    
+                    case .success(let insightArray):
+                        insights = insightArray.reduce(into: [Int: Insight]()) {
+                            $0[$1.id] = $1
+                        }
+                        completion(getInsights())
+                        return
+                    
+                    case .failure(let error):
+                        Logger.viewCycle.error("Error Loading Insights : \(error)")
                         return
                 }
             }
@@ -210,6 +238,7 @@ struct CarbureServer{
         
         var categoryArray = Array(categories.values)
         categoryArray = categoryArray.sorted(by: { $0.name < $1.name} )
+        categoryArray = categoryArray.sorted(by: { $0.type < $1.type} )
         return categoryArray
     }
     
@@ -219,9 +248,19 @@ struct CarbureServer{
     static func getBudgets() -> [Budget] {
         
         var budgetArray = Array(budgets.values)
-        budgetArray = budgetArray.sorted(by: { $0.progress > $1.progress} )
+        budgetArray = budgetArray.sorted(by: { $0.consummed > $1.consummed} )
+        budgetArray = budgetArray.sorted(by: { $0.max > $1.max} )
         return budgetArray
     }
+    
+    /**
+     * Return the transaction category
+     */
+    static func getInsights() -> [Insight] {
+        var insightArray = Array(insights.values)
+        return insightArray
+    }
+    
     
     /**
      * Return the transaction category
@@ -240,7 +279,5 @@ struct CarbureServer{
         
         return transactions[transactionId]!
     }
-    
-    
     
 }

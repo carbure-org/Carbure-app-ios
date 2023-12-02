@@ -11,6 +11,7 @@ struct MainView: View {
     
     @Binding var transactions: [Transaction]
     @Binding var budgets: [Budget]
+    @Binding var insights: [Insight]
     
     @State var pointedFilter: Bool
     
@@ -77,7 +78,7 @@ struct MainView: View {
             }
             
             // Display the budget view
-            InsightView()
+            InsightView(insights: $insights)
             .tabItem {
                 Text("Insights")
                 Image(systemName: "wand.and.stars")

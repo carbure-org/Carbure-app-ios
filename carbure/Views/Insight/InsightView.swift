@@ -9,6 +9,9 @@ import SwiftUI
 
 
 struct InsightView: View {
+    
+    @Binding var insights: [Insight]
+    
     @State var selection: Int = 0
     
     var body: some View {
@@ -18,17 +21,16 @@ struct InsightView: View {
             spacing: 16) {
 
             ForEach(0 ..< 10) { item in
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.gray.opacity(0.2))
-                    .frame(height: 100)
-                    .shadow(radius: 105)
+                
+                if (insights.count > item){
+                    Text(insights[item].name + " : " + String(insights[item].amount))
+                        .padding()
+                        .frame(height: 100)
+                        .background(Rectangle().fill(Color.gray).shadow(radius: 105))
+                }
             }
         }
         .padding()
     }
-}
-
-#Preview {
-    InsightView()
 }
 

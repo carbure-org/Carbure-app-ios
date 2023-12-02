@@ -83,4 +83,11 @@ struct Transaction: Codable, Identifiable, Hashable{
             return UIColor.systemGreen
         }
     }
+    
+    /**
+     * Return the amount with two decimals
+     */
+    func getAmount() -> String {
+        return String(format: "%.2f€", amount)
+    }
 }

@@ -57,7 +57,7 @@ struct TransactionRowView: View {
             }
             
             // The Amount
-            Text(String(transaction.amount)+"€")
+            Text(transaction.getAmount())
                 .font(Font.custom("Helvetica Neue Bold", size: 12.0))
                 .frame(alignment: .trailing)
                 .foregroundColor(Color(uiColor: transaction.getColor()))

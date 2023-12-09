@@ -13,5 +13,6 @@ struct Insight: Codable, Identifiable, Hashable{
     let id: Int
     let name: String
     let amount : Double
+    let color: String
 }
 

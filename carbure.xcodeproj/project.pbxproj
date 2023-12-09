@@ -25,6 +25,8 @@
 		4F6EAAB92AEFE2AF002B3505 /* TransactionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAB82AEFE2AF002B3505 /* TransactionDetailView.swift */; };
 		4F6EAABB2AF06568002B3505 /* Budget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAABA2AF06568002B3505 /* Budget.swift */; };
 		4F6EAABD2AF1092C002B3505 /* BudgetGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAABC2AF1092C002B3505 /* BudgetGraphView.swift */; };
+		4F70C4F02B24A81600AE03E3 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F70C4EF2B24A81600AE03E3 /* LoginView.swift */; };
+		4F70C4F32B24AA2800AE03E3 /* LoginViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F70C4F22B24AA2800AE03E3 /* LoginViewModel.swift */; };
 		4F7362CA2AE86AF0005D7397 /* CarbureApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7362C92AE86AF0005D7397 /* CarbureApp.swift */; };
 		4F7362CC2AE86AF0005D7397 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7362CB2AE86AF0005D7397 /* MainView.swift */; };
 		4F7362CE2AE86AF2005D7397 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F7362CD2AE86AF2005D7397 /* Assets.xcassets */; };
@@ -55,6 +57,8 @@
 		4F6EAABA2AF06568002B3505 /* Budget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Budget.swift; sourceTree = "<group>"; };
 		4F6EAABC2AF1092C002B3505 /* BudgetGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetGraphView.swift; sourceTree = "<group>"; };
 		4F6F78C92B01900F003E6B63 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		4F70C4EF2B24A81600AE03E3 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		4F70C4F22B24AA2800AE03E3 /* LoginViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginViewModel.swift; sourceTree = "<group>"; };
 		4F7362C62AE86AF0005D7397 /* carbure.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = carbure.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F7362C92AE86AF0005D7397 /* CarbureApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarbureApp.swift; sourceTree = "<group>"; };
 		4F7362CB2AE86AF0005D7397 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
@@ -90,6 +94,7 @@
 		4F13FDF42AEDB90300B63CA2 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				4F70C4EC2B24A7B900AE03E3 /* Login */,
 				4F1AFF952B02ED8F00DCF197 /* Category */,
 				4FA2819B2AF83B8900F6DF2E /* Menu */,
 				4F13FE102AEEDC2B00B63CA2 /* SplashScreen */,
@@ -186,6 +191,22 @@
 			path = Category;
 			sourceTree = "<group>";
 		};
+		4F70C4EC2B24A7B900AE03E3 /* Login */ = {
+			isa = PBXGroup;
+			children = (
+				4F70C4EF2B24A81600AE03E3 /* LoginView.swift */,
+			);
+			path = Login;
+			sourceTree = "<group>";
+		};
+		4F70C4F12B24A9E300AE03E3 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				4F70C4F22B24AA2800AE03E3 /* LoginViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
 		4F7362BD2AE86AF0005D7397 = {
 			isa = PBXGroup;
 			children = (
@@ -205,6 +226,7 @@
 		4F7362C82AE86AF0005D7397 /* carbure */ = {
 			isa = PBXGroup;
 			children = (
+				4F70C4F12B24A9E300AE03E3 /* ViewModels */,
 				4F6F78C92B01900F003E6B63 /* Info.plist */,
 				4F13FE172AEF0BE000B63CA2 /* Models */,
 				4F13FDFA2AEDBCE600B63CA2 /* Extensions */,
@@ -317,8 +339,10 @@
 				4F6EAAB72AEF9B6D002B3505 /* InsightView.swift in Sources */,
 				4F9421032B1B9C9C004DFBB2 /* Insight.swift in Sources */,
 				4F6EAAB12AEF99C1002B3505 /* TransactionListView.swift in Sources */,
+				4F70C4F32B24AA2800AE03E3 /* LoginViewModel.swift in Sources */,
 				4F6EAAAD2AEF99A8002B3505 /* Date.swift in Sources */,
 				4F13FDF92AEDBB2700B63CA2 /* BudgetListView.swift in Sources */,
+				4F70C4F02B24A81600AE03E3 /* LoginView.swift in Sources */,
 				4F13FE192AEF0BFA00B63CA2 /* Category.swift in Sources */,
 				4F6EAAB52AEF9B60002B3505 /* SplashScreenView.swift in Sources */,
 				4F13FDF72AEDBA4A00B63CA2 /* TransactionView.swift in Sources */,

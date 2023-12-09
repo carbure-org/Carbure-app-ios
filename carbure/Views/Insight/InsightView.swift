@@ -14,23 +14,44 @@ struct InsightView: View {
     
     @State var selection: Int = 0
     
+    let columns = [
+           GridItem(.flexible()),
+           GridItem(.flexible()),
+    ]
+    
     var body: some View {
-        
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 120), spacing: 16)],
-            spacing: 16) {
-
-            ForEach(0 ..< 10) { item in
-                
-                if (insights.count > item){
-                    Text(insights[item].name + " : " + String(insights[item].amount))
-                        .padding()
-                        .frame(height: 100)
-                        .background(Rectangle().fill(Color.gray).shadow(radius: 105))
+        ScrollView {
+            LazyVGrid(
+                columns: columns,
+                spacing: 10) {
+                    
+                    ForEach(0 ..< 10) { item in
+                        
+                        if (insights.count > item){
+                            cell(header:insights[item].name,text:String(insights[item].amount)+"€",color:UIColor.systemPink)
+                        }
+                    }
                 }
-            }
+                .padding(.horizontal)
         }
-        .padding()
     }
+
+    func cell(header: String, text: String, color: UIColor) -> some View {
+           HStack {
+               VStack(alignment: .leading) {
+                   Text(header)
+                       .font(.caption)
+                   Text(text)
+                       .fontWeight(.semibold)
+               }
+               Spacer()
+           }
+           .frame(maxWidth: .infinity)
+           .padding(20)
+           .background(Color(uiColor: color))
+           .cornerRadius(10)
+           .foregroundColor(Color(.white))
+           .padding(5)
+       }
 }
 

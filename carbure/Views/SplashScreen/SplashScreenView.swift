@@ -19,7 +19,7 @@ struct SplashScreenView: View {
     // Customise your SplashScreen here
     var body: some View {
 
-        if loaded >= 4 {
+        if loaded >= 5 {
             MainView(transactions: $transactions, budgets: $budgets, insights: $insights, pointedFilter: false)
             
         } else {
@@ -78,6 +78,12 @@ struct SplashScreenView: View {
             .foregroundColor(Color.white)
             .onAppear {
                 loadData()
+                
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                               withAnimation {
+                                   self.loaded+=1
+                               }
+                }
             }
         }
     }

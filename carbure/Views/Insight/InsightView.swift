@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-
 struct InsightView: View {
     
     @Binding var insights: [Insight]
@@ -28,7 +27,7 @@ struct InsightView: View {
                     ForEach(0 ..< 10) { item in
                         
                         if (insights.count > item){
-                            cell(header:insights[item].name,text:String(insights[item].amount)+"€",color:UIColor.systemPink)
+                            cell(insight:insights[item])
                         }
                     }
                 }
@@ -36,19 +35,19 @@ struct InsightView: View {
         }
     }
 
-    func cell(header: String, text: String, color: UIColor) -> some View {
+    func cell(insight:Insight) -> some View {
            HStack {
                VStack(alignment: .leading) {
-                   Text(header)
+                   Text(insight.name)
                        .font(.caption)
-                   Text(text)
+                   Text(String(insight.amount)+"€")
                        .fontWeight(.semibold)
                }
                Spacer()
            }
            .frame(maxWidth: .infinity)
            .padding(20)
-           .background(Color(uiColor: color))
+           .background(Color(uiColor: UIColor.getCustomColor(color:insight.color)))
            .cornerRadius(10)
            .foregroundColor(Color(.white))
            .padding(5)

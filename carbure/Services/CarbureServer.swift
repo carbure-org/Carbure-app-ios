@@ -219,6 +219,9 @@ struct CarbureServer{
         }
         
         transaction.setCategory(categoryId: categoryId);
+        
+        // When we change a category, the transaction is automatically pointed
+        transaction.pointed = 1;
     }
     
     
@@ -258,6 +261,7 @@ struct CarbureServer{
      */
     static func getInsights() -> [Insight] {
         var insightArray = Array(insights.values)
+        insightArray = insightArray.sorted(by: { $0.id < $1.id} )
         return insightArray
     }
     

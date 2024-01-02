@@ -29,9 +29,9 @@ struct SplashScreenView: View {
                     Spacer()
                     
                     // We show the default icon image
-                    if let image = UIImage(named: AppData.icon()) {
-                        Image(uiImage: image)
-                    }
+                    Image(uiImage: UIImage(named: AppData.icon())!)
+                        .resizable()
+                        .frame(width: 120,height: 120)
                     
                     // The Name of the app
                     Text("Carbure")

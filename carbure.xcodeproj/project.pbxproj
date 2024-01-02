@@ -13,6 +13,7 @@
 		4F13FE012AEDCFE600B63CA2 /* TransactionRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE002AEDCFE600B63CA2 /* TransactionRowView.swift */; };
 		4F13FE092AEDE19E00B63CA2 /* SettingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE082AEDE19E00B63CA2 /* SettingView.swift */; };
 		4F13FE192AEF0BFA00B63CA2 /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE182AEF0BFA00B63CA2 /* Category.swift */; };
+		4F1966D42B44C5E600F68600 /* UIColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1966D32B44C5E600F68600 /* UIColor.swift */; };
 		4F1AFF942B02DA5D00DCF197 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 4F1AFF932B02DA5D00DCF197 /* Alamofire */; };
 		4F1AFF972B02EDB700DCF197 /* CategoryListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1AFF962B02EDB700DCF197 /* CategoryListView.swift */; };
 		4F6EAAAD2AEF99A8002B3505 /* Date.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAAA2AEF99A8002B3505 /* Date.swift */; };
@@ -45,6 +46,7 @@
 		4F13FE002AEDCFE600B63CA2 /* TransactionRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionRowView.swift; sourceTree = "<group>"; };
 		4F13FE082AEDE19E00B63CA2 /* SettingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingView.swift; sourceTree = "<group>"; };
 		4F13FE182AEF0BFA00B63CA2 /* Category.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Category.swift; sourceTree = "<group>"; };
+		4F1966D32B44C5E600F68600 /* UIColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UIColor.swift; path = ../../../../../UIColor.swift; sourceTree = "<group>"; };
 		4F1AFF962B02EDB700DCF197 /* CategoryListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryListView.swift; sourceTree = "<group>"; };
 		4F6EAAAA2AEF99A8002B3505 /* Date.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Date.swift; sourceTree = "<group>"; };
 		4F6EAAAB2AEF99A8002B3505 /* AppData.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppData.swift; sourceTree = "<group>"; };
@@ -122,6 +124,7 @@
 				4F6EAAAA2AEF99A8002B3505 /* Date.swift */,
 				4F6EAAAC2AEF99A8002B3505 /* Logger.swift */,
 				4FE1B6D42B138D2B00F68BE8 /* String.swift */,
+				4F1966D32B44C5E600F68600 /* UIColor.swift */,
 			);
 			path = Extensions;
 			sourceTree = "<group>";
@@ -353,6 +356,7 @@
 				4FA2819F2AF83BBC00F6DF2E /* SideMenuView.swift in Sources */,
 				4FA2819A2AF6AFEB00F6DF2E /* BudgetRowView.swift in Sources */,
 				4FA281A12AF8438E00F6DF2E /* BudgetDetailView.swift in Sources */,
+				4F1966D42B44C5E600F68600 /* UIColor.swift in Sources */,
 				4F6EAAAF2AEF99A8002B3505 /* Logger.swift in Sources */,
 				4F6EAAAE2AEF99A8002B3505 /* AppData.swift in Sources */,
 				4F13FDF12AEDB56500B63CA2 /* Transaction.swift in Sources */,

@@ -52,6 +52,7 @@ struct Transaction: Codable, Identifiable, Hashable{
         }
         return "CREDIT"
     }
+    
     /**
      * Return true if the transaction has been already pointed
      */

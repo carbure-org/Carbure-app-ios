@@ -41,8 +41,8 @@ struct LoginView: View {
             Button(
                 action: viewModel.login,
                 label: {
-                    Text("S'authentifier")
-                        .font(.system(size: 24, weight: .bold, design: .default))
+                    Text("Connexion")
+                        .font(.system(size: 18, weight: .bold, design: .default))
                         .frame(maxWidth: .infinity, maxHeight: 60)
                         .foregroundColor(Color.white)
                         .background(Color.blue)

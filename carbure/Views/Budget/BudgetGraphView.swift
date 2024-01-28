@@ -12,7 +12,7 @@ struct BudgetGraphView: View {
 
     var body: some View {
         
-        let max : Double = budget.max
+        let max : Double = budget.budget
         let consummed : Double = budget.consummed
         let progress : Double = budget.progress
         let category : Category = CarbureServer.getCategory(categoryId: budget.id)

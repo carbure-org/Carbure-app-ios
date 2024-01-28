@@ -22,7 +22,8 @@ struct TransactionView: View {
                 TransactionListView(transactions: $transactions, pointedFilter: $pointedFilter)
          
             } else {
-                Text("No transactions available")
+                Text("Aucune transaction trouvée")
+                    .font(Font.custom("Futura Medium", size: 14))
             }
             
             Spacer()

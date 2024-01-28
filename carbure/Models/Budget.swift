@@ -12,7 +12,7 @@ struct Budget: Codable, Identifiable, Hashable{
     
     let id: Int
     let name: String
-    let max: Double
+    let budget: Double
     let consummed: Double
     let progress : Double
 

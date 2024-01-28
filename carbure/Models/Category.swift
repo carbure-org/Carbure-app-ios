@@ -14,7 +14,6 @@ struct Category: Codable, Identifiable, Hashable{
     let name: String
     let parent_category: Int
     let type: String
-    let budget: Double
     let icon: String
     let color: String
     

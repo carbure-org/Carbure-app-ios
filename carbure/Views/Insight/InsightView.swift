@@ -35,6 +35,9 @@ struct InsightView: View {
         }
     }
 
+    /**
+     * Generate a cell for the Insight dashboard
+     */
     func cell(insight:Insight) -> some View {
            HStack {
                VStack(alignment: .leading) {

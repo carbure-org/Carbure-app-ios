@@ -97,12 +97,23 @@ struct CarbureServer{
     /**
      * Return the list of insights
      */
-    static func loadInsights(completion: @escaping ([Insight]) -> Void) {
+    static func loadInsights(date: Date = Date(),completion: @escaping ([Insight]) -> Void) {
         
         Logger.viewCycle.info("Loading Insights from server")
         
+        let dateComponents = Calendar.current.dateComponents([.month, .year], from: date)
+        
+        let params: Parameters = [
+            "month": dateComponents.month!,
+            "year": dateComponents.year!
+        ]
+        
         // HTTP Request to the Carbure service
-        AF.request(baseUrl+"budget/insights")
+        AF.request(baseUrl+"budget/insights",
+                   method: .get,
+                   parameters: params,
+                   encoding: URLEncoding(destination: .queryString),
+                   headers: nil)
             .validate(statusCode: 200 ..< 299)
             .responseDecodable(of: Insights.self){ response in
                 switch response.result {
@@ -252,7 +263,7 @@ struct CarbureServer{
         
         var budgetArray = Array(budgets.values)
         budgetArray = budgetArray.sorted(by: { $0.consummed > $1.consummed} )
-        budgetArray = budgetArray.sorted(by: { $0.max > $1.max} )
+        budgetArray = budgetArray.sorted(by: { $0.budget > $1.budget} )
         return budgetArray
     }
     
@@ -264,7 +275,6 @@ struct CarbureServer{
         insightArray = insightArray.sorted(by: { $0.id < $1.id} )
         return insightArray
     }
-    
     
     /**
      * Return the transaction category

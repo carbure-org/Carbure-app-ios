@@ -20,9 +20,10 @@ struct BudgetRowView: View {
             
             let category : Category = CarbureServer.getCategory(categoryId: budget.id)
             
-            if (budget.max != 0){
+            if (budget.budget != 0){
+    
                 // Display the flat gauge
-                Gauge(value: budget.consummed, in: minValue...budget.max) {
+                Gauge(value: budget.consummed, in: minValue...budget.budget) {
                     Label(category.name + " : " + String(Int(budget.progress)) + "%", systemImage: category.getIcon())
                         .font(Font.custom("Futura Bold", size: 12))
                         .foregroundColor(Color(uiColor: category.getColor()))
@@ -36,7 +37,7 @@ struct BudgetRowView: View {
                     Text("")
                     
                 } maximumValueLabel: {
-                    Text(String(Int(budget.max))+"€")
+                    Text(String(Int(budget.budget))+"€")
                         .font(.caption)
                     
                 }

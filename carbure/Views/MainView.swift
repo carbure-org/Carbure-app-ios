@@ -13,9 +13,10 @@ struct MainView: View {
     @Binding var budgets: [Budget]
     @Binding var insights: [Insight]
     
+    // Filter for unpointed transactions.
     @State var pointedFilter: Bool
     
-    // Month date to use
+    // Month date to use for the views.
     @State  var date = Date()
     
     var body: some View {
@@ -83,9 +84,7 @@ struct MainView: View {
                 Text("Insights")
                 Image(systemName: "wand.and.stars")
             }
-                
         }
-       
     }
     
     /**
@@ -100,12 +99,8 @@ struct MainView: View {
      * Move to the next month in the side bar
      */
     func nextMonth(){
-        // We change the date only of the current date is less than today
-        if (Date() > Calendar.current.date(byAdding: .month, value: 1, to: date)!){
-            date = Calendar.current.date(byAdding: .month, value: 1, to: date)!
-            loadData()
-        }
-      
+        date = Calendar.current.date(byAdding: .month, value: 1, to: date)!
+        loadData()
     }
     
     /**
@@ -114,6 +109,7 @@ struct MainView: View {
     func loadData(){
         CarbureServer.loadTransactions(date: date, completion: setTransactions(transactions:))
         CarbureServer.loadBudgets(date: date, completion: setBudgets(budgets:))
+        CarbureServer.loadInsights(date: date, completion: setInsights(insights:))
     }
     
     /**
@@ -130,5 +126,11 @@ struct MainView: View {
         self.budgets = budgets
     }
 
+    /**
+     * Set the transactions in the view
+     */
+    func setInsights(insights:[Insight]){
+        self.insights = insights
+    }
 }
 

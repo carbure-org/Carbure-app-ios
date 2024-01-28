@@ -26,7 +26,6 @@ struct TransactionDetailView: View {
             
             VStack {
 
-                
                 // The Category of transaction
                 Image(systemName: category.getIcon())
                     .font(.largeTitle)

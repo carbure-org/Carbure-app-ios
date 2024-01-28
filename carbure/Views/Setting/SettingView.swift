@@ -20,7 +20,6 @@ struct SettingView: View {
             
             Spacer()
         }
-        
     }
 }
 

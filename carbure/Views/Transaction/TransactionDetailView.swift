@@ -12,6 +12,8 @@ struct TransactionDetailView: View {
     
     @Binding var transaction : Transaction
     
+    @Environment(\.presentationMode) var presentationMode
+    
     var body: some View {
 
         ZStack {
@@ -85,6 +87,7 @@ struct TransactionDetailView: View {
                     // Point the transaction
                     Button {
                         CarbureServer.pointTransaction(transaction: &transaction)
+                        self.presentationMode.wrappedValue.dismiss()
                         
                     } label: {
                         HStack {
@@ -105,6 +108,6 @@ struct TransactionDetailView: View {
         }
 
     }
-    
+ 
 }
 

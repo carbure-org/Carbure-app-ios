@@ -25,11 +25,13 @@ struct MainView: View {
         HStack {
 
             // Settings
-            Image(systemName: "line.3.horizontal")
-                .frame(alignment: .leading)
-                .font(.system(size: 22))
-                .padding(5)
-
+            Button(action: showMenu) {
+                Image(systemName: "line.3.horizontal")
+                    .frame(alignment: .leading)
+                    .font(.system(size: 22))
+                    .padding(5)
+            }
+         
             Spacer()
             
             // Previous month
@@ -101,6 +103,13 @@ struct MainView: View {
     func nextMonth(){
         date = Calendar.current.date(byAdding: .month, value: 1, to: date)!
         loadData()
+    }
+    
+    /**
+     * Move to the next month in the side bar
+     */
+    func showMenu(){
+        // TODO
     }
     
     /**

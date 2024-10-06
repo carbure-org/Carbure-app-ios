@@ -10,6 +10,7 @@ import SwiftUI
 struct SideMenuView: View {
     
     @Binding var isShowing: Bool
+    
     var content: AnyView
     var edgeTransition: AnyTransition = .move(edge: .leading)
     

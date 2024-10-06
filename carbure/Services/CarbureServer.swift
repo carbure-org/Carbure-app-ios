@@ -12,7 +12,7 @@ import Alamofire
 struct CarbureServer{
     
     // Server API URL
-    private static let baseUrl = "https://ludovic.toinel.com/carbure/"
+    private static let baseUrl = "http://192.168.2.2:3002/"
     
     // Type for parsing
     private typealias Transactions = [Transaction]

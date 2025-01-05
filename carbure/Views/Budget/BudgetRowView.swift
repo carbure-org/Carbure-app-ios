@@ -4,10 +4,7 @@
 //
 //  Created by Ludovic Toinel on 04/11/2023.
 //
-
-
 import SwiftUI
-
 
 struct BudgetRowView: View {
     
@@ -22,7 +19,7 @@ struct BudgetRowView: View {
             
             if (budget.budget != 0){
     
-                // Display the flat gauge
+                // Display the flat gauge for the budget
                 Gauge(value: budget.consummed, in: minValue...budget.budget) {
                     Label(category.name + " : " + String(Int(budget.progress)) + "%", systemImage: category.getIcon())
                         .font(Font.custom("Futura Bold", size: 12))

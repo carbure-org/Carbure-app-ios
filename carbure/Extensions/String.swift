@@ -8,6 +8,11 @@
 import Foundation
 
 extension String {
+    
+    /**
+     * Return the capitalized sentence.
+     */
+    
     var capitalizedSentence: String {
         
         let firstLetter = self.prefix(1).capitalized

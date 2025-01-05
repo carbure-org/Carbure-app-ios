@@ -9,6 +9,9 @@ import Foundation
 
 import OSLog
 
+/**
+ * The Logger class is used to log messages in the console.
+ */
 extension Logger {
     
     // Using your bundle identifier is a great way to ensure a unique identifier.

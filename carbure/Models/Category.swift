@@ -8,6 +8,9 @@
 import Foundation
 import SwiftUI
 
+/**
+ * The Category model used to show the category in the app.
+ */
 struct Category: Codable, Identifiable, Hashable{
     
     let id: Int

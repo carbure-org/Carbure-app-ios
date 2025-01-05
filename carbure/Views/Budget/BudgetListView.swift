@@ -12,6 +12,7 @@ struct BudgetListView: View {
     @Binding var budgets:[Budget]
     @Binding var transactions:[Transaction]
     @Binding var pointedFilter: Bool
+    @Binding var date: Date
     
     var body: some View {
         
@@ -28,7 +29,7 @@ struct BudgetListView: View {
                     
                     BudgetRowView(budget:budget)
                         .background(
-                            NavigationLink("", destination: BudgetDetailView(budget:budget, transactions: $transactions, pointedFilter: $pointedFilter))
+                            NavigationLink("", destination: BudgetDetailView(budget:budget, transactions: $transactions, pointedFilter: $pointedFilter, date: $date))
                                 .opacity(0)
                         )
                 }

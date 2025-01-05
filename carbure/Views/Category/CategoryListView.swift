@@ -58,3 +58,11 @@ struct CategoryListView: View {
         }
     }
 }
+
+
+#Preview {
+
+    @Previewable @State var transaction: Transaction = Transaction(id: 1, date: "2023-11-14", rdate: "2023-11-14", type: 0, label: "Test", category: 0, amount: 10.0, card: "Test", pointed: 0)
+    CategoryListView(transaction: $transaction, parentCategory: 0)
+    
+}

@@ -2,7 +2,7 @@
 //  LoginView.swift
 //  carbure
 //
-//  Created by Ludovic Toinel on 09/12/2023.
+//  Created by Ludovic  on 09/12/2023.
 //
 
 import SwiftUI
@@ -10,49 +10,69 @@ import SwiftUI
 struct LoginView: View {
     @ObservedObject var viewModel: LoginViewModel = LoginViewModel()
     
+    // A pink color view with a login form
     var body: some View {
-        
+      
         VStack {
-            
-            Spacer()
-            
             VStack {
-                TextField(
-                    "Login",
-                    text: $viewModel.username
-                )
-                .autocapitalization(.none)
-                .disableAutocorrection(true)
-                .padding(.top, 20)
                 
-                Divider()
+                // We show the default icon image
+                Image(uiImage: UIImage(named: AppData.icon())!)
+                    .resizable()
+                    .frame(width: 100,height: 100)
                 
-                SecureField(
-                    "Password",
-                    text: $viewModel.password
-                )
-                .padding(.top, 20)
-                
-                Divider()
-            }
-            
-            Spacer()
-            
-            Button(
-                action: viewModel.login,
-                label: {
-                    Text("Connexion")
-                        .font(.system(size: 18, weight: .bold, design: .default))
-                        .frame(maxWidth: .infinity, maxHeight: 60)
-                        .foregroundColor(Color.white)
-                        .background(Color.blue)
-                        .cornerRadius(10)
+                VStack {
+                    
+                    // Server field is Select white color
+                    Picker("Server", selection: $viewModel.server) {
+                        Text("Production").tag("https://carbure.io")
+                        Text("Staging").tag("https://staging.carbure.io")
+                    }
+                    
+                    // Login field
+                    TextField(
+                        "Login",
+                        text: $viewModel.username
+                    )
+                    .autocapitalization(.none)
+                    .disableAutocorrection(true)
+                    .padding(10)
+                    .background(Color.white)
+                    .cornerRadius(10)
+                    
+                    // Password field
+                    SecureField(
+                        "Password",
+                        text: $viewModel.password
+                    )
+                    .padding(10)
+                    .background(Color.white)
+                    .cornerRadius(10)
+                    
                 }
+                
+                Button(
+                    action: viewModel.login,
+                    label: {
+                        Text("Connexion")
+                            .font(.system(size: 18, weight: .bold, design: .default))
+                            .frame(maxWidth: .infinity, maxHeight: 60)
+                            .foregroundColor(Color.white)
+                            .background(Color.white.opacity(0.1))
+                            .cornerRadius(10)
+                    }
+                ).padding(10)
+                
+            }
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity
             )
+            .padding(20)
         }
-        .padding(30)
+        .background(Color.pink)
+                
     }
-        
 }
 
 #Preview {

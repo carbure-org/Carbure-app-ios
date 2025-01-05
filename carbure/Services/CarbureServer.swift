@@ -209,6 +209,7 @@ struct CarbureServer{
     static func updateTransactionCategory(transaction: inout Transaction,categoryId:Int){
         
         Logger.viewCycle.info("Change transaction category on the server")
+        
         let params: Parameters = [
             "id": transaction.id,
             "category" :categoryId
@@ -235,11 +236,44 @@ struct CarbureServer{
         transaction.pointed = 1;
     }
     
+    /**
+     * Create a budget for a category
+     */
+    static func createBudget(budget:Budget, date: Date = Date()){
+        
+        let params: Parameters = [
+            "month": Calendar.current.component(.month, from: date),
+            "year": Calendar.current.component(.year, from: date),
+            "amount": budget.budget,
+            "category": budget.id
+        ]
+        
+        // HTTP Request to the Carbure service
+        AF.request(baseUrl+"budget/",
+                   method: .post,
+                   parameters: params,
+                   encoding: URLEncoding(destination: .queryString),
+                   headers: nil)
+            .validate(statusCode: 200 ..< 299)
+            .responseData { response in
+            switch response.result {
+            case .success(let data):
+                Logger.viewCycle.info("Budget created : \(data)")
+                
+            case .failure(let error):
+                print(error)
+            }
+        }
+    }
     
     /**
      * Return the transaction category
      */
     static func getCategory(categoryId: Int) -> Category {
+        
+        if (categories[categoryId] == nil){
+            return Category(id: 0, name: "Unknown", parent_category: 0, type: "DEBIT", icon: "star", color: "gray")
+        }
         
         return categories[categoryId]!
     }

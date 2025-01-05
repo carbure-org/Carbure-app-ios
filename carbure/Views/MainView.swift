@@ -74,7 +74,7 @@ struct MainView: View {
             }
             
             // Display the budget view
-            BudgetListView(budgets: $budgets, transactions: $transactions, pointedFilter:$pointedFilter)
+            BudgetListView(budgets: $budgets, transactions: $transactions, pointedFilter:$pointedFilter, date: $date)
             .tabItem {
                 Text("Budget")
                 Image(systemName: "gauge.open.with.lines.needle.33percent")

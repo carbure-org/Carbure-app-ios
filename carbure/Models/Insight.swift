@@ -7,7 +7,9 @@
 
 import Foundation
 
-
+/**
+ * The Insight model used to show indicators in the app.
+ */
 struct Insight: Codable, Identifiable, Hashable{
     
     let id: Int

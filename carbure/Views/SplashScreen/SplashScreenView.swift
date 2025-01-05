@@ -80,9 +80,9 @@ struct SplashScreenView: View {
                 loadData()
                 
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-                               withAnimation {
-                                   self.loaded+=1
-                               }
+                   withAnimation {
+                       self.loaded+=1
+                   }
                 }
             }
         }

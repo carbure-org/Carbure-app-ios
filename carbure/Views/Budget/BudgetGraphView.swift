@@ -9,7 +9,7 @@ import SwiftUI
 struct BudgetGraphView: View {
     
     @State var budget : Budget
-
+    
     var body: some View {
         
         let max : Double = budget.budget
@@ -18,7 +18,7 @@ struct BudgetGraphView: View {
         let category : Category = CarbureServer.getCategory(categoryId: budget.id)
         
         ZStack {
-            
+
             // The Cicle
             Circle()
                 .stroke(lineWidth: 30.0)
@@ -62,10 +62,11 @@ struct BudgetGraphView: View {
                         .font(Font.custom("Futura", size: 10))
                 }
      
-            } 
+            }
             .foregroundColor(Color(uiColor: category.getColor()))
            
-        } .padding(30)
+        } .padding(20)
+        
     }
     
     /**
@@ -82,3 +83,12 @@ struct BudgetGraphView: View {
         return color
     }
 }
+
+#Preview {
+    
+    // A fake budget
+    let budget = Budget(id: 1, name: "Test", budget: 1000, consummed: 100, progress: 0.1)
+    BudgetGraphView(budget: budget)
+    
+}
+

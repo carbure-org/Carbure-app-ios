@@ -8,13 +8,15 @@
 import UIKit
 import Foundation
 
+/**
+ * The Budget model used to show the budget in the app.
+ */
 struct Budget: Codable, Identifiable, Hashable{
     
     let id: Int
     let name: String
-    let budget: Double
+    var budget: Double
     let consummed: Double
     let progress : Double
-
 }
 

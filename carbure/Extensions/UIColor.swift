@@ -9,6 +9,9 @@ import SwiftUI
 
 extension UIColor {
     
+    /**
+     * Return the UIColor from the Color String value
+     */
    static func getCustomColor(color: String) -> UIColor{
         
         switch color {

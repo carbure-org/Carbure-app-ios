@@ -7,7 +7,6 @@
 
 import XCTest
 import SwiftUI
-@testable import carbure
 
 @MainActor
 final class CategoryViewModelTests: XCTestCase {

@@ -3,224 +3,100 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 70;
+	objectVersion = 90;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		4F13FDF12AEDB56500B63CA2 /* Transaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FDF02AEDB56500B63CA2 /* Transaction.swift */; };
-		4F13FDF72AEDBA4A00B63CA2 /* TransactionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FDF62AEDBA4A00B63CA2 /* TransactionView.swift */; };
-		4F13FDF92AEDBB2700B63CA2 /* BudgetListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FDF82AEDBB2700B63CA2 /* BudgetListView.swift */; };
-		4F13FE012AEDCFE600B63CA2 /* TransactionRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE002AEDCFE600B63CA2 /* TransactionRowView.swift */; };
-		4F13FE092AEDE19E00B63CA2 /* SettingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE082AEDE19E00B63CA2 /* SettingView.swift */; };
-		4F13FE192AEF0BFA00B63CA2 /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F13FE182AEF0BFA00B63CA2 /* Category.swift */; };
-		4F1966D62B44CEB100F68600 /* UIColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1966D52B44CEB000F68600 /* UIColor.swift */; };
 		4F1AFF942B02DA5D00DCF197 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 4F1AFF932B02DA5D00DCF197 /* Alamofire */; };
-		4F1AFF972B02EDB700DCF197 /* CategoryListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1AFF962B02EDB700DCF197 /* CategoryListView.swift */; };
-		4F352D652D2B2B7400F10CE4 /* BudgetEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F352D642D2B2B6B00F10CE4 /* BudgetEditView.swift */; };
-		4F6EAAAD2AEF99A8002B3505 /* Date.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAAA2AEF99A8002B3505 /* Date.swift */; };
-		4F6EAAAE2AEF99A8002B3505 /* AppData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAAB2AEF99A8002B3505 /* AppData.swift */; };
-		4F6EAAAF2AEF99A8002B3505 /* Logger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAAC2AEF99A8002B3505 /* Logger.swift */; };
-		4F6EAAB12AEF99C1002B3505 /* TransactionListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAB02AEF99C0002B3505 /* TransactionListView.swift */; };
-		4F6EAAB32AEF9AE3002B3505 /* CarbureServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAB22AEF9AE3002B3505 /* CarbureServer.swift */; };
-		4F6EAAB52AEF9B60002B3505 /* SplashScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAB42AEF9B60002B3505 /* SplashScreenView.swift */; };
-		4F6EAAB72AEF9B6D002B3505 /* InsightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAB62AEF9B6D002B3505 /* InsightView.swift */; };
-		4F6EAAB92AEFE2AF002B3505 /* TransactionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAAB82AEFE2AF002B3505 /* TransactionDetailView.swift */; };
-		4F6EAABB2AF06568002B3505 /* Budget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAABA2AF06568002B3505 /* Budget.swift */; };
-		4F6EAABD2AF1092C002B3505 /* BudgetGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6EAABC2AF1092C002B3505 /* BudgetGraphView.swift */; };
-		4F70C4F02B24A81600AE03E3 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F70C4EF2B24A81600AE03E3 /* LoginView.swift */; };
-		4F70C4F32B24AA2800AE03E3 /* LoginViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F70C4F22B24AA2800AE03E3 /* LoginViewModel.swift */; };
-		4F7362CA2AE86AF0005D7397 /* CarbureApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7362C92AE86AF0005D7397 /* CarbureApp.swift */; };
-		4F7362CC2AE86AF0005D7397 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7362CB2AE86AF0005D7397 /* MainView.swift */; };
-		4F7362CE2AE86AF2005D7397 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F7362CD2AE86AF2005D7397 /* Assets.xcassets */; };
-		4F7362D12AE86AF2005D7397 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F7362D02AE86AF2005D7397 /* Preview Assets.xcassets */; };
-		4F9421032B1B9C9C004DFBB2 /* Insight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9421022B1B9C9C004DFBB2 /* Insight.swift */; };
-		4FA2819A2AF6AFEB00F6DF2E /* BudgetRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA281992AF6AFEB00F6DF2E /* BudgetRowView.swift */; };
-		4FA2819F2AF83BBC00F6DF2E /* SideMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA2819E2AF83BBC00F6DF2E /* SideMenuView.swift */; };
-		4FA281A12AF8438E00F6DF2E /* BudgetDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA281A02AF8438E00F6DF2E /* BudgetDetailView.swift */; };
-		4FE1B6D52B138D2B00F68BE8 /* String.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FE1B6D42B138D2B00F68BE8 /* String.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		4FC89D572EC8F5D400101605 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4F7362BE2AE86AF0005D7397 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4F7362C52AE86AF0005D7397;
+			remoteInfo = carbure;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
-		4F13FDF02AEDB56500B63CA2 /* Transaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transaction.swift; sourceTree = "<group>"; };
-		4F13FDF62AEDBA4A00B63CA2 /* TransactionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionView.swift; sourceTree = "<group>"; };
-		4F13FDF82AEDBB2700B63CA2 /* BudgetListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetListView.swift; sourceTree = "<group>"; };
-		4F13FE002AEDCFE600B63CA2 /* TransactionRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionRowView.swift; sourceTree = "<group>"; };
-		4F13FE082AEDE19E00B63CA2 /* SettingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingView.swift; sourceTree = "<group>"; };
-		4F13FE182AEF0BFA00B63CA2 /* Category.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Category.swift; sourceTree = "<group>"; };
-		4F1966D52B44CEB000F68600 /* UIColor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UIColor.swift; sourceTree = "<group>"; };
-		4F1AFF962B02EDB700DCF197 /* CategoryListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryListView.swift; sourceTree = "<group>"; };
-		4F352D642D2B2B6B00F10CE4 /* BudgetEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetEditView.swift; sourceTree = "<group>"; };
-		4F6EAAAA2AEF99A8002B3505 /* Date.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Date.swift; sourceTree = "<group>"; };
-		4F6EAAAB2AEF99A8002B3505 /* AppData.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppData.swift; sourceTree = "<group>"; };
-		4F6EAAAC2AEF99A8002B3505 /* Logger.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Logger.swift; sourceTree = "<group>"; };
-		4F6EAAB02AEF99C0002B3505 /* TransactionListView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TransactionListView.swift; sourceTree = "<group>"; };
-		4F6EAAB22AEF9AE3002B3505 /* CarbureServer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CarbureServer.swift; sourceTree = "<group>"; };
-		4F6EAAB42AEF9B60002B3505 /* SplashScreenView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SplashScreenView.swift; sourceTree = "<group>"; };
-		4F6EAAB62AEF9B6D002B3505 /* InsightView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InsightView.swift; sourceTree = "<group>"; };
-		4F6EAAB82AEFE2AF002B3505 /* TransactionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionDetailView.swift; sourceTree = "<group>"; };
-		4F6EAABA2AF06568002B3505 /* Budget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Budget.swift; sourceTree = "<group>"; };
-		4F6EAABC2AF1092C002B3505 /* BudgetGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetGraphView.swift; sourceTree = "<group>"; };
-		4F6F78C92B01900F003E6B63 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		4F70C4EF2B24A81600AE03E3 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
-		4F70C4F22B24AA2800AE03E3 /* LoginViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginViewModel.swift; sourceTree = "<group>"; };
 		4F7362C62AE86AF0005D7397 /* carbure.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = carbure.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		4F7362C92AE86AF0005D7397 /* CarbureApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarbureApp.swift; sourceTree = "<group>"; };
-		4F7362CB2AE86AF0005D7397 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
-		4F7362CD2AE86AF2005D7397 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		4F7362D02AE86AF2005D7397 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
-		4F9421022B1B9C9C004DFBB2 /* Insight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Insight.swift; sourceTree = "<group>"; };
-		4FA281992AF6AFEB00F6DF2E /* BudgetRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetRowView.swift; sourceTree = "<group>"; };
-		4FA2819E2AF83BBC00F6DF2E /* SideMenuView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SideMenuView.swift; sourceTree = "<group>"; };
-		4FA281A02AF8438E00F6DF2E /* BudgetDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetDetailView.swift; sourceTree = "<group>"; };
-		4FE1B6D42B138D2B00F68BE8 /* String.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = String.swift; sourceTree = "<group>"; };
+		4FC89D532EC8F5D400101605 /* carbureTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = carbureTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		4FB764BF2EC8FF7E0075160D /* Exceptions for "carbure" folder in "carbure" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Media/icon.psd,
+				"Spec/01-overview.md",
+				"Spec/02-architecture.md",
+				"Spec/03-data-models.md",
+				"Spec/04-api-services.md",
+				"Spec/05-ui-views.md",
+				"Spec/06-features.md",
+				Spec/AMELIORATIONS_RESTANTES.md,
+				Spec/CODE_REVIEW.md,
+				Spec/README.md,
+				Support/Info.plist,
+			);
+			target = 4F7362C52AE86AF0005D7397 /* carbure */;
+		};
+		4FB764C02EC8FF860075160D /* Exceptions for ".github" folder in "carbure" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"copilot-instructions.md",
+			);
+			target = 4F7362C52AE86AF0005D7397 /* carbure */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		4FD7BEC22EC8814E0032D517 /* Spec */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Spec; sourceTree = "<group>"; };
+		4FC89AFB2EC8CC4100101605 /* .github */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4FB764C02EC8FF860075160D /* Exceptions for ".github" folder in "carbure" target */,
+			);
+			path = .github;
+			sourceTree = "<group>";
+		};
+		4FC89C632EC8F27300101605 /* carbure */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4FB764BF2EC8FF7E0075160D /* Exceptions for "carbure" folder in "carbure" target */,
+			);
+			path = carbure;
+			sourceTree = "<group>";
+		};
+		4FC89D542EC8F5D400101605 /* carbureTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = carbureTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		4F7362C32AE86AF0005D7397 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
 				4F1AFF942B02DA5D00DCF197 /* Alamofire in Frameworks */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4FC89D502EC8F5D400101605 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		4F13FDEF2AEDB53700B63CA2 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				4F6EAAB22AEF9AE3002B3505 /* CarbureServer.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		4F13FDF42AEDB90300B63CA2 /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				4F70C4EC2B24A7B900AE03E3 /* Login */,
-				4F1AFF952B02ED8F00DCF197 /* Category */,
-				4FA2819B2AF83B8900F6DF2E /* Menu */,
-				4F13FE102AEEDC2B00B63CA2 /* SplashScreen */,
-				4F13FE0D2AEDE4A500B63CA2 /* Insight */,
-				4F13FE0B2AEDE1BE00B63CA2 /* Setting */,
-				4F13FE0A2AEDE1B800B63CA2 /* Budget */,
-				4F13FE022AEDD21400B63CA2 /* Transaction */,
-				4F7362CB2AE86AF0005D7397 /* MainView.swift */,
-			);
-			path = Views;
-			sourceTree = "<group>";
-		};
-		4F13FDF52AEDB91B00B63CA2 /* App */ = {
-			isa = PBXGroup;
-			children = (
-				4F7362C92AE86AF0005D7397 /* CarbureApp.swift */,
-			);
-			path = App;
-			sourceTree = "<group>";
-		};
-		4F13FDFA2AEDBCE600B63CA2 /* Extensions */ = {
-			isa = PBXGroup;
-			children = (
-				4F1966D52B44CEB000F68600 /* UIColor.swift */,
-				4F6EAAAB2AEF99A8002B3505 /* AppData.swift */,
-				4F6EAAAA2AEF99A8002B3505 /* Date.swift */,
-				4F6EAAAC2AEF99A8002B3505 /* Logger.swift */,
-				4FE1B6D42B138D2B00F68BE8 /* String.swift */,
-			);
-			path = Extensions;
-			sourceTree = "<group>";
-		};
-		4F13FE022AEDD21400B63CA2 /* Transaction */ = {
-			isa = PBXGroup;
-			children = (
-				4F13FDF62AEDBA4A00B63CA2 /* TransactionView.swift */,
-				4F13FE002AEDCFE600B63CA2 /* TransactionRowView.swift */,
-				4F6EAAB02AEF99C0002B3505 /* TransactionListView.swift */,
-				4F6EAAB82AEFE2AF002B3505 /* TransactionDetailView.swift */,
-			);
-			path = Transaction;
-			sourceTree = "<group>";
-		};
-		4F13FE0A2AEDE1B800B63CA2 /* Budget */ = {
-			isa = PBXGroup;
-			children = (
-				4F352D642D2B2B6B00F10CE4 /* BudgetEditView.swift */,
-				4F13FDF82AEDBB2700B63CA2 /* BudgetListView.swift */,
-				4F6EAABC2AF1092C002B3505 /* BudgetGraphView.swift */,
-				4FA281992AF6AFEB00F6DF2E /* BudgetRowView.swift */,
-				4FA281A02AF8438E00F6DF2E /* BudgetDetailView.swift */,
-			);
-			path = Budget;
-			sourceTree = "<group>";
-		};
-		4F13FE0B2AEDE1BE00B63CA2 /* Setting */ = {
-			isa = PBXGroup;
-			children = (
-				4F13FE082AEDE19E00B63CA2 /* SettingView.swift */,
-			);
-			path = Setting;
-			sourceTree = "<group>";
-		};
-		4F13FE0D2AEDE4A500B63CA2 /* Insight */ = {
-			isa = PBXGroup;
-			children = (
-				4F6EAAB62AEF9B6D002B3505 /* InsightView.swift */,
-			);
-			path = Insight;
-			sourceTree = "<group>";
-		};
-		4F13FE102AEEDC2B00B63CA2 /* SplashScreen */ = {
-			isa = PBXGroup;
-			children = (
-				4F6EAAB42AEF9B60002B3505 /* SplashScreenView.swift */,
-			);
-			path = SplashScreen;
-			sourceTree = "<group>";
-		};
-		4F13FE172AEF0BE000B63CA2 /* Models */ = {
-			isa = PBXGroup;
-			children = (
-				4F13FE182AEF0BFA00B63CA2 /* Category.swift */,
-				4F13FDF02AEDB56500B63CA2 /* Transaction.swift */,
-				4F6EAABA2AF06568002B3505 /* Budget.swift */,
-				4F9421022B1B9C9C004DFBB2 /* Insight.swift */,
-			);
-			path = Models;
-			sourceTree = "<group>";
-		};
-		4F1AFF952B02ED8F00DCF197 /* Category */ = {
-			isa = PBXGroup;
-			children = (
-				4F1AFF962B02EDB700DCF197 /* CategoryListView.swift */,
-			);
-			path = Category;
-			sourceTree = "<group>";
-		};
-		4F70C4EC2B24A7B900AE03E3 /* Login */ = {
-			isa = PBXGroup;
-			children = (
-				4F70C4EF2B24A81600AE03E3 /* LoginView.swift */,
-			);
-			path = Login;
-			sourceTree = "<group>";
-		};
-		4F70C4F12B24A9E300AE03E3 /* ViewModels */ = {
-			isa = PBXGroup;
-			children = (
-				4F70C4F22B24AA2800AE03E3 /* LoginViewModel.swift */,
-			);
-			path = ViewModels;
-			sourceTree = "<group>";
-		};
 		4F7362BD2AE86AF0005D7397 = {
 			isa = PBXGroup;
 			children = (
-				4F7362C82AE86AF0005D7397 /* carbure */,
+				4FC89C632EC8F27300101605 /* carbure */,
+				4FC89AFB2EC8CC4100101605 /* .github */,
+				4FC89D542EC8F5D400101605 /* carbureTests */,
 				4F7362C72AE86AF0005D7397 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -229,41 +105,9 @@
 			isa = PBXGroup;
 			children = (
 				4F7362C62AE86AF0005D7397 /* carbure.app */,
+				4FC89D532EC8F5D400101605 /* carbureTests.xctest */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		4F7362C82AE86AF0005D7397 /* carbure */ = {
-			isa = PBXGroup;
-			children = (
-				4FD7BEC22EC8814E0032D517 /* Spec */,
-				4F70C4F12B24A9E300AE03E3 /* ViewModels */,
-				4F6F78C92B01900F003E6B63 /* Info.plist */,
-				4F13FE172AEF0BE000B63CA2 /* Models */,
-				4F13FDFA2AEDBCE600B63CA2 /* Extensions */,
-				4F13FDF52AEDB91B00B63CA2 /* App */,
-				4F13FDF42AEDB90300B63CA2 /* Views */,
-				4F13FDEF2AEDB53700B63CA2 /* Services */,
-				4F7362CD2AE86AF2005D7397 /* Assets.xcassets */,
-				4F7362CF2AE86AF2005D7397 /* Preview Content */,
-			);
-			path = carbure;
-			sourceTree = "<group>";
-		};
-		4F7362CF2AE86AF2005D7397 /* Preview Content */ = {
-			isa = PBXGroup;
-			children = (
-				4F7362D02AE86AF2005D7397 /* Preview Assets.xcassets */,
-			);
-			path = "Preview Content";
-			sourceTree = "<group>";
-		};
-		4FA2819B2AF83B8900F6DF2E /* Menu */ = {
-			isa = PBXGroup;
-			children = (
-				4FA2819E2AF83BBC00F6DF2E /* SideMenuView.swift */,
-			);
-			path = Menu;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -279,10 +123,9 @@
 			);
 			buildRules = (
 			);
-			dependencies = (
-			);
 			fileSystemSynchronizedGroups = (
-				4FD7BEC22EC8814E0032D517 /* Spec */,
+				4FC89AFB2EC8CC4100101605 /* .github */,
+				4FC89C632EC8F27300101605 /* carbure */,
 			);
 			name = carbure;
 			packageProductDependencies = (
@@ -292,6 +135,27 @@
 			productReference = 4F7362C62AE86AF0005D7397 /* carbure.app */;
 			productType = "com.apple.product-type.application";
 		};
+		4FC89D522EC8F5D400101605 /* carbureTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4FC89D592EC8F5D400101605 /* Build configuration list for PBXNativeTarget "carbureTests" */;
+			buildPhases = (
+				4FC89D4F2EC8F5D400101605 /* Sources */,
+				4FC89D502EC8F5D400101605 /* Frameworks */,
+				4FC89D512EC8F5D400101605 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4FC89D582EC8F5D400101605 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4FC89D542EC8F5D400101605 /* carbureTests */,
+			);
+			name = carbureTests;
+			productName = carbureTests;
+			productReference = 4FC89D532EC8F5D400101605 /* carbureTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -299,16 +163,19 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1500;
+				LastSwiftUpdateCheck = 2610;
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					4F7362C52AE86AF0005D7397 = {
 						CreatedOnToolsVersion = 15.0;
 					};
+					4FC89D522EC8F5D400101605 = {
+						CreatedOnToolsVersion = 26.1.1;
+						TestTargetID = 4F7362C52AE86AF0005D7397;
+					};
 				};
 			};
 			buildConfigurationList = 4F7362C12AE86AF0005D7397 /* Build configuration list for PBXProject "carbure" */;
-			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -319,11 +186,13 @@
 			packageReferences = (
 				4F1AFF922B02DA5D00DCF197 /* XCRemoteSwiftPackageReference "Alamofire" */,
 			);
+			preferredProjectObjectVersion = 90;
 			productRefGroup = 4F7362C72AE86AF0005D7397 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				4F7362C52AE86AF0005D7397 /* carbure */,
+				4FC89D522EC8F5D400101605 /* carbureTests */,
 			);
 		};
 /* End PBXProject section */
@@ -331,55 +200,39 @@
 /* Begin PBXResourcesBuildPhase section */
 		4F7362C42AE86AF0005D7397 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
-				4F7362D12AE86AF2005D7397 /* Preview Assets.xcassets in Resources */,
-				4F7362CE2AE86AF2005D7397 /* Assets.xcassets in Resources */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4FC89D512EC8F5D400101605 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		4F7362C22AE86AF0005D7397 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
-				4F6EAAB32AEF9AE3002B3505 /* CarbureServer.swift in Sources */,
-				4F1966D62B44CEB100F68600 /* UIColor.swift in Sources */,
-				4F6EAABD2AF1092C002B3505 /* BudgetGraphView.swift in Sources */,
-				4FE1B6D52B138D2B00F68BE8 /* String.swift in Sources */,
-				4F1AFF972B02EDB700DCF197 /* CategoryListView.swift in Sources */,
-				4F7362CC2AE86AF0005D7397 /* MainView.swift in Sources */,
-				4F6EAAB72AEF9B6D002B3505 /* InsightView.swift in Sources */,
-				4F9421032B1B9C9C004DFBB2 /* Insight.swift in Sources */,
-				4F6EAAB12AEF99C1002B3505 /* TransactionListView.swift in Sources */,
-				4F70C4F32B24AA2800AE03E3 /* LoginViewModel.swift in Sources */,
-				4F6EAAAD2AEF99A8002B3505 /* Date.swift in Sources */,
-				4F13FDF92AEDBB2700B63CA2 /* BudgetListView.swift in Sources */,
-				4F70C4F02B24A81600AE03E3 /* LoginView.swift in Sources */,
-				4F13FE192AEF0BFA00B63CA2 /* Category.swift in Sources */,
-				4F6EAAB52AEF9B60002B3505 /* SplashScreenView.swift in Sources */,
-				4F13FDF72AEDBA4A00B63CA2 /* TransactionView.swift in Sources */,
-				4F13FE012AEDCFE600B63CA2 /* TransactionRowView.swift in Sources */,
-				4F7362CA2AE86AF0005D7397 /* CarbureApp.swift in Sources */,
-				4F6EAABB2AF06568002B3505 /* Budget.swift in Sources */,
-				4F6EAAB92AEFE2AF002B3505 /* TransactionDetailView.swift in Sources */,
-				4FA2819F2AF83BBC00F6DF2E /* SideMenuView.swift in Sources */,
-				4FA2819A2AF6AFEB00F6DF2E /* BudgetRowView.swift in Sources */,
-				4FA281A12AF8438E00F6DF2E /* BudgetDetailView.swift in Sources */,
-				4F6EAAAF2AEF99A8002B3505 /* Logger.swift in Sources */,
-				4F6EAAAE2AEF99A8002B3505 /* AppData.swift in Sources */,
-				4F13FDF12AEDB56500B63CA2 /* Transaction.swift in Sources */,
-				4F13FE092AEDE19E00B63CA2 /* SettingView.swift in Sources */,
-				4F352D652D2B2B7400F10CE4 /* BudgetEditView.swift in Sources */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4FC89D4F2EC8F5D400101605 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		4FC89D582EC8F5D400101605 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4F7362C52AE86AF0005D7397 /* carbure */;
+			targetProxy = 4FC89D572EC8F5D400101605 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
-		4F7362D22AE86AF2005D7397 /* Debug */ = {
+		4F7362D22AE86AF2005D7397 /* Debug configuration for PBXProject "carbure" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -432,7 +285,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -441,10 +294,11 @@
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
-		4F7362D32AE86AF2005D7397 /* Release */ = {
+		4F7362D32AE86AF2005D7397 /* Release configuration for PBXProject "carbure" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -491,18 +345,19 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
-		4F7362D52AE86AF2005D7397 /* Debug */ = {
+		4F7362D52AE86AF2005D7397 /* Debug configuration for PBXNativeTarget "carbure" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -510,33 +365,35 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"carbure/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"carbure/Resources/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = carbure/Info.plist;
+				INFOPLIST_FILE = carbure/Support/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Carbure;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = io.carbure.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
-		4F7362D62AE86AF2005D7397 /* Release */ = {
+		4F7362D62AE86AF2005D7397 /* Release configuration for PBXNativeTarget "carbure" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -544,29 +401,83 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"carbure/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"carbure/Resources/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = carbure/Info.plist;
+				INFOPLIST_FILE = carbure/Support/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Carbure;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = io.carbure.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		4FC89D5A2EC8F5D400101605 /* Debug configuration for PBXNativeTarget "carbureTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = M5QBT9H9V7;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.carbure.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/carbure.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/carbure";
+			};
+			name = Debug;
+		};
+		4FC89D5B2EC8F5D400101605 /* Release configuration for PBXNativeTarget "carbureTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = M5QBT9H9V7;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.carbure.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/carbure.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/carbure";
 			};
 			name = Release;
 		};
@@ -576,19 +487,25 @@
 		4F7362C12AE86AF0005D7397 /* Build configuration list for PBXProject "carbure" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				4F7362D22AE86AF2005D7397 /* Debug */,
-				4F7362D32AE86AF2005D7397 /* Release */,
+				4F7362D22AE86AF2005D7397 /* Debug configuration for PBXProject "carbure" */,
+				4F7362D32AE86AF2005D7397 /* Release configuration for PBXProject "carbure" */,
 			);
-			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 		4F7362D42AE86AF2005D7397 /* Build configuration list for PBXNativeTarget "carbure" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				4F7362D52AE86AF2005D7397 /* Debug */,
-				4F7362D62AE86AF2005D7397 /* Release */,
+				4F7362D52AE86AF2005D7397 /* Debug configuration for PBXNativeTarget "carbure" */,
+				4F7362D62AE86AF2005D7397 /* Release configuration for PBXNativeTarget "carbure" */,
 			);
-			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4FC89D592EC8F5D400101605 /* Build configuration list for PBXNativeTarget "carbureTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4FC89D5A2EC8F5D400101605 /* Debug configuration for PBXNativeTarget "carbureTests" */,
+				4FC89D5B2EC8F5D400101605 /* Release configuration for PBXNativeTarget "carbureTests" */,
+			);
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */

@@ -46,6 +46,7 @@ struct LogoutView: View {
             }
             .padding()
         }
+        .padding()
         .navigationTitle(Strings.title)
         .navigationBarTitleDisplayMode(.inline)
     }

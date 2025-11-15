@@ -6,7 +6,6 @@
 //
 
 import XCTest
-@testable import carbure
 
 @MainActor
 final class TransactionViewModelTests: XCTestCase {

@@ -5,6 +5,8 @@
 //  Created by Ludovic Toinel on 15/11/2025.
 //
 
+import SwiftUI
+
 
 // MARK: - About View
 

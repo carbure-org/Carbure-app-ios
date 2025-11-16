@@ -38,7 +38,7 @@ struct BudgetGraphView: View {
         static let categoryName = Font.custom("Futura", size: 16)
         static let progressBold = Font.custom("Futura Bold", size: 16)
         static let amountBold = Font.custom("Futura Bold", size: 12)
-        static let amountRegular = Font.custom("Futura", size: 10)
+        static let amountRegular = Font.custom("Futura", size: 12)
     }
     
     // MARK: - Computed Properties
@@ -56,7 +56,7 @@ struct BudgetGraphView: View {
     }
     
     private var progressRatio: CGFloat {
-        CGFloat(min(budget.progress, 1.0))
+        CGFloat(min(budget.progress/100, 1.0))
     }
     
     private var progressColor: Color {
@@ -80,7 +80,7 @@ struct BudgetGraphView: View {
     var body: some View {
         VStack {
             progressCircle
-            categoryInfo
+            
             amountInfo
         }
         .padding(GraphMetrics.padding)
@@ -95,7 +95,7 @@ struct BudgetGraphView: View {
         ZStack {
             backgroundCircle
             progressArc
-            centerIcon
+            categoryInfo
         }
     }
     
@@ -117,6 +117,18 @@ struct BudgetGraphView: View {
                     lineCap: .round
                 )
             )
+            .overlay(
+                Circle()
+                    .trim(from: 0, to: progressRatio)
+                    .stroke(
+                        Color.white.opacity(GraphMetrics.backgroundLightOpacity),
+                        style: StrokeStyle(
+                            lineWidth: 4,
+                            lineCap: .round,
+
+                        )
+                    )
+            )
             .rotationEffect(.degrees(GraphMetrics.rotationDegrees))
             .animation(.easeInOut, value: progressRatio)
     }
@@ -131,12 +143,13 @@ struct BudgetGraphView: View {
     }
     
     private var categoryInfo: some View {
-        HStack {
+        VStack {
+            
+            centerIcon
+            
             Text(category.name)
                 .font(Typography.categoryName)
                 .foregroundColor(categoryColor)
-            
-            Spacer()
             
             Text(formattedProgress)
                 .font(Typography.progressBold)

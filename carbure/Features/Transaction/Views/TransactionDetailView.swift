@@ -31,9 +31,8 @@ struct TransactionDetailView: View {
     }
     
     private enum Typography {
-        static let icon = Font.largeTitle
-        static let categoryName = Font.title3
-        static let amount = Font.largeTitle
+        static let icon = Font.title
+        static let amount = Font.title2
         static let label = Font.subheadline
         static let detail = Font.caption
     }
@@ -112,7 +111,7 @@ struct TransactionDetailView: View {
                 .foregroundColor(categoryColor)
             
             Text(category.name)
-                .font(Typography.categoryName)
+                .font(Typography.icon)
                 .foregroundColor(categoryColor)
             
             Spacer()
@@ -132,16 +131,43 @@ struct TransactionDetailView: View {
     }
     
     private var labelView: some View {
-        Text(transaction.label)
-            .font(Typography.label)
-            .padding(Layout.labelPadding)
-            .frame(maxWidth: .infinity)
-            .overlay(
-                Rectangle()
-                    .stroke(categoryColor, lineWidth: Layout.borderWidth)
-                    .background(categoryColor.opacity(Layout.labelOpacity))
-            )
-            .accessibilityLabel("Description: \(transaction.label)")
+        GeometryReader { geometry in
+            Text(transaction.label)
+                .font(Typography.label)
+                .foregroundColor(.primary)
+                .padding(Layout.labelPadding)
+                .frame(width: geometry.size.width * 0.8)
+                .background(
+                    ZStack {
+                        // Liquid glass effect
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(categoryColor.opacity(0.1))
+                            .background(
+                                RoundedRectangle(cornerRadius: 16)
+                                    .fill(.ultraThinMaterial)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 16)
+                                    .stroke(
+                                        LinearGradient(
+                                            colors: [
+                                                categoryColor.opacity(0.5),
+                                                categoryColor.opacity(0.2)
+                                            ],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        ),
+                                        lineWidth: 1.5
+                                    )
+                            )
+                            .shadow(color: categoryColor.opacity(0.2), radius: 8, x: 0, y: 4)
+                            .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
+                    }
+                )
+                .frame(width: geometry.size.width, alignment: .center)
+                .accessibilityLabel("Description: \(transaction.label)")
+        }
+        .frame(height: 60)
     }
     
     private var dateView: some View {

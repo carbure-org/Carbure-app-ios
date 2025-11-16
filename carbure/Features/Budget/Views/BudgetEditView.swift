@@ -74,7 +74,6 @@ struct BudgetEditView: View {
     
     var body: some View {
         ZStack {
-            backgroundOverlay
             modalContent
         }
         .onAppear {
@@ -83,15 +82,7 @@ struct BudgetEditView: View {
     }
     
     // MARK: - View Components
-    
-    private var backgroundOverlay: some View {
-        Color.black.opacity(0.3)
-            .ignoresSafeArea()
-            .onTapGesture {
-                dismissModal()
-            }
-    }
-    
+
     private var modalContent: some View {
         VStack(spacing: Layout.contentSpacing) {
             titleView

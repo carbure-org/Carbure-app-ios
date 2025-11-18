@@ -25,21 +25,14 @@ struct SettingView: View {
         static let iconSize: CGFloat = 24
     }
     
-    private enum Typography {
-        static let title = Font.title.bold()
-        static let sectionTitle = Font.headline
-        static let body = Font.body
-        static let caption = Font.caption
-    }
-    
     private enum Strings {
         static let title = NSLocalizedString("Settings", comment: "Settings screen title")
         static let serverSection = NSLocalizedString("Server", comment: "Server section title")
         static let serverURL = NSLocalizedString("Server URL", comment: "Server URL label")
         static let serverURLPlaceholder = NSLocalizedString("http://example.com:3002/", comment: "Server URL placeholder")
-        static let serverDescription = NSLocalizedString("The URL of your Carbure server", comment: "Server description")
-        static let save = NSLocalizedString("Save", comment: "Save button title")
-        static let saved = NSLocalizedString("Saved!", comment: "Saved confirmation text")
+        static let serverDescription = NSLocalizedString("The URL of your Carbure server", comment: "Server URL description")
+        static let save = NSLocalizedString("Save", comment: "Save button")
+        static let saved = NSLocalizedString("Saved!", comment: "Saved confirmation")
     }
     
     // MARK: - Body
@@ -68,19 +61,19 @@ struct SettingView: View {
             serverDescriptionView
         } header: {
             Text(Strings.serverSection)
-                .font(Typography.sectionTitle)
+                .font(Typography.settingSectionTitle)
         }
     }
     
     private var serverURLField: some View {
         HStack {
-            Image(systemName: "server.rack")
+            Image(systemName: SystemImage.serverRack)
                 .font(.system(size: Layout.iconSize))
                 .foregroundColor(.blue)
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(Strings.serverURL)
-                    .font(Typography.body)
+                    .font(Typography.settingBody)
                 
                 TextField(Strings.serverURLPlaceholder, text: $serverURL)
                     .textFieldStyle(.plain)
@@ -98,16 +91,16 @@ struct SettingView: View {
     
     private var serverDescriptionView: some View {
         Text(Strings.serverDescription)
-            .font(Typography.caption)
+            .font(Typography.settingCaption)
             .foregroundColor(.secondary)
     }
     
     private var savedConfirmationView: some View {
         HStack {
-            Image(systemName: "checkmark.circle.fill")
+            Image(systemName: SystemImage.checkmarkCircleFill)
                 .foregroundColor(.green)
             Text(Strings.saved)
-                .font(Typography.body)
+                .font(Typography.settingBody)
                 .foregroundColor(.primary)
         }
         .padding()

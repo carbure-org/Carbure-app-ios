@@ -114,4 +114,17 @@
 /* Generic / misc */
 "Select a budget line" = "Select a budget line";
 
+/* TransactionDetailView.swift */
+"Categorize" = "Categorize";
+"Point" = "Point";
+"Carbure app icon" = "Carbure app icon";
+
+/* SplashScreenView.swift */
+"Carbure" = "Carbure";
+"Made with ❤️ by Ludo & Sterenn" = "Made with ❤️ by Ludo & Sterenn";
+"Version v%@" = "Version v%@";
+"Build %@" = "Build %@";
+"Loading data" = "Loading data";
+"Loading progress: %d%%" = "Loading progress: %d%%";
+
 /* End of file */

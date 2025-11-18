@@ -28,20 +28,16 @@ struct TransactionDetailView: View {
         static let buttonPadding: CGFloat = 5
     }
     
-    private enum Typography {
-        static let icon = Font.title
-        static let amount = Font.title2
-        static let label = Font.subheadline
-        static let detail = Font.caption
+    private enum Strings {
+        static let backLabel = NSLocalizedString("Back", comment: "Back button label")
+        static let backHint = NSLocalizedString("Returns to previous screen", comment: "Back button accessibility hint")
+        static let categorizeButton = NSLocalizedString("Categorize", comment: "Categorize button title")
+        static let pointButton = NSLocalizedString("Point", comment: "Point button title")
     }
     
-    private enum Strings {
-        static let backLabel = "Back"
-        static let backHint = "Returns to previous screen"
-        static let categorizeButton = "Categoriser"
-        static let pointButton = "Pointer"
-        static let categorizeIcon = "rectangle.stack.fill"
-        static let pointIcon = "checkmark.square.fill"
+    private enum Icons {
+        static let categorize = "rectangle.stack.fill"
+        static let point = "checkmark.square.fill"
     }
     
     // MARK: - Computed Properties
@@ -143,7 +139,6 @@ struct TransactionDetailView: View {
             .padding(Layout.standardPadding)
             .accessibilityLabel(String(format: NSLocalizedString("Date: %@", comment: "Date accessibility format"), formattedDate))
     }
-    
     private var cardView: some View {
         Text(transaction.card)
             .font(Typography.detail)
@@ -164,7 +159,7 @@ struct TransactionDetailView: View {
                 .environmentObject(transactionViewModel)
         } label: {
             HStack {
-                Image(systemName: Strings.categorizeIcon)
+                Image(systemName: Icons.categorize)
                 Text(Strings.categorizeButton)
             }
             .frame(maxWidth: .infinity)
@@ -180,7 +175,7 @@ struct TransactionDetailView: View {
     private var pointButton: some View {
         Button(action: { pointTransaction() }) {
             HStack {
-                Image(systemName: Strings.pointIcon)
+                Image(systemName: Icons.point)
                 Text(Strings.pointButton)
             }
             .frame(maxWidth: .infinity)

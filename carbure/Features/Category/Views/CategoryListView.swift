@@ -8,6 +8,11 @@
 
 import SwiftUI
 
+/// Vue de sélection de catégorie utilisée pour recatégoriser une transaction.
+///
+/// Responsibilities:
+/// - Afficher l'arbre de catégories (navigation parent/enfant).
+/// - Appliquer la catégorie sélectionnée à la transaction par callback.
 struct CategoryListView: View {
     // MARK: - Properties
     let transaction: Transaction
@@ -22,9 +27,7 @@ struct CategoryListView: View {
         static let listSpacing: CGFloat = 0
     }
     
-    private enum Typography {
-        static let categoryLabel = Font.custom("Futura Bold", size: 13)
-    }
+    // Typography tokens are centralized in Shared/Components/Typography.swift
     
     private enum Strings {
         static let detailPlaceholder = NSLocalizedString("Select a category", comment: "Detail placeholder when no category selected")
@@ -84,7 +87,7 @@ struct CategoryListView: View {
                 .foregroundColor(categoryViewModel.swiftUIColor(for: category))
         }
         .accessibilityLabel(category.name)
-        .accessibilityHint(categoryViewModel.hasChildren(category) ? "Shows subcategories" : "Selects this category")
+        .accessibilityHint(categoryViewModel.hasChildren(category) ? NSLocalizedString("Shows subcategories", comment: "Accessibility hint when category has children") : NSLocalizedString("Selects this category", comment: "Accessibility hint when selecting a category"))
     }
     
     // MARK: - Actions

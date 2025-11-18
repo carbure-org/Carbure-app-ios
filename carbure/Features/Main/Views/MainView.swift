@@ -32,10 +32,6 @@ struct MainView: View {
         static let opacity: Double = 0.4
     }
     
-    private enum Typography {
-        static let monthName = Font.custom("Helvetica Neue", size: 20.0)
-    }
-    
     private enum Strings {
         static func transactionsTab(_ count: Int) -> String { String(format: NSLocalizedString("%d Transactions", comment: "Transactions tab title with count"), count) }
         static let budgetTab = NSLocalizedString("Budget", comment: "Budget tab title")
@@ -90,7 +86,7 @@ struct MainView: View {
     
     private var menuButton: some View {
         Button(action: toggleMenu) {
-            Image(systemName: "line.3.horizontal")
+            Image(systemName: SystemImage.menu)
                 .frame(alignment: .leading)
                 .font(.system(size: Layout.iconSize))
                 .padding(Layout.buttonPadding)
@@ -109,7 +105,7 @@ struct MainView: View {
     
     private var previousMonthButton: some View {
         Button(action: previousMonth) {
-            Label("", systemImage: "arrowtriangle.left.fill")
+            Label("", systemImage: SystemImage.arrowLeft)
         }
         .opacity(Layout.opacity)
         .accessibilityLabel(NSLocalizedString("Previous month", comment: "Previous month button"))
@@ -124,7 +120,7 @@ struct MainView: View {
     
     private var nextMonthButton: some View {
         Button(action: nextMonth) {
-            Label("", systemImage: "arrowtriangle.right.fill")
+            Label("", systemImage: SystemImage.arrowRight)
         }
         .opacity(Layout.opacity)
         .accessibilityLabel(NSLocalizedString("Next month", comment: "Next month button"))
@@ -153,7 +149,7 @@ struct MainView: View {
         TransactionView(pointedFilter: $pointedFilter)
             .tabItem {
                 Text(Strings.transactionsTab(transactionCount))
-                Image(systemName: "checkmark.rectangle.stack")
+                Image(systemName: SystemImage.transactions)
             }
     }
     
@@ -163,7 +159,7 @@ struct MainView: View {
             .environmentObject(categoryViewModel)
             .tabItem {
                 Text(Strings.budgetTab)
-                Image(systemName: "gauge.open.with.lines.needle.33percent")
+                Image(systemName: SystemImage.budgetGauge)
             }
     }
     
@@ -172,7 +168,7 @@ struct MainView: View {
             .environmentObject(insightViewModel)
             .tabItem {
                 Text(Strings.insightsTab)
-                Image(systemName: "wand.and.stars")
+                Image(systemName: SystemImage.insights)
             }
     }
     

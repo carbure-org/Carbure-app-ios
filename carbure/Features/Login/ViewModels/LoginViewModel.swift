@@ -7,6 +7,12 @@
 
 import Foundation
 
+/// ViewModel gérant l'état du formulaire de connexion.
+///
+/// Responsibilities:
+/// - Valider les champs username/password.
+/// - Lancer la requête d'authentification et stocker le token.
+/// - Exposer les états pour la vue (erreur, loading).
 class LoginViewModel: ObservableObject {
 
     @Published var username: String = ""

@@ -23,12 +23,8 @@ struct TransactionView: View {
         static let spacing: CGFloat = 0
     }
     
-    private enum Typography {
-        static let emptyMessage = Font.system(size: 16, weight: .medium)
-    }
-    
     private enum Strings {
-        static let emptyMessage = NSLocalizedString("No transactions found", comment: "Empty message when there are no transactions")
+        static let emptyMessage = NSLocalizedString("No transactions", comment: "Empty state when there are no transactions")
     }
     
     // MARK: - Computed Properties
@@ -68,6 +64,7 @@ struct TransactionView: View {
             .font(Typography.emptyMessage)
             .foregroundColor(.secondary)
             .accessibilityLabel(Strings.emptyMessage)
+            .padding(.top, 40)
     }
 }
 

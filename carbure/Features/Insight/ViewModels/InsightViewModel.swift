@@ -9,6 +9,8 @@
 import Foundation
 import SwiftUI
 
+/// ViewModel exposing insights metrics used by the Insight views.
+///
 // MARK: - Insight ViewModel
 
 /// ViewModel for Insight-related operations

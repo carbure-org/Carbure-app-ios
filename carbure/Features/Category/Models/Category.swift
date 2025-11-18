@@ -9,9 +9,7 @@
 import Foundation
 import SwiftUI
 
-/**
- * The Category model - Pure data structure
- */
+/// Data model representing a category of transactions (can be hierarchical).
 struct Category: Codable, Identifiable, Hashable {
     
     // MARK: - Properties

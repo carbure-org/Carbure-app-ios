@@ -8,15 +8,15 @@
 
 import SwiftUI
 
+/// Launch screen displayed while application data is loading.
 struct SplashScreenView: View {
+    // MARK: - Environment Objects (shared instances from App)
+    @EnvironmentObject private var categoryViewModel: CategoryViewModel
+    @EnvironmentObject private var transactionViewModel: TransactionViewModel
+    @EnvironmentObject private var budgetViewModel: BudgetViewModel
+    @EnvironmentObject private var insightViewModel: InsightViewModel
     
-    // MARK: - Properties
-    
-    @StateObject private var categoryViewModel = CategoryViewModel()
-    @StateObject private var transactionViewModel = TransactionViewModel()
-    @StateObject private var budgetViewModel = BudgetViewModel()
-    @StateObject private var insightViewModel = InsightViewModel()
-    
+    // MARK: - State
     @State private var showMainView = false
     @State private var animationScale = Layout.initialScale
     @State private var animationOpacity = Layout.initialOpacity
@@ -53,10 +53,12 @@ struct SplashScreenView: View {
     }
     
     private enum Strings {
-        static let appName = "Carbure"
-        static let footer = "Made with 💖 by Ludo & Sterenn"
-        static func version(_ v: String) -> String { "Version v\(v)" }
-        static func build(_ b: String) -> String { "Build \(b)" }
+        static var appName: String { NSLocalizedString("Carbure", comment: "App name") }
+        static var footer: String { NSLocalizedString("Made with 💖 by Ludo & Sterenn", comment: "Footer credit") }
+        static func version(_ v: String) -> String { String(format: NSLocalizedString("Version v%@", comment: "Version format"), v) }
+        static func build(_ b: String) -> String { String(format: NSLocalizedString("Build %@", comment: "Build format"), b) }
+        static var loadingData: String { NSLocalizedString("Loading data", comment: "Accessibility label for loading data") }
+        static func loadingProgress(_ percent: Int) -> String { String(format: NSLocalizedString("Loading progress: %d%%", comment: "Loading progress percent format"), percent) }
     }
     
     // MARK: - Computed Properties
@@ -123,7 +125,7 @@ struct SplashScreenView: View {
         Image(uiImage: UIImage(named: AppData.icon())!)
             .resizable()
             .frame(width: Layout.iconSize, height: Layout.iconSize)
-            .accessibilityLabel("Carbure app icon")
+            .accessibilityLabel(NSLocalizedString("Carbure app icon", comment: "App icon accessibility label"))
             .accessibilityHidden(true)
     }
     
@@ -147,14 +149,14 @@ struct SplashScreenView: View {
             ProgressView()
                 .progressViewStyle(CircularProgressViewStyle(tint: .white))
                 .scaleEffect(Layout.loaderScale, anchor: .center)
-                .accessibilityLabel("Loading data")
+                .accessibilityLabel(Strings.loadingData)
             
             // Progress bar
             ProgressView(value: loadingProgress, total: 1.0)
                 .progressViewStyle(LinearProgressViewStyle(tint: .white))
                 .frame(width: Layout.progressBarWidth)
                 .padding(.top, Layout.versionPadding)
-                .accessibilityLabel("Loading progress: \(Int(loadingProgress * 100))%")
+                .accessibilityLabel(Strings.loadingProgress(Int(loadingProgress * 100)))
             
             // Loading message
             if !loadingMessage.isEmpty {
@@ -180,21 +182,8 @@ struct SplashScreenView: View {
     }
     
     private var mainView: some View {
-        MainView(
-            pointedFilter: false,
-            transactions: Binding(
-                get: { transactionViewModel.transactions },
-                set: { _ in }
-            ),
-            budgets: Binding(
-                get: { budgetViewModel.budgets },
-                set: { _ in }
-            ),
-            insights: Binding(
-                get: { insightViewModel.insights },
-                set: { _ in }
-            )
-        )
+        MainView()
+            // ViewModels are already injected via @EnvironmentObject from CarbureApp
     }
     
     // MARK: - Actions
@@ -207,56 +196,13 @@ struct SplashScreenView: View {
     }
     
     private func loadData() async {
-        // Start loading animation immediately
-        animateEntrance()
-        
-        let totalTasks = 4.0
-        
-        // Create a task group to run loading and timer in parallel
-        await withTaskGroup(of: Void.self) { group in
-            // Task 1: Load all data sequentially with progress tracking
-            group.addTask {
-                // Categories
-                await self.updateProgress(0.0, message: "Loading categories...")
-                await self.categoryViewModel.loadCategories()
-                
-                // Budgets
-                await self.updateProgress(0.25, message: "Loading budgets...")
-                await self.budgetViewModel.loadBudgets()
-                
-                // Transactions
-                await self.updateProgress(0.50, message: "Loading transactions...")
-                await self.transactionViewModel.loadTransactions()
-                
-                // Insights
-                await self.updateProgress(0.75, message: "Loading insights...")
-                await self.insightViewModel.loadInsights()
-                
-                await self.updateProgress(1.0, message: "Ready!")
-            }
-            
-            // Task 2: Ensure minimum display time
-            group.addTask {
-                try? await Task.sleep(nanoseconds: UInt64(Timing.minimumDisplayTime * 1_000_000_000))
-            }
-            
-            // Wait for both tasks to complete
-            await group.waitForAll()
-        }
-        
-        // Both data loading AND minimum time are done
-        // Now transition smoothly to main view
-        await MainActor.run {
-            withAnimation(.easeInOut(duration: Timing.transitionDuration)) {
-                showMainView = true
-            }
-        }
-    }
-    
-    @MainActor
-    private func updateProgress(_ progress: Double, message: String) {
-        loadingProgress = progress
-        loadingMessage = message
+        // Parallel structured loads
+        async let categoriesTask: () = categoryViewModel.loadCategories()
+        async let budgetsTask: () = budgetViewModel.loadBudgets(for: Date())
+        async let transactionsTask: () = transactionViewModel.loadTransactions(for: Date())
+        async let insightsTask: () = insightViewModel.loadInsights(for: Date())
+        _ = await (categoriesTask, budgetsTask, transactionsTask, insightsTask)
+        withAnimation { showMainView = true }
     }
 }
 

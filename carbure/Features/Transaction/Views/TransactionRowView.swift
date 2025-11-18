@@ -9,12 +9,9 @@
 import SwiftUI
 
 struct TransactionRowView: View {
-    
     // MARK: - Properties
-    
-    @Binding var transaction: Transaction
-    @StateObject private var transactionViewModel = TransactionViewModel()
-    @StateObject private var categoryViewModel = CategoryViewModel()
+    let transaction: Transaction
+    @EnvironmentObject private var categoryViewModel: CategoryViewModel
     
     // MARK: - Constants
     
@@ -37,10 +34,10 @@ struct TransactionRowView: View {
     
     private enum Strings {
         static func accessibilityLabel(_ label: String, _ amount: String, _ date: String) -> String {
-            "\(label), \(amount), \(date)"
+            String(format: NSLocalizedString("TRANSACTION_ACCESSIBILITY_FORMAT", comment: "Transaction accessibility label format: label, amount, date"), label, amount, date)
         }
-        static let pointedHint = "Transaction already pointed"
-        static let notPointedHint = "Tap to view details"
+        static let pointedHint = NSLocalizedString("Transaction already pointed", comment: "Accessibility hint when transaction is already pointed")
+        static let notPointedHint = NSLocalizedString("Tap to view details", comment: "Accessibility hint when transaction is not pointed")
     }
     
     // MARK: - Computed Properties
@@ -62,15 +59,15 @@ struct TransactionRowView: View {
     }
     
     private var formattedDate: String {
-        transactionViewModel.formattedDate(for: transaction)
+        transaction.date  // Already formatted from server
     }
     
     private var formattedAmount: String {
-        transactionViewModel.formattedAmount(for: transaction)
+        String(format: "%.2f €", abs(transaction.amount))
     }
     
     private var amountColor: Color {
-        transactionViewModel.swiftUIColor(for: transaction)
+        transaction.amount < 0 ? .red : .green
     }
     
     // MARK: - Body
@@ -81,9 +78,6 @@ struct TransactionRowView: View {
             transactionInfoView
             amountView
             Spacer()
-        }
-        .task {
-            await loadData()
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Strings.accessibilityLabel(transaction.label, formattedAmount, formattedDate))
@@ -139,63 +133,21 @@ struct TransactionRowView: View {
             .foregroundColor(amountColor)
             .frame(alignment: .trailing)
     }
-    
-    // MARK: - Actions
-    
-    private func loadData() async {
-        await categoryViewModel.loadCategories()
-    }
 }
 
 // MARK: - Preview
 
 #Preview("Debit Transaction") {
-    @Previewable @State var transaction = Transaction(
-        id: 1,
-        date: "2025-11-14",
-        rdate: "2025-11-14",
-        type: 0,
-        label: "Supermarket",
-        category: 1,
-        amount: -50.0,
-        card: "Visa",
-        pointed: 0
-    )
-    
-    TransactionRowView(transaction: $transaction)
-        .padding()
+    let transaction = Transaction(id: 1, date: "2025-11-14", rdate: "2025-11-14", type: 0, label: "Supermarket", category: 1, amount: -50.0, card: "Visa", pointed: 0)
+    TransactionRowView(transaction: transaction).environmentObject(CategoryViewModel())
 }
 
 #Preview("Credit Transaction") {
-    @Previewable @State var transaction = Transaction(
-        id: 2,
-        date: "2025-11-14",
-        rdate: "2025-11-14",
-        type: 1,
-        label: "Salary",
-        category: 2,
-        amount: 2000.0,
-        card: "",
-        pointed: 1
-    )
-    
-    TransactionRowView(transaction: $transaction)
-        .padding()
+    let transaction = Transaction(id: 2, date: "2025-11-14", rdate: "2025-11-14", type: 1, label: "Salary", category: 2, amount: 2000.0, card: "", pointed: 1)
+    TransactionRowView(transaction: transaction).environmentObject(CategoryViewModel())
 }
 
 #Preview("Pointed Transaction") {
-    @Previewable @State var transaction = Transaction(
-        id: 3,
-        date: "2025-11-14",
-        rdate: "2025-11-14",
-        type: 0,
-        label: "Restaurant",
-        category: 3,
-        amount: -35.50,
-        card: "Mastercard",
-        pointed: 1
-    )
-    
-    TransactionRowView(transaction: $transaction)
-        .padding()
+    let transaction = Transaction(id: 3, date: "2025-11-14", rdate: "2025-11-14", type: 0, label: "Restaurant", category: 3, amount: -35.50, card: "Mastercard", pointed: 1)
+    TransactionRowView(transaction: transaction).environmentObject(CategoryViewModel())
 }

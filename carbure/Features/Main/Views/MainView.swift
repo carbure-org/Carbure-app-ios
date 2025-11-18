@@ -3,27 +3,25 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 24/10/2023.
-//  Refactored to MVVM: November 15, 2025
+//  Refactored to MVVM Clean: November 16, 2025
 //
 
 import SwiftUI
 
 struct MainView: View {
     
-    // MARK: - Properties
+    // MARK: - Environment Objects (Shared ViewModels)
     
-    @StateObject private var transactionViewModel = TransactionViewModel()
-    @StateObject private var budgetViewModel = BudgetViewModel()
-    @StateObject private var insightViewModel = InsightViewModel()
+    @EnvironmentObject var transactionViewModel: TransactionViewModel
+    @EnvironmentObject var budgetViewModel: BudgetViewModel
+    @EnvironmentObject var insightViewModel: InsightViewModel
+    @EnvironmentObject var categoryViewModel: CategoryViewModel
     
-    @State var pointedFilter: Bool
+    // MARK: - State
+    
+    @State private var pointedFilter: Bool = false
     @State private var date = Date()
     @State private var showMenu = false
-    
-    // Legacy bindings for backward compatibility (will be removed)
-    @Binding var transactions: [Transaction]
-    @Binding var budgets: [Budget]
-    @Binding var insights: [Insight]
     
     // MARK: - Constants
     
@@ -39,9 +37,9 @@ struct MainView: View {
     }
     
     private enum Strings {
-        static func transactionsTab(_ count: Int) -> String { "\(count) Transactions" }
-        static let budgetTab = "Budget"
-        static let insightsTab = "Insights"
+        static func transactionsTab(_ count: Int) -> String { String(format: NSLocalizedString("%d Transactions", comment: "Transactions tab title with count"), count) }
+        static let budgetTab = NSLocalizedString("Budget", comment: "Budget tab title")
+        static let insightsTab = NSLocalizedString("Insights", comment: "Insights tab title")
     }
     
     // MARK: - Computed Properties
@@ -71,7 +69,7 @@ struct MainView: View {
                 }
             }
             
-            MenuView(isShowing: $showMenu)
+          MenuView(isShowing: $showMenu)
         }
     }
     
@@ -97,8 +95,8 @@ struct MainView: View {
                 .font(.system(size: Layout.iconSize))
                 .padding(Layout.buttonPadding)
         }
-        .accessibilityLabel("Menu")
-        .accessibilityHint("Opens the settings menu")
+        .accessibilityLabel(NSLocalizedString("Menu", comment: "Menu accessibility label"))
+        .accessibilityHint(NSLocalizedString("Opens the settings menu", comment: "Menu accessibility hint"))
     }
     
     private var navigationControls: some View {
@@ -114,7 +112,7 @@ struct MainView: View {
             Label("", systemImage: "arrowtriangle.left.fill")
         }
         .opacity(Layout.opacity)
-        .accessibilityLabel("Previous month")
+        .accessibilityLabel(NSLocalizedString("Previous month", comment: "Previous month button"))
     }
     
     private var dateLabel: some View {
@@ -129,14 +127,14 @@ struct MainView: View {
             Label("", systemImage: "arrowtriangle.right.fill")
         }
         .opacity(Layout.opacity)
-        .accessibilityLabel("Next month")
+        .accessibilityLabel(NSLocalizedString("Next month", comment: "Next month button"))
     }
     
     private var filterToggle: some View {
         Toggle("", isOn: $pointedFilter)
             .labelsHidden()
             .toggleStyle(SwitchToggleStyle(tint: .orange))
-            .accessibilityLabel("Filter pointed transactions")
+            .accessibilityLabel(NSLocalizedString("Filter pointed transactions", comment: "Filter accessibility label"))
             .accessibilityValue(pointedFilter ? "On" : "Off")
             .onChange(of: pointedFilter) { _, newValue in
                 transactionViewModel.filterPointed = newValue
@@ -152,49 +150,30 @@ struct MainView: View {
     }
     
     private var transactionsTab: some View {
-        TransactionView(
-            transactions: Binding(
-                get: { transactionViewModel.transactions },
-                set: { _ in }
-            ),
-            pointedFilter: $pointedFilter
-        )
-        .tabItem {
-            Text(Strings.transactionsTab(transactionCount))
-            Image(systemName: "checkmark.rectangle.stack")
-        }
+        TransactionView(pointedFilter: $pointedFilter)
+            .tabItem {
+                Text(Strings.transactionsTab(transactionCount))
+                Image(systemName: "checkmark.rectangle.stack")
+            }
     }
     
     private var budgetTab: some View {
-        BudgetListView(
-            budgets: Binding(
-                get: { budgetViewModel.budgets },
-                set: { _ in }
-            ),
-            transactions: Binding(
-                get: { transactionViewModel.transactions },
-                set: { _ in }
-            ),
-            pointedFilter: $pointedFilter,
-            date: $date
-        )
-        .tabItem {
-            Text(Strings.budgetTab)
-            Image(systemName: "gauge.open.with.lines.needle.33percent")
-        }
+        BudgetListView(pointedFilter: $pointedFilter, date: $date)
+            .environmentObject(budgetViewModel)
+            .environmentObject(categoryViewModel)
+            .tabItem {
+                Text(Strings.budgetTab)
+                Image(systemName: "gauge.open.with.lines.needle.33percent")
+            }
     }
     
     private var insightsTab: some View {
-        InsightView(
-            insights: Binding(
-                get: { insightViewModel.insights },
-                set: { _ in }
-            )
-        )
-        .tabItem {
-            Text(Strings.insightsTab)
-            Image(systemName: "wand.and.stars")
-        }
+        InsightView()
+            .environmentObject(insightViewModel)
+            .tabItem {
+                Text(Strings.insightsTab)
+                Image(systemName: "wand.and.stars")
+            }
     }
     
     // MARK: - Actions
@@ -212,33 +191,25 @@ struct MainView: View {
     }
     
     private func loadData() async {
-        // Load from ViewModels
-        async let transactionsTask = transactionViewModel.loadTransactions(for: date)
-        async let budgetsTask = budgetViewModel.loadBudgets(for: date)
-        async let insightsTask = insightViewModel.loadInsights(for: date)
+        // Load from shared ViewModels
+        async let transactionsTask: () = transactionViewModel.loadTransactions(for: date)
+        async let budgetsTask: () = budgetViewModel.loadBudgets(for: date)
+        async let insightsTask: () = insightViewModel.loadInsights(for: date)
         
         await transactionsTask
         await budgetsTask
         await insightsTask
         
-        // Update legacy bindings for backward compatibility
-        transactions = transactionViewModel.transactions
-        budgets = budgetViewModel.budgets
-        insights = insightViewModel.insights
+        // No need to update bindings! ViewModels are @Published and shared via @EnvironmentObject
     }
 }
 
 // MARK: - Preview
 
 #Preview {
-    @Previewable @State var transactions: [Transaction] = []
-    @Previewable @State var budgets: [Budget] = []
-    @Previewable @State var insights: [Insight] = []
-    
-    MainView(
-        pointedFilter: false,
-        transactions: $transactions,
-        budgets: $budgets,
-        insights: $insights
-    )
+    MainView()
+        .environmentObject(TransactionViewModel())
+        .environmentObject(BudgetViewModel())
+        .environmentObject(InsightViewModel())
+        .environmentObject(CategoryViewModel())
 }

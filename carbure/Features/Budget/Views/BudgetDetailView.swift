@@ -12,13 +12,12 @@ struct BudgetDetailView: View {
     // MARK: - Properties
     
     @Binding var budget: Budget
-    @Binding var transactions: [Transaction]
     @Binding var pointedFilter: Bool
     @Binding var date: Date
     
-    @StateObject private var budgetViewModel = BudgetViewModel()
-    @StateObject private var transactionViewModel = TransactionViewModel()
-    @StateObject private var categoryViewModel = CategoryViewModel()
+    @EnvironmentObject private var budgetViewModel: BudgetViewModel
+    @EnvironmentObject private var transactionViewModel: TransactionViewModel
+    @EnvironmentObject private var categoryViewModel: CategoryViewModel
     
     @State private var showPopup = false
     @State private var graphExpanded = true
@@ -41,16 +40,16 @@ struct BudgetDetailView: View {
     }
     
     private enum Strings {
-        static let backLabel = "Back"
-        static let backHint = "Returns to previous screen"
-        static let editLabel = "Edit budget"
+        static let backLabel = NSLocalizedString("Back", comment: "Back button label")
+        static let backHint = NSLocalizedString("Returns to previous screen", comment: "Back button hint")
+        static let editLabel = NSLocalizedString("Edit budget", comment: "Edit budget label")
         static func editHint(_ categoryName: String) -> String {
-            "Opens the budget editor for \(categoryName)"
+            String(format: NSLocalizedString("Opens the budget editor for %@", comment: "Edit hint with category name"), categoryName)
         }
-        static let hideGraphLabel = "Hide budget graph"
-        static let showGraphLabel = "Show budget graph"
-        static let hideGraphHint = "Collapses the budget chart to show more transactions"
-        static let showGraphHint = "Expands the budget chart"
+        static let hideGraphLabel = NSLocalizedString("Hide budget graph", comment: "Hide graph label")
+        static let showGraphLabel = NSLocalizedString("Show budget graph", comment: "Show graph label")
+        static let hideGraphHint = NSLocalizedString("Collapses the budget chart to show more transactions", comment: "Hide graph hint")
+        static let showGraphHint = NSLocalizedString("Expands the budget chart", comment: "Show graph hint")
     }
     
     // MARK: - Computed Properties
@@ -76,10 +75,8 @@ struct BudgetDetailView: View {
     }
     
     private var subBudgets: [Budget] {
-        budgetViewModel.budgets.filter { subBudget in
-            categoryViewModel.categories.contains { cat in
-                cat.id == subBudget.id && cat.parent_category == category.id
-            }
+        budgetViewModel.budgets.filter { sub in
+            categoryViewModel.category(for: sub.id).parent_category == budget.id
         }
     }
     
@@ -220,23 +217,12 @@ struct BudgetDetailView: View {
     }
     
     private var transactionView: some View {
-        TransactionView(
-            transactions: $transactions,
-            pointedFilter: $pointedFilter,
-            categoryId: budget.id
-        )
+        TransactionView(pointedFilter: $pointedFilter, categoryId: budget.id)
+            .environmentObject(transactionViewModel)
     }
     
     private var subBudgetsView: some View {
-        BudgetListView(
-            budgets: Binding(
-                get: { subBudgets },
-                set: { _ in }  // Read-only, changes handled by budgetViewModel
-            ),
-            transactions: $transactions,
-            pointedFilter: $pointedFilter,
-            date: $date
-        )
+        List(subBudgets) { sub in BudgetRowView(budget: sub) }
     }
     
     // MARK: - Actions
@@ -255,63 +241,28 @@ struct BudgetDetailView: View {
     private func loadData() async {
         await categoryViewModel.loadCategories()
         
-        // Load budgets if category has subcategories
-        if hasSubcategories {
-            await budgetViewModel.loadBudgets(for: date, category: category.id)
-        }
+        if !subBudgets.isEmpty { await budgetViewModel.loadBudgets(for: date, category: budget.id) }
     }
 }
 
 // MARK: - Preview
 
 #Preview("Default State") {
-    @Previewable @State var budget = Budget(
-        id: 1,
-        name: "Groceries",
-        budget: 500,
-        consummed: 350,
-        progress: 0.7
-    )
-    @Previewable @State var transactions = [
-        Transaction(
-            id: 1,
-            date: "2025-11-14",
-            rdate: "2025-11-14",
-            type: 0,
-            label: "Supermarket",
-            category: 1,
-            amount: -50.0,
-            card: "Visa",
-            pointed: 0
-        )
-    ]
+    @Previewable @State var budget = Budget(id: 1, name: "Groceries", budget: 500, consummed: 350, progress: 0.7)
     @Previewable @State var pointedFilter = false
     @Previewable @State var date = Date()
-    
-    BudgetDetailView(
-        budget: $budget,
-        transactions: $transactions,
-        pointedFilter: $pointedFilter,
-        date: $date
-    )
+    BudgetDetailView(budget: $budget, pointedFilter: $pointedFilter, date: $date)
+        .environmentObject(BudgetViewModel())
+        .environmentObject(TransactionViewModel())
+        .environmentObject(CategoryViewModel())
 }
 
 #Preview("Exceeded Budget") {
-    @Previewable @State var budget = Budget(
-        id: 2,
-        name: "Entertainment",
-        budget: 200,
-        consummed: 250,
-        progress: 1.25
-    )
-    @Previewable @State var transactions: [Transaction] = []
+    @Previewable @State var budget = Budget(id: 2, name: "Entertainment", budget: 200, consummed: 250, progress: 1.25)
     @Previewable @State var pointedFilter = false
     @Previewable @State var date = Date()
-    
-    BudgetDetailView(
-        budget: $budget,
-        transactions: $transactions,
-        pointedFilter: $pointedFilter,
-        date: $date
-    )
+    BudgetDetailView(budget: $budget, pointedFilter: $pointedFilter, date: $date)
+        .environmentObject(BudgetViewModel())
+        .environmentObject(TransactionViewModel())
+        .environmentObject(CategoryViewModel())
 }

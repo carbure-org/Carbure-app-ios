@@ -1,0 +1,117 @@
+/* Localizable strings (English)
+   Mirrors Base.lproj/Localizable.strings
+*/
+
+/* BudgetGraphView.swift */
+"Consumed" = "Consumed";
+"Budget" = "Budget";
+
+/* BudgetRowView.swift */
+"BUDGET_LABEL_WITH_PROGRESS" = "%@ : %@%%";
+"BUDGET_LABEL_WITH_AMOUNT" = "%@ : %@€";
+"BUDGET_ACCESSIBILITY_WITH_BUDGET" = "%@, %@ euros spent out of %@ euros, %@ percent used";
+"BUDGET_ACCESSIBILITY_WITHOUT_BUDGET" = "%@, %@ euros spent, no budget set";
+"AMOUNT_EURO" = "%@€";
+
+/* BudgetListView.swift */
+"Select a budget line" = "Select a budget line";
+
+/* BudgetDetailView.swift */
+"Back" = "Back";
+"Returns to previous screen" = "Returns to previous screen";
+"Edit budget" = "Edit budget";
+"Opens the budget editor for %" = "Opens the budget editor for %@";
+"Hide budget graph" = "Hide budget graph";
+"Show budget graph" = "Show budget graph";
+"Collapses the budget chart to show more transactions" = "Collapses the budget chart to show more transactions";
+"Expands the budget chart" = "Expands the budget chart";
+
+/* BudgetEditView.swift */
+"Edit Budget" = "Edit Budget";
+"0" = "0";
+"Cancel" = "Cancel";
+"Apply" = "Apply";
+"Please enter a valid whole number" = "Please enter a valid whole number";
+"Budget editor for %@" = "Budget editor for %@";
+"Budget amount" = "Budget amount";
+"Enter the budget amount in euros" = "Enter the budget amount in euros";
+"Cancel budget editing" = "Cancel budget editing";
+"Apply budget changes" = "Apply budget changes";
+
+/* LoginView.swift */
+"Server" = "Server";
+"Production" = "Production";
+"Staging" = "Staging";
+"Login" = "Login";
+"Password" = "Password";
+
+/* MainView.swift */
+"%d Transactions" = "%d Transactions";
+"Budget" = "Budget";
+"Insights" = "Insights";
+"Menu" = "Menu";
+"Previous month" = "Previous month";
+"Next month" = "Next month";
+"Filter pointed transactions" = "Filter pointed transactions";
+"Opens the settings menu" = "Opens the settings menu";
+
+/* TransactionListView.swift */
+"Transaction list" = "Transaction list";
+"Select a transaction" = "Select a transaction";
+"No transactions" = "No transactions";
+"Open details for %@" = "Open details for %@";
+
+/* TransactionDetailView.swift */
+"Category: %@" = "Category: %@";
+"Amount: %@" = "Amount: %@";
+"Description: %@" = "Description: %@";
+"Date: %@" = "Date: %@";
+"Card: %@" = "Card: %@";
+"Change the transaction category" = "Change the transaction category";
+"Transaction already pointed" = "Transaction already pointed";
+"Mark transaction as pointed" = "Mark transaction as pointed";
+
+/* TransactionRowView / Accessibility */
+"TRANSACTION_ACCESSIBILITY_FORMAT" = "%@, %@, %@";
+"Tap to view details" = "Tap to view details";
+
+/* CategoryListView.swift */
+"Select a category" = "Select a category";
+"No categories" = "No categories";
+"Shows subcategories" = "Shows subcategories";
+"Selects this category" = "Selects this category";
+
+/* InsightView.swift */
+"INSIGHT_FORMAT" = "%@, %@";
+
+/* MenuView.swift */
+"Open hint prefix" = "Tap to open";
+"Settings" = "Settings";
+"About" = "About";
+"Logout" = "Logout";
+"Close menu" = "Close menu";
+"Tap to close the side menu" = "Tap to close the side menu";
+
+/* SettingView.swift */
+"Settings" = "Settings";
+"Server" = "Server";
+"Server URL" = "Server URL";
+"http://example.com:3002/" = "http://example.com:3002/";
+"The URL of your Carbure server" = "The URL of your Carbure server";
+"Save" = "Save";
+"Saved!" = "Saved!";
+
+/* AboutView.swift */
+"About Carbure" = "About Carbure";
+"Personal finance management app" = "Personal finance management app";
+"Version 1.1" = "Version 1.1";
+
+/* LogoutView.swift */
+"Logout" = "Logout";
+"Are you sure you want to logout?" = "Are you sure you want to logout?";
+"Log out" = "Log out";
+
+/* Generic / misc */
+"Select a budget line" = "Select a budget line";
+
+/* End of file */

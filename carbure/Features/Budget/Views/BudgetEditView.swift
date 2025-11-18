@@ -30,17 +30,12 @@ struct BudgetEditView: View {
         static let buttonSpacing: CGFloat = 12
     }
     
-    private enum Typography {
-        static let title = Font.headline
-        static let button = Font.body.weight(.medium)
-    }
-    
     private enum Strings {
-        static let title = NSLocalizedString("Edit Budget", comment: "Title for budget editor")
+        static let title = "Edit Budget"
         static let placeholder = "0"
-        static let cancel = NSLocalizedString("Cancel", comment: "Cancel button title")
-        static let apply = NSLocalizedString("Apply", comment: "Apply button title")
-        static let invalidInput = NSLocalizedString("Please enter a valid whole number", comment: "Validation error for budget input")
+        static let cancel = "Cancel"
+        static let apply = "Apply"
+        static let invalidInput = "Please enter a valid whole number"
     }
     
     // MARK: - Computed Properties
@@ -100,7 +95,7 @@ struct BudgetEditView: View {
     
     private var titleView: some View {
         Text(Strings.title)
-            .font(Typography.title)
+            .font(Typography.editTitle)
             .accessibilityAddTraits(.isHeader)
     }
     
@@ -145,16 +140,16 @@ struct BudgetEditView: View {
     private var cancelButton: some View {
         Button(action: dismissModal) {
             Text(Strings.cancel)
-                .font(Typography.button)
+                .font(Typography.editButton)
                 .foregroundColor(.secondary)
         }
         .accessibilityLabel(NSLocalizedString("Cancel budget editing", comment: "Cancel button accessibility label"))
     }
-    
+
     private var applyButton: some View {
         Button(action: applyChanges) {
             Text(Strings.apply)
-                .font(Typography.button)
+                .font(Typography.editButton)
                 .foregroundColor(.white)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 10)

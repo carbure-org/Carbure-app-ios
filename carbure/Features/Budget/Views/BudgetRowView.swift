@@ -8,17 +8,18 @@
 
 import SwiftUI
 
-/// Row representing a single budget in lists. Shows name, amounts and progress.
+/// Ligne représentant un budget dans une liste (label + gauge).
+///
+/// Responsibilities:
+/// - Résumer l'information principale du budget (consommé, total, %).
+/// - Fournir des informations d'accessibilité complètes.
 struct BudgetRowView: View {
     // MARK: - Properties
     let budget: Budget
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
     
     // MARK: - Constants
-    
-    private enum Typography {
-        static let labelBold = Font.custom("Futura Bold", size: 12)
-    }
+
     
     private enum Layout {
         static let minValue: Double = 0.0

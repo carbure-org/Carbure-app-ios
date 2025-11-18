@@ -8,12 +8,11 @@
 
 import SwiftUI
 
+/// Row representing a single budget in lists. Shows name, amounts and progress.
 struct BudgetRowView: View {
-    
     // MARK: - Properties
-    
     let budget: Budget
-    @StateObject private var categoryViewModel = CategoryViewModel()
+    @EnvironmentObject private var categoryViewModel: CategoryViewModel
     
     // MARK: - Constants
     
@@ -28,10 +27,12 @@ struct BudgetRowView: View {
     
     private enum Strings {
         static func labelWithProgress(_ name: String, _ progress: String) -> String {
-            "\(name) : \(progress)%"
+            let format = NSLocalizedString("BUDGET_LABEL_WITH_PROGRESS", comment: "Format: name : progress%")
+            return String(format: format, name, progress)
         }
         static func labelWithAmount(_ name: String, _ amount: String) -> String {
-            "\(name) : \(amount)€"
+            let format = NSLocalizedString("BUDGET_LABEL_WITH_AMOUNT", comment: "Format: name : amount€")
+            return String(format: format, name, amount)
         }
         static func accessibilityWithBudget(
             _ name: String,
@@ -39,10 +40,12 @@ struct BudgetRowView: View {
             _ budget: String,
             _ progress: String
         ) -> String {
-            "\(name), \(consumed) euros spent out of \(budget) euros, \(progress) percent used"
+            let format = NSLocalizedString("BUDGET_ACCESSIBILITY_WITH_BUDGET", comment: "Accessibility format: name, consumed euros spent out of budget euros, progress percent used")
+            return String(format: format, name, consumed, budget, progress)
         }
         static func accessibilityWithoutBudget(_ name: String, _ consumed: String) -> String {
-            "\(name), \(consumed) euros spent, no budget set"
+            let format = NSLocalizedString("BUDGET_ACCESSIBILITY_WITHOUT_BUDGET", comment: "Accessibility format: name, consumed euros spent, no budget set")
+            return String(format: format, name, consumed)
         }
     }
     
@@ -120,12 +123,12 @@ struct BudgetRowView: View {
         Gauge(value: budget.consummed, in: Layout.minValue...budget.budget) {
             gaugeLabel
         } currentValueLabel: {
-            Text("\(consummedAmount)€")
+            Text(String(format: NSLocalizedString("AMOUNT_EURO", comment: "Amount in euros format"), consummedAmount))
                 .frame(maxWidth: .infinity, alignment: .center)
         } minimumValueLabel: {
             Text("")
         } maximumValueLabel: {
-            Text("\(budgetAmount)€")
+            Text(String(format: NSLocalizedString("AMOUNT_EURO", comment: "Amount in euros format"), budgetAmount))
                 .font(.caption)
         }
         .gaugeStyle(.accessoryLinearCapacity)

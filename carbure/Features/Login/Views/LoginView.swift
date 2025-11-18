@@ -24,14 +24,14 @@ struct LoginView: View {
                 VStack {
                     
                     // Server field is Select white color
-                    Picker("Server", selection: $viewModel.server) {
-                        Text("Production").tag("https://carbure.io")
-                        Text("Staging").tag("https://staging.carbure.io")
+                    Picker(NSLocalizedString("Server", comment: "Server picker label"), selection: $viewModel.server) {
+                        Text(NSLocalizedString("Production", comment: "Production server option")).tag("https://carbure.io")
+                        Text(NSLocalizedString("Staging", comment: "Staging server option")).tag("https://staging.carbure.io")
                     }
                     
                     // Login field
                     TextField(
-                        "Login",
+                        NSLocalizedString("Login", comment: "Login placeholder"),
                         text: $viewModel.username
                     )
                     .autocapitalization(.none)
@@ -42,7 +42,7 @@ struct LoginView: View {
                     
                     // Password field
                     SecureField(
-                        "Password",
+                        NSLocalizedString("Password", comment: "Password placeholder"),
                         text: $viewModel.password
                     )
                     .padding(10)
@@ -54,7 +54,7 @@ struct LoginView: View {
                 Button(
                     action: viewModel.login,
                     label: {
-                        Text("Connexion")
+                        Text(NSLocalizedString("Login", comment: "Login button title"))
                             .font(.system(size: 18, weight: .bold, design: .default))
                             .frame(maxWidth: .infinity, maxHeight: 60)
                             .foregroundColor(Color.white)

@@ -8,6 +8,7 @@
 
 import SwiftUI
 
+/// Side menu view exposing app sections and actions.
 // MARK: - Menu Item Model
 
 struct MenuItem: Identifiable {
@@ -42,13 +43,13 @@ struct MenuView: View {
     }
     
     private enum Strings {
-        static let menuTitle = "Menu"
-        static let settings = "Réglages"
-        static let about = "À propos"
-        static let closeMenu = "Fermer le menu"
-        static let closeMenuHint = "Toucher pour fermer le menu latéral"
-        static let openHint = "Toucher pour ouvrir"
-        static let logout = "Se déconnecter"
+        static var menuTitle: String { NSLocalizedString("Menu", comment: "Menu title") }
+        static var settings: String { NSLocalizedString("Settings", comment: "Settings menu item") }
+        static var about: String { NSLocalizedString("About", comment: "About menu item") }
+        static var closeMenu: String { NSLocalizedString("Close menu", comment: "Close menu accessibility label") }
+        static var closeMenuHint: String { NSLocalizedString("Tap to close the side menu", comment: "Close menu accessibility hint") }
+        static var openHint: String { NSLocalizedString("Tap to open", comment: "Open accessibility hint prefix") }
+        static var logout: String { NSLocalizedString("Logout", comment: "Logout menu item") }
     }
     
     // MARK: - Computed Properties

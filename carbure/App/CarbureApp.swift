@@ -9,11 +9,19 @@ import SwiftUI
 
 @main
 struct CarbureApp: App {
+    // MARK: - Shared ViewModels
+    @StateObject private var transactionViewModel = TransactionViewModel()
+    @StateObject private var budgetViewModel = BudgetViewModel()
+    @StateObject private var insightViewModel = InsightViewModel()
+    @StateObject private var categoryViewModel = CategoryViewModel()
+
     var body: some Scene {
         WindowGroup {
-            
-            // We start the app with the Splashscreen
             SplashScreenView()
+                .environmentObject(transactionViewModel)
+                .environmentObject(budgetViewModel)
+                .environmentObject(insightViewModel)
+                .environmentObject(categoryViewModel)
         }
     }
 }

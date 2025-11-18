@@ -9,23 +9,26 @@
 import SwiftUI
 
 struct CategoryListView: View {
-    
     // MARK: - Properties
-    
-    @Binding var transaction: Transaction
+    let transaction: Transaction
     @State var parentCategory: Int
-    @StateObject private var categoryViewModel = CategoryViewModel()
-    @StateObject private var transactionViewModel = TransactionViewModel()
+    @EnvironmentObject private var transactionViewModel: TransactionViewModel
+    @EnvironmentObject private var categoryViewModel: CategoryViewModel
     @Environment(\.dismiss) private var dismiss
     
     // MARK: - Constants
+    
+    private enum Layout {
+        static let listSpacing: CGFloat = 0
+    }
     
     private enum Typography {
         static let categoryLabel = Font.custom("Futura Bold", size: 13)
     }
     
     private enum Strings {
-        static let detailPlaceholder = "Select a category"
+        static let detailPlaceholder = NSLocalizedString("Select a category", comment: "Detail placeholder when no category selected")
+        static let emptyState = NSLocalizedString("No categories", comment: "Empty state when there are no categories")
     }
     
     // MARK: - Computed Properties
@@ -34,14 +37,15 @@ struct CategoryListView: View {
         categoryViewModel.categories.filter { $0.parent_category == parentCategory }
     }
     
+    private var isEmpty: Bool {
+        filteredCategories.isEmpty
+    }
+    
     // MARK: - Body
     
     var body: some View {
         NavigationSplitView {
-            categoryList
-                .task {
-                    await categoryViewModel.loadCategories()
-                }
+            listSection
         } detail: {
             detailPlaceholder
                 .frame(maxHeight: .infinity, alignment: .top)
@@ -50,15 +54,27 @@ struct CategoryListView: View {
     
     // MARK: - View Components
     
-    private var categoryList: some View {
-        List(filteredCategories) { category in
-            categoryButton(for: category)
+    @ViewBuilder private var listSection: some View {
+        if isEmpty {
+            emptyStateView
+        } else {
+            List(filteredCategories) { category in
+                categoryButton(for: category)
+            }
         }
     }
     
     private var detailPlaceholder: some View {
         Text(Strings.detailPlaceholder)
             .foregroundColor(.secondary)
+            .accessibilityLabel(Strings.detailPlaceholder)
+    }
+    
+    private var emptyStateView: some View {
+        Text(Strings.emptyState)
+            .foregroundColor(.secondary)
+            .padding()
+            .accessibilityLabel(Strings.emptyState)
     }
     
     private func categoryButton(for category: Category) -> some View {
@@ -75,10 +91,8 @@ struct CategoryListView: View {
     
     private func onCategorySelected(_ category: Category) {
         if categoryViewModel.hasChildren(category) {
-            // The category has children, display them
             parentCategory = category.id
         } else {
-            // No children, update the category
             Task {
                 await transactionViewModel.updateCategory(for: transaction, categoryId: category.id)
                 dismiss()
@@ -89,11 +103,11 @@ struct CategoryListView: View {
 
 // MARK: - Preview
 
-#Preview {
+#Preview("Root Categories") {
     @Previewable @State var transaction = Transaction(
         id: 1,
-        date: "2023-11-14",
-        rdate: "2023-11-14",
+        date: "2025-11-14",
+        rdate: "2025-11-14",
         type: 0,
         label: "Test",
         category: 0,
@@ -102,5 +116,7 @@ struct CategoryListView: View {
         pointed: 0
     )
     
-    CategoryListView(transaction: $transaction, parentCategory: 0)
+    CategoryListView(transaction: transaction, parentCategory: 0)
+        .environmentObject(TransactionViewModel())
+        .environmentObject(CategoryViewModel())
 }

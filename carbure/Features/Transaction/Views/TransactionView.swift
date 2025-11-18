@@ -8,10 +8,12 @@
 import SwiftUI
 
 struct TransactionView: View {
+    // MARK: - Environment
+    
+    @EnvironmentObject private var transactionViewModel: TransactionViewModel
     
     // MARK: - Properties
     
-    @Binding var transactions: [Transaction]
     @Binding var pointedFilter: Bool
     @State var categoryId: Int = -1
     
@@ -26,13 +28,13 @@ struct TransactionView: View {
     }
     
     private enum Strings {
-        static let emptyMessage = "No transactions found"
+        static let emptyMessage = NSLocalizedString("No transactions found", comment: "Empty message when there are no transactions")
     }
     
     // MARK: - Computed Properties
     
     private var hasTransactions: Bool {
-        !transactions.isEmpty
+        !transactionViewModel.filteredTransactions.isEmpty
     }
     
     // MARK: - Body
@@ -46,17 +48,19 @@ struct TransactionView: View {
             }
             Spacer()
         }
-        .contentMargins(0)
+        .onChange(of: pointedFilter) { _, value in
+            transactionViewModel.filterPointed = value
+        }
     }
     
     // MARK: - View Components
     
     private var transactionListView: some View {
         TransactionListView(
-            transactions: $transactions,
             pointedFilter: $pointedFilter,
             categoryId: categoryId
         )
+        .environmentObject(transactionViewModel)
     }
     
     private var emptyStateView: some View {
@@ -68,21 +72,3 @@ struct TransactionView: View {
 }
 
 // MARK: - Preview
-
-#Preview("With Transactions") {
-    @Previewable @State var transactions = [
-        Transaction(id: 1, date: "2025-11-14", rdate: "2025-11-14", type: 0, label: "Supermarket", category: 1, amount: -50.0, card: "Visa", pointed: 0),
-        Transaction(id: 2, date: "2025-11-13", rdate: "2025-11-13", type: 0, label: "Restaurant", category: 2, amount: -30.0, card: "Mastercard", pointed: 1)
-    ]
-    @Previewable @State var pointedFilter = false
-    
-    TransactionView(transactions: $transactions, pointedFilter: $pointedFilter)
-}
-
-#Preview("Empty State") {
-    @Previewable @State var transactions: [Transaction] = []
-    @Previewable @State var pointedFilter = false
-    
-    TransactionView(transactions: $transactions, pointedFilter: $pointedFilter)
-}
-

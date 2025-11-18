@@ -13,9 +13,9 @@ import SwiftUI
 struct AboutView: View {
     
     private enum Strings {
-        static let title = "À propos de Carbure"
-        static let description = "Application de gestion financière personnelle"
-        static let version = "Version 1.1"
+        static let title = NSLocalizedString("About Carbure", comment: "About screen title")
+        static let description = NSLocalizedString("Personal finance management app", comment: "About description")
+        static let version = NSLocalizedString("Version 1.1", comment: "About version text")
     }
     
     var body: some View {

@@ -8,13 +8,23 @@
 
 import SwiftUI
 
+/// Circular progress view that visualizes a single `Budget`.
+///
+/// This view renders a circular progress indicator with category icon, name,
+/// consumed amount and budget amount. It relies on `BudgetViewModel` and
+/// `CategoryViewModel` injected via `@EnvironmentObject`.
+///
+/// - Input: `budget` (value type) representing the budget to visualize.
+/// - Environment: expects `BudgetViewModel` and `CategoryViewModel` via `.environmentObject()`.
 struct BudgetGraphView: View {
-    
     // MARK: - Properties
     
+    /// Budget model to render. Must contain currency amounts and progress value.
     let budget: Budget
-    @StateObject private var budgetViewModel = BudgetViewModel()
-    @StateObject private var categoryViewModel = CategoryViewModel()
+    /// ViewModel providing formatting and color helpers. Injected from parent.
+    @EnvironmentObject private var budgetViewModel: BudgetViewModel
+    /// ViewModel to resolve category metadata (name, icon, color). Injected from parent.
+    @EnvironmentObject private var categoryViewModel: CategoryViewModel
     
     // MARK: - Constants
     
@@ -41,36 +51,49 @@ struct BudgetGraphView: View {
         static let amountRegular = Font.custom("Futura", size: 12)
     }
     
+    private enum Strings {
+        static var consumed: String { NSLocalizedString("Consumed", comment: "Label for consumed amount in budget view") }
+        static var budget: String { NSLocalizedString("Budget", comment: "Label for budget amount in budget view") }
+    }
+    
     // MARK: - Computed Properties
     
+    /// Category model resolved from the budget id.
     private var category: Category {
         categoryViewModel.category(for: budget.id)
     }
     
+    /// Color associated to the category used as background and accent.
     private var categoryColor: Color {
         categoryViewModel.swiftUIColor(for: category)
     }
     
+    /// SF Symbol name for the category icon (or fallback).
     private var categoryIcon: String {
         category.displayIcon
     }
     
+    /// Progress ratio expected in the range 0..1 for drawing arc (safeguarded).
     private var progressRatio: CGFloat {
         CGFloat(min(budget.progress/100, 1.0))
     }
     
+    /// Stroke color picked based on budget progress.
     private var progressColor: Color {
         budgetViewModel.progressColor(for: budget)
     }
     
+    /// Formatted progress string (percentage) used in the center.
     private var formattedProgress: String {
         budgetViewModel.formattedProgress(for: budget)
     }
     
+    /// Formatted consumed amount (e.g. "123.45€").
     private var formattedConsumed: String {
         budgetViewModel.formattedConsumed(for: budget)
     }
     
+    /// Formatted budget amount (e.g. "500.00€").
     private var formattedBudget: String {
         budgetViewModel.formattedBudget(for: budget)
     }
@@ -84,9 +107,9 @@ struct BudgetGraphView: View {
             amountInfo
         }
         .padding(GraphMetrics.padding)
-        .task {
-            await categoryViewModel.loadCategories()
-        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(category.name), \(formattedProgress) used")
+        .accessibilityHint("Affiche la progression du budget pour la catégorie")
     }
     
     // MARK: - View Components
@@ -161,10 +184,10 @@ struct BudgetGraphView: View {
     private var amountInfo: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Consumed")
+                Text(Strings.consumed)
                     .font(Typography.amountRegular)
                     .foregroundColor(.secondary)
-                
+                    
                 Text(formattedConsumed)
                     .font(Typography.amountBold)
                     .foregroundColor(progressColor)
@@ -173,10 +196,10 @@ struct BudgetGraphView: View {
             Spacer()
             
             VStack(alignment: .trailing, spacing: 4) {
-                Text("Budget")
+                Text(Strings.budget)
                     .font(Typography.amountRegular)
                     .foregroundColor(.secondary)
-                
+                    
                 Text(formattedBudget)
                     .font(Typography.amountBold)
                     .foregroundColor(categoryColor)
@@ -198,6 +221,8 @@ struct BudgetGraphView: View {
             progress: 0.70
         )
     )
+    .environmentObject(BudgetViewModel())
+    .environmentObject(CategoryViewModel())
 }
 
 #Preview("Warning Budget") {
@@ -210,6 +235,8 @@ struct BudgetGraphView: View {
             progress: 0.925
         )
     )
+    .environmentObject(BudgetViewModel())
+    .environmentObject(CategoryViewModel())
 }
 
 #Preview("Exceeded Budget") {
@@ -222,4 +249,6 @@ struct BudgetGraphView: View {
             progress: 1.33
         )
     )
+    .environmentObject(BudgetViewModel())
+    .environmentObject(CategoryViewModel())
 }

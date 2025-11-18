@@ -8,12 +8,11 @@
 
 import SwiftUI
 
+/// View exposing high-level spending insights and summary widgets.
 struct InsightView: View {
+    // MARK: - Environment
     
-    // MARK: - Properties
-    
-    @Binding var insights: [Insight]
-    @StateObject private var insightViewModel = InsightViewModel()
+    @EnvironmentObject private var insightViewModel: InsightViewModel
     
     // MARK: - Constants
     
@@ -47,7 +46,8 @@ struct InsightView: View {
         ScrollView {
             LazyVGrid(columns: gridColumns, spacing: Layout.gridSpacing) {
                 ForEach(displayedInsights) { insight in
-                    InsightCellView(insight: insight, viewModel: insightViewModel)
+                    InsightCellView(insight: insight)
+                        .environmentObject(insightViewModel)
                 }
             }
             .padding(.horizontal)
@@ -61,11 +61,10 @@ struct InsightView: View {
 // MARK: - Insight Cell View
 
 struct InsightCellView: View {
-    
     // MARK: - Properties
     
     let insight: Insight
-    @ObservedObject var viewModel: InsightViewModel
+    @EnvironmentObject private var viewModel: InsightViewModel
     
     // MARK: - Constants
     
@@ -96,25 +95,24 @@ struct InsightCellView: View {
         .foregroundColor(.white)
         .padding(Layout.outerPadding)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(insight.name), \(viewModel.formattedAmountWithSign(for: insight))")
+        .accessibilityLabel(String(format: NSLocalizedString("INSIGHT_FORMAT", comment: "Insight accessibility format"), insight.name, viewModel.formattedAmountWithSign(for: insight)))
     }
 }
 
 // MARK: - Preview
 
 #Preview("With Insights") {
-    @Previewable @State var insights = [
+    let vm = InsightViewModel()
+    CarbureDataManager.shared.setPreviewInsights([
         Insight(id: 1, name: "Income", amount: 2500.0, color: "green"),
         Insight(id: 2, name: "Expenses", amount: -1800.0, color: "red"),
         Insight(id: 3, name: "Savings", amount: 700.0, color: "blue"),
         Insight(id: 4, name: "Groceries", amount: -450.0, color: "orange")
-    ]
-    
-    InsightView(insights: $insights)
+    ])
+    return InsightView().environmentObject(vm)
 }
 
 #Preview("Empty State") {
-    @Previewable @State var insights: [Insight] = []
-    
-    InsightView(insights: $insights)
+    let vm = InsightViewModel(); CarbureDataManager.shared.setPreviewInsights([])
+    return InsightView().environmentObject(vm)
 }

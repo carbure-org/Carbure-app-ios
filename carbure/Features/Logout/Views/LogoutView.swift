@@ -17,10 +17,10 @@ struct LogoutView: View {
     // MARK: - Constants
     
     private enum Strings {
-        static let title = "Déconnexion"
-        static let message = "Voulez-vous vraiment vous déconnecter ?"
-        static let confirm = "Se Déconnecter"
-        static let cancel = "Annuler"
+        static let title = NSLocalizedString("Logout", comment: "Logout screen title")
+        static let message = NSLocalizedString("Are you sure you want to logout?", comment: "Logout confirmation message")
+        static let confirm = NSLocalizedString("Log out", comment: "Confirm logout button")
+        static let cancel = NSLocalizedString("Cancel", comment: "Cancel button")
     }
     
     // MARK: - Body

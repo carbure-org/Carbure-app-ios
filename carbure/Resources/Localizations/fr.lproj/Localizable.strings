@@ -1,0 +1,118 @@
+/* Localizable strings translated to French
+   Extracted on: 2025-11-18
+   This file mirrors Base.lproj/Localizable.strings and provides French translations.
+*/
+
+/* BudgetGraphView.swift */
+"Consumed" = "Consommé";
+"Budget" = "Budget";
+
+/* BudgetRowView.swift */
+"BUDGET_LABEL_WITH_PROGRESS" = "%@ : %@%%";
+"BUDGET_LABEL_WITH_AMOUNT" = "%@ : %@€";
+"BUDGET_ACCESSIBILITY_WITH_BUDGET" = "%@, %@ euros dépensés sur %@ euros, %@ pour cent utilisés";
+"BUDGET_ACCESSIBILITY_WITHOUT_BUDGET" = "%@, %@ euros dépensés, aucun budget défini";
+"AMOUNT_EURO" = "%@€";
+
+/* BudgetListView.swift */
+"Select a budget line" = "Sélectionnez une ligne de budget";
+
+/* BudgetDetailView.swift */
+"Back" = "Retour";
+"Returns to previous screen" = "Retour à l'écran précédent";
+"Edit budget" = "Modifier le budget";
+"Opens the budget editor for %@" = "Ouvre l'éditeur de budget pour %@";
+"Hide budget graph" = "Masquer le graphique du budget";
+"Show budget graph" = "Afficher le graphique du budget";
+"Collapses the budget chart to show more transactions" = "Réduit le graphique du budget pour afficher plus de transactions";
+"Expands the budget chart" = "Développe le graphique du budget";
+
+/* BudgetEditView.swift */
+"Edit Budget" = "Modifier le budget";
+"0" = "0";
+"Cancel" = "Annuler";
+"Apply" = "Appliquer";
+"Please enter a valid whole number" = "Veuillez entrer un nombre entier valide";
+"Budget editor for %@" = "Éditeur de budget pour %@";
+"Budget amount" = "Montant du budget";
+"Enter the budget amount in euros" = "Saisissez le montant du budget en euros";
+"Cancel budget editing" = "Annuler la modification du budget";
+"Apply budget changes" = "Appliquer les modifications du budget";
+
+/* LoginView.swift */
+"Server" = "Serveur";
+"Production" = "Production";
+"Staging" = "Préproduction";
+"Login" = "Connexion";
+"Password" = "Mot de passe";
+
+/* MainView.swift */
+"%d Transactions" = "%d transactions";
+"Budget" = "Budget";
+"Insights" = "Aperçus";
+"Menu" = "Menu";
+"Previous month" = "Mois précédent";
+"Next month" = "Mois suivant";
+"Filter pointed transactions" = "Filtrer les transactions pointées";
+"Opens the settings menu" = "Ouvre le menu des paramètres";
+
+/* TransactionListView.swift */
+"Transaction list" = "Liste des transactions";
+"Select a transaction" = "Sélectionnez une transaction";
+"No transactions" = "Aucune transaction";
+"Open details for %@" = "Ouvrir les détails de %@";
+
+/* TransactionDetailView.swift */
+"Category: %@" = "Catégorie : %@";
+"Amount: %@" = "Montant : %@";
+"Description: %@" = "Description : %@";
+"Date: %@" = "Date : %@";
+"Card: %@" = "Carte : %@";
+"Change the transaction category" = "Modifier la catégorie de la transaction";
+"Transaction already pointed" = "Transaction déjà pointée";
+"Mark transaction as pointed" = "Marquer la transaction comme pointée";
+
+/* TransactionRowView / Accessibility */
+"TRANSACTION_ACCESSIBILITY_FORMAT" = "%@, %@, %@";
+"Tap to view details" = "Appuyez pour voir les détails";
+
+/* CategoryListView.swift */
+"Select a category" = "Sélectionnez une catégorie";
+"No categories" = "Aucune catégorie";
+"Shows subcategories" = "Affiche les sous-catégories";
+"Selects this category" = "Sélectionne cette catégorie";
+
+/* InsightView.swift */
+"INSIGHT_FORMAT" = "%@, %@";
+
+/* MenuView.swift */
+"Open hint prefix" = "Appuyez pour ouvrir";
+"Settings" = "Paramètres";
+"About" = "À propos";
+"Logout" = "Déconnexion";
+"Close menu" = "Fermer le menu";
+"Tap to close the side menu" = "Appuyez pour fermer le menu latéral";
+
+/* SettingView.swift */
+"Settings" = "Paramètres";
+"Server" = "Serveur";
+"Server URL" = "URL du serveur";
+"http://example.com:3002/" = "http://example.com:3002/";
+"The URL of your Carbure server" = "L'URL de votre serveur Carbure";
+"Save" = "Enregistrer";
+"Saved!" = "Enregistré !";
+
+/* AboutView.swift */
+"About Carbure" = "À propos de Carbure";
+"Personal finance management app" = "Application de gestion financière personnelle";
+"Version 1.1" = "Version 1.1";
+
+/* LogoutView.swift */
+"Logout" = "Déconnexion";
+"Are you sure you want to logout?" = "Voulez-vous vraiment vous déconnecter ?";
+"Log out" = "Se déconnecter";
+
+/* Generic / misc */
+"Select a budget line" = "Sélectionnez une ligne de budget";
+
+/* End of file */

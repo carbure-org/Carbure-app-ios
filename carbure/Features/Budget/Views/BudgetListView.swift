@@ -9,30 +9,22 @@
 import SwiftUI
 
 struct BudgetListView: View {
-    
-    // MARK: - Properties
-    
-    @Binding var budgets: [Budget]
-    @Binding var transactions: [Transaction]
+    // MARK: - Environment
+    @EnvironmentObject private var budgetViewModel: BudgetViewModel
+    @EnvironmentObject private var categoryViewModel: CategoryViewModel
     @Binding var pointedFilter: Bool
     @Binding var date: Date
-    
-    @StateObject private var budgetViewModel = BudgetViewModel()
-    @StateObject private var categoryViewModel = CategoryViewModel()
     
     // MARK: - Constants
     
     private enum Strings {
-        static let emptyState = "Select a budget line"
+        static let emptyState = NSLocalizedString("Select a budget line", comment: "Empty state text when no budget is selected")
     }
     
     // MARK: - Computed Properties
     
     private var debitBudgets: [Budget] {
-        budgets.filter { budget in
-            let category = categoryViewModel.category(for: budget.id)
-            return category.type == "DEBIT"
-        }
+        budgetViewModel.budgets.filter { categoryViewModel.category(for: $0.id).type == "DEBIT" }
     }
     
     // MARK: - Body
@@ -55,19 +47,9 @@ struct BudgetListView: View {
     private var budgetList: some View {
         List(debitBudgets) { budget in
             NavigationLink {
-                BudgetDetailView(
-                    budget: Binding(
-                        get: { budget },
-                        set: { newValue in
-                            if let index = budgets.firstIndex(where: { $0.id == budget.id }) {
-                                budgets[index] = newValue
-                            }
-                        }
-                    ),
-                    transactions: $transactions,
-                    pointedFilter: $pointedFilter,
-                    date: $date
-                )
+                BudgetDetailView(budget: .constant(budget), pointedFilter: $pointedFilter, date: $date)
+                    .environmentObject(budgetViewModel)
+                    .environmentObject(categoryViewModel)
             } label: {
                 BudgetRowView(budget: budget)
             }
@@ -84,39 +66,8 @@ struct BudgetListView: View {
     
     private func loadData() async {
         await categoryViewModel.loadCategories()
+        await budgetViewModel.loadBudgets(for: date)
     }
 }
 
 // MARK: - Preview
-
-#Preview("With Budgets") {
-    @Previewable @State var budgets = [
-        Budget(id: 1, name: "Groceries", budget: 500, consummed: 350, progress: 0.70),
-        Budget(id: 2, name: "Transport", budget: 200, consummed: 180, progress: 0.90),
-        Budget(id: 3, name: "Entertainment", budget: 150, consummed: 200, progress: 1.33)
-    ]
-    @Previewable @State var transactions: [Transaction] = []
-    @Previewable @State var pointedFilter = false
-    @Previewable @State var date = Date()
-    
-    BudgetListView(
-        budgets: $budgets,
-        transactions: $transactions,
-        pointedFilter: $pointedFilter,
-        date: $date
-    )
-}
-
-#Preview("Empty State") {
-    @Previewable @State var budgets: [Budget] = []
-    @Previewable @State var transactions: [Transaction] = []
-    @Previewable @State var pointedFilter = false
-    @Previewable @State var date = Date()
-    
-    BudgetListView(
-        budgets: $budgets,
-        transactions: $transactions,
-        pointedFilter: $pointedFilter,
-        date: $date
-    )
-}

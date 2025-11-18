@@ -33,13 +33,13 @@ struct SettingView: View {
     }
     
     private enum Strings {
-        static let title = "Réglages"
-        static let serverSection = "Serveur"
-        static let serverURL = "URL du serveur"
-        static let serverURLPlaceholder = "http://exemple.com:3002/"
-        static let serverDescription = "L'URL de votre serveur Carbure"
-        static let save = "Enregistrer"
-        static let saved = "Enregistré !"
+        static let title = NSLocalizedString("Settings", comment: "Settings screen title")
+        static let serverSection = NSLocalizedString("Server", comment: "Server section title")
+        static let serverURL = NSLocalizedString("Server URL", comment: "Server URL label")
+        static let serverURLPlaceholder = NSLocalizedString("http://example.com:3002/", comment: "Server URL placeholder")
+        static let serverDescription = NSLocalizedString("The URL of your Carbure server", comment: "Server description")
+        static let save = NSLocalizedString("Save", comment: "Save button title")
+        static let saved = NSLocalizedString("Saved!", comment: "Saved confirmation text")
     }
     
     // MARK: - Body
@@ -142,4 +142,3 @@ struct SettingView: View {
 #Preview {
     SettingView()
 }
-

@@ -9,12 +9,10 @@
 import SwiftUI
 
 struct TransactionDetailView: View {
-    
     // MARK: - Properties
-    
-    @Binding var transaction: Transaction
-    @StateObject private var transactionViewModel = TransactionViewModel()
-    @StateObject private var categoryViewModel = CategoryViewModel()
+    let transaction: Transaction
+    @EnvironmentObject private var transactionViewModel: TransactionViewModel
+    @EnvironmentObject private var categoryViewModel: CategoryViewModel
     @Environment(\.dismiss) private var dismiss
     
     // MARK: - Constants
@@ -80,8 +78,7 @@ struct TransactionDetailView: View {
     
     var body: some View {
         ZStack {
-            backgroundGradient
-                .opacity(Layout.gradientOpacity)
+            backgroundGradient.opacity(Layout.gradientOpacity)
             
             VStack(spacing: 0) {
                 categoryHeaderView
@@ -92,9 +89,6 @@ struct TransactionDetailView: View {
                 Spacer()
                 actionButtons
             }
-        }
-        .task {
-            await categoryViewModel.loadCategories()
         }
     }
     
@@ -120,14 +114,14 @@ struct TransactionDetailView: View {
         .padding(.horizontal, Layout.labelPadding)
         .padding(.vertical, Layout.iconPadding)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Category: \(category.name)")
+        .accessibilityLabel(String(format: NSLocalizedString("Category: %@", comment: "Category accessibility format"), category.name))
     }
     
     private var amountView: some View {
         Text(formattedAmount)
             .font(Typography.amount)
             .padding(Layout.standardPadding)
-            .accessibilityLabel("Amount: \(formattedAmount)")
+            .accessibilityLabel(String(format: NSLocalizedString("Amount: %@", comment: "Amount accessibility format"), formattedAmount))
     }
     
     private var labelView: some View {
@@ -135,37 +129,10 @@ struct TransactionDetailView: View {
             Text(transaction.label)
                 .font(Typography.label)
                 .foregroundColor(.primary)
-                .padding(Layout.labelPadding)
                 .frame(width: geometry.size.width * 0.8)
-                .background(
-                    ZStack {
-                        // Liquid glass effect
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(categoryColor.opacity(0.1))
-                            .background(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .fill(.ultraThinMaterial)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .stroke(
-                                        LinearGradient(
-                                            colors: [
-                                                categoryColor.opacity(0.5),
-                                                categoryColor.opacity(0.2)
-                                            ],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        ),
-                                        lineWidth: 1.5
-                                    )
-                            )
-                            .shadow(color: categoryColor.opacity(0.2), radius: 8, x: 0, y: 4)
-                            .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
-                    }
-                )
+                .modifier(LiquidGlassModifier(baseColor: categoryColor))
                 .frame(width: geometry.size.width, alignment: .center)
-                .accessibilityLabel("Description: \(transaction.label)")
+                .accessibilityLabel(String(format: NSLocalizedString("Description: %@", comment: "Description accessibility format"), transaction.label))
         }
         .frame(height: 60)
     }
@@ -174,14 +141,14 @@ struct TransactionDetailView: View {
         Text(formattedDate)
             .font(Typography.detail)
             .padding(Layout.standardPadding)
-            .accessibilityLabel("Date: \(formattedDate)")
+            .accessibilityLabel(String(format: NSLocalizedString("Date: %@", comment: "Date accessibility format"), formattedDate))
     }
     
     private var cardView: some View {
         Text(transaction.card)
             .font(Typography.detail)
             .padding(Layout.standardPadding)
-            .accessibilityLabel("Card: \(transaction.card)")
+            .accessibilityLabel(String(format: NSLocalizedString("Card: %@", comment: "Card accessibility format"), transaction.card))
     }
     
     private var actionButtons: some View {
@@ -193,7 +160,8 @@ struct TransactionDetailView: View {
     
     private var categorizeButton: some View {
         NavigationLink {
-            CategoryListView(transaction: $transaction, parentCategory: 0)
+            CategoryListView(transaction: transaction, parentCategory: 0)
+                .environmentObject(transactionViewModel)
         } label: {
             HStack {
                 Image(systemName: Strings.categorizeIcon)
@@ -206,7 +174,7 @@ struct TransactionDetailView: View {
         .tint(categoryColor)
         .buttonStyle(.borderedProminent)
         .accessibilityLabel(Strings.categorizeButton)
-        .accessibilityHint("Change the transaction category")
+        .accessibilityHint(NSLocalizedString("Change the transaction category", comment: "Change transaction category accessibility hint"))
     }
     
     private var pointButton: some View {
@@ -223,15 +191,14 @@ struct TransactionDetailView: View {
         .buttonStyle(.borderedProminent)
         .disabled(transaction.isPointed)
         .accessibilityLabel(Strings.pointButton)
-        .accessibilityHint(transaction.isPointed ? "Transaction already pointed" : "Mark transaction as pointed")
+        .accessibilityHint(transaction.isPointed ? NSLocalizedString("Transaction already pointed", comment: "Already pointed hint") : NSLocalizedString("Mark transaction as pointed", comment: "Mark pointed hint"))
     }
     
     // MARK: - Actions
-    
     private func pointTransaction() {
         Task {
             await transactionViewModel.pointTransaction(transaction)
-            transaction.setPointed()
+            dismiss()
         }
     }
 }
@@ -239,37 +206,11 @@ struct TransactionDetailView: View {
 // MARK: - Preview
 
 #Preview("Debit Transaction") {
-    @Previewable @State var transaction = Transaction(
-        id: 1,
-        date: "2025-11-14",
-        rdate: "2025-11-14",
-        type: 0,
-        label: "Supermarket Shopping",
-        category: 1,
-        amount: -85.50,
-        card: "Visa *1234",
-        pointed: 0
-    )
-    
-    NavigationStack {
-        TransactionDetailView(transaction: $transaction)
-    }
+    let transaction = Transaction(id: 1, date: "2025-11-14", rdate: "2025-11-14", type: 0, label: "Supermarket Shopping", category: 1, amount: -85.50, card: "Visa *1234", pointed: 0)
+    NavigationStack { TransactionDetailView(transaction: transaction).environmentObject(TransactionViewModel()).environmentObject(CategoryViewModel()) }
 }
 
 #Preview("Pointed Transaction") {
-    @Previewable @State var transaction = Transaction(
-        id: 2,
-        date: "2025-11-13",
-        rdate: "2025-11-13",
-        type: 0,
-        label: "Restaurant Dinner",
-        category: 2,
-        amount: -45.00,
-        card: "Mastercard *5678",
-        pointed: 1
-    )
-    
-    NavigationStack {
-        TransactionDetailView(transaction: $transaction)
-    }
+    let transaction = Transaction(id: 2, date: "2025-11-13", rdate: "2025-11-13", type: 0, label: "Restaurant Dinner", category: 2, amount: -45.00, card: "Mastercard *5678", pointed: 1)
+    NavigationStack { TransactionDetailView(transaction: transaction).environmentObject(TransactionViewModel()).environmentObject(CategoryViewModel()) }
 }

@@ -8,6 +8,9 @@
 
 import Foundation
 
+/// Data model representing a budget for a category.
+///
+/// Fields: id (category id), budget amount, consummed, progress ratio, etc.
 /**
  * The Budget model - Pure data structure
  */
@@ -38,4 +41,3 @@ struct Budget: Codable, Identifiable, Hashable {
         progress > 0.8 && !isExceeded
     }
 }
-

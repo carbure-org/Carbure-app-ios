@@ -36,11 +36,11 @@ struct BudgetEditView: View {
     }
     
     private enum Strings {
-        static let title = "Edit Budget"
+        static let title = NSLocalizedString("Edit Budget", comment: "Title for budget editor")
         static let placeholder = "0"
-        static let cancel = "Cancel"
-        static let apply = "Apply"
-        static let invalidInput = "Please enter a valid whole number"
+        static let cancel = NSLocalizedString("Cancel", comment: "Cancel button title")
+        static let apply = NSLocalizedString("Apply", comment: "Apply button title")
+        static let invalidInput = NSLocalizedString("Please enter a valid whole number", comment: "Validation error for budget input")
     }
     
     // MARK: - Computed Properties
@@ -95,7 +95,7 @@ struct BudgetEditView: View {
         .padding(Layout.modalPadding)
         .shadow(radius: Layout.shadowRadius)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Budget editor for \(category.name)")
+        .accessibilityLabel(String(format: NSLocalizedString("Budget editor for %@", comment: "Budget editor accessibility label format"), category.name))
     }
     
     private var titleView: some View {
@@ -118,8 +118,8 @@ struct BudgetEditView: View {
                 .cornerRadius(Layout.cornerRadius)
                 .keyboardType(.numberPad)
                 .focused($isTextFieldFocused)
-                .accessibilityLabel("Budget amount")
-                .accessibilityHint("Enter the budget amount in euros")
+                .accessibilityLabel(NSLocalizedString("Budget amount", comment: "Budget amount accessibility label"))
+                .accessibilityHint(NSLocalizedString("Enter the budget amount in euros", comment: "Budget amount input hint"))
             
             if !textValue.isEmpty && !isValidInput {
                 validationErrorLabel
@@ -148,7 +148,7 @@ struct BudgetEditView: View {
                 .font(Typography.button)
                 .foregroundColor(.secondary)
         }
-        .accessibilityLabel("Cancel budget editing")
+        .accessibilityLabel(NSLocalizedString("Cancel budget editing", comment: "Cancel button accessibility label"))
     }
     
     private var applyButton: some View {
@@ -162,7 +162,7 @@ struct BudgetEditView: View {
                 .cornerRadius(Layout.cornerRadius)
         }
         .disabled(!isValidInput)
-        .accessibilityLabel("Apply budget changes")
+        .accessibilityLabel(NSLocalizedString("Apply budget changes", comment: "Apply button accessibility label"))
         .accessibilityHint(isValidInput ? "Saves the new budget amount" : "Enter a valid amount to enable")
     }
     

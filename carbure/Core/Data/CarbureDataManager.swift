@@ -12,26 +12,45 @@ import OSLog
 // MARK: - Data Manager
 
 /// Centralized data manager using Combine and async/await
+///
+/// Responsibilities:
+/// - Expose application-wide read-only models as `@Published` properties.
+/// - Coordinate network calls via `CarbureNetworkService`.
+/// - Provide helper lookups and filtering helpers used by ViewModels and Views.
+///
+/// Notes:
+/// - This is a singleton intended for read-mostly access from Views/ViewModels.
+/// - All mutations are performed on the main actor to simplify UI updates.
 @MainActor
 final class CarbureDataManager: ObservableObject {
     
     // MARK: - Published Properties
     
+    /// Loaded categories. Updated after `loadCategories()` completes.
     @Published private(set) var categories: [Category] = []
+    /// Loaded budgets. Updated after `loadBudgets(for:)` completes.
     @Published private(set) var budgets: [Budget] = []
+    /// Loaded transactions. Updated after `loadTransactions(for:)` completes.
     @Published private(set) var transactions: [Transaction] = []
+    /// Loaded insights. Updated after `loadInsights(for:)` completes.
     @Published private(set) var insights: [Insight] = []
+    /// Flag indicating a global loading state (used by UI spinners).
     @Published private(set) var isLoading = false
+    /// Last occurred error while fetching data (if any).
     @Published private(set) var error: Error?
+    /// Global loading progress in range 0.0...1.0 (UI-friendly).
     @Published private(set) var loadingProgress: Double = 0.0
+    /// Human readable loading message for the current step.
     @Published private(set) var loadingMessage: String = ""
     
     // MARK: - Properties
     
+    /// Shared singleton instance used across the app.
     static let shared = CarbureDataManager()
+    /// Network abstraction used to perform API calls. Do not call CarbureServer directly.
     private let networkService = CarbureNetworkService.shared
     
-    // Category lookup cache
+    /// In-memory lookup cache for Category by id to avoid repeated scans.
     private var categoryLookup: [Int: Category] = [:]
     
     // MARK: - Initialization
@@ -40,7 +59,13 @@ final class CarbureDataManager: ObservableObject {
     
     // MARK: - Public Methods
     
-    /// Load all data for a given date
+    /// Load all primary datasets for a given date in a sequential manner.
+    ///
+    /// This helper updates `isLoading`, `loadingProgress` and `loadingMessage` to
+    /// provide feedback for the UI. It wraps `loadCategories`, `loadBudgets`,
+    /// `loadTransactions` and `loadInsights` and is safe to call from a Task.
+    ///
+    /// - Parameter date: the reference date used to fetch time-based data (budgets, transactions, insights). Defaults to now.
     func loadAllData(for date: Date = Date()) async {
         isLoading = true
         error = nil
@@ -69,7 +94,9 @@ final class CarbureDataManager: ObservableObject {
         isLoading = false
     }
     
-    /// Load categories
+    /// Load categories from the network and populate the local cache.
+    ///
+    /// - Note: Errors are captured in `self.error` and logged; callers do not receive thrown errors.
     func loadCategories() async {
         do {
             let fetchedCategories = try await networkService.fetchCategories()
@@ -81,10 +108,11 @@ final class CarbureDataManager: ObservableObject {
         }
     }
     
-    /// Load budgets for date
+    /// Load budgets for a date. Optionally filter by category.
+    ///
     /// - Parameters:
-    ///   - date: The date to load budgets for
-    ///   - category: Optional category ID to filter budgets
+    ///   - date: Date used to scope budgets (month/year semantics come from the API).
+    ///   - category: Optional category Id to filter budgets server-side.
     func loadBudgets(for date: Date, category: Int? = nil) async {
         do {
             budgets = try await networkService.fetchBudgets(for: date, category: category)
@@ -94,7 +122,9 @@ final class CarbureDataManager: ObservableObject {
         }
     }
     
-    /// Load transactions for date
+    /// Load transactions for a reference date.
+    ///
+    /// - Parameter date: Date used to request transactions (month scoping applied by the API).
     func loadTransactions(for date: Date) async {
         do {
             transactions = try await networkService.fetchTransactions(for: date)
@@ -104,7 +134,9 @@ final class CarbureDataManager: ObservableObject {
         }
     }
     
-    /// Load insights for date
+    /// Load insights for a reference date.
+    ///
+    /// - Parameter date: Date used to scope insights (usually the current month).
     func loadInsights(for date: Date) async {
         do {
             insights = try await networkService.fetchInsights(for: date)
@@ -114,7 +146,12 @@ final class CarbureDataManager: ObservableObject {
         }
     }
     
-    /// Point a transaction
+    /// Mark a transaction as pointed on the server and update the local cache.
+    ///
+    /// This method performs a network call and then applies the change to the local `transactions` array.
+    /// It also forces a `@Published` update by reassigning the array to trigger UI refreshes.
+    ///
+    /// - Parameter transaction: the transaction to point.
     func pointTransaction(_ transaction: Transaction) async {
         do {
             try await networkService.pointTransaction(id: transaction.id)
@@ -124,6 +161,9 @@ final class CarbureDataManager: ObservableObject {
                 var updatedTransaction = transactions[index]
                 updatedTransaction.setPointed()
                 transactions[index] = updatedTransaction
+                
+                // Force @Published update by reassigning the array
+                transactions = transactions
             }
         } catch {
             self.error = error
@@ -131,7 +171,11 @@ final class CarbureDataManager: ObservableObject {
         }
     }
     
-    /// Update transaction category
+    /// Update the category of a transaction on the server and update the local cache.
+    ///
+    /// - Parameters:
+    ///   - transaction: transaction object to update.
+    ///   - categoryId: new category identifier to assign.
     func updateTransactionCategory(_ transaction: Transaction, categoryId: Int) async {
         do {
             try await networkService.updateTransactionCategory(
@@ -145,6 +189,9 @@ final class CarbureDataManager: ObservableObject {
                 updatedTransaction.setCategory(categoryId: categoryId)
                 updatedTransaction.pointed = 1
                 transactions[index] = updatedTransaction
+                
+                // Force @Published update by reassigning the array
+                transactions = transactions
             }
         } catch {
             self.error = error
@@ -152,7 +199,12 @@ final class CarbureDataManager: ObservableObject {
         }
     }
     
-    /// Create a budget
+    /// Create a budget on the server for a category and reload budgets.
+    ///
+    /// - Parameters:
+    ///   - categoryId: category identifier for the new budget.
+    ///   - amount: budget amount in euros.
+    ///   - date: reference date for the budget (defaults to now).
     func createBudget(categoryId: Int, amount: Double, date: Date = Date()) async {
         do {
             try await networkService.createBudget(
@@ -171,7 +223,10 @@ final class CarbureDataManager: ObservableObject {
     
     // MARK: - Helper Methods
     
-    /// Get category by ID
+    /// Retrieve a `Category` for a given id. Returns a fallback `Category` when not found.
+    ///
+    /// - Parameter id: category identifier to lookup.
+    /// - Returns: the matching `Category` or a fallback placeholder.
     func category(for id: Int) -> Category {
         categoryLookup[id] ?? Category(
             id: 0,
@@ -183,7 +238,12 @@ final class CarbureDataManager: ObservableObject {
         )
     }
     
-    /// Get transactions for a specific category
+    /// Filter transactions for a category optionally including subcategories.
+    ///
+    /// - Parameters:
+    ///   - categoryId: id of the category to filter by.
+    ///   - includeSubcategories: whether to include transactions whose category has `parent_category == categoryId`.
+    /// - Returns: filtered transactions matching the requested category scope.
     func transactions(for categoryId: Int, includeSubcategories: Bool = true) -> [Transaction] {
         transactions.filter { transaction in
             if transaction.category == categoryId {
@@ -199,8 +259,38 @@ final class CarbureDataManager: ObservableObject {
         }
     }
     
-    /// Get budget for a category
+    /// Get budget associated to a category id if any.
+    ///
+    /// - Parameter categoryId: identifier of the category.
+    /// - Returns: `Budget?` for the category.
     func budget(for categoryId: Int) -> Budget? {
         budgets.first { $0.id == categoryId }
     }
+    
+    #if DEBUG
+    // MARK: - Preview Helpers
+    /// Inject sample transactions for SwiftUI previews (non-production)
+    func setPreviewTransactions(_ sample: [Transaction]) { transactions = sample }
+    /// Inject sample insights for SwiftUI previews (non-production)
+    func setPreviewInsights(_ sample: [Insight]) { insights = sample }
+    /// Inject sample budgets for previews
+    func setPreviewBudgets(_ sample: [Budget]) { budgets = sample }
+    /// Inject sample categories for previews
+    func setPreviewCategories(_ sample: [Category]) {
+        categories = sample
+        categoryLookup = sample.reduce(into: [:]) { $0[$1.id] = $1 }
+    }
+    /// Simulate pointing a transaction locally (no network)
+    func simulatePointTransaction(id: Int) {
+        if let idx = transactions.firstIndex(where: { $0.id == id }) {
+            var tx = transactions[idx]; tx.setPointed(); transactions[idx] = tx; transactions = transactions
+        }
+    }
+    /// Simulate updating a transaction category locally (no network)
+    func simulateUpdateTransactionCategory(id: Int, categoryId: Int) {
+        if let idx = transactions.firstIndex(where: { $0.id == id }) {
+            var tx = transactions[idx]; tx.setCategory(categoryId: categoryId); transactions[idx] = tx; transactions = transactions
+        }
+    }
+    #endif
 }

@@ -18,7 +18,7 @@ struct TransactionListView: View {
     // MARK: - Constants
     private enum Strings {
         static let detailPlaceholder = NSLocalizedString("Select a transaction", comment: "Detail placeholder when no transaction selected")
-        static let emptyState = NSLocalizedString("No transactions", comment: "Empty state message for transaction list")
+        static let emptyState = NSLocalizedString("No transactions", comment: "Empty state when there are no transactions")
     }
     private enum Layout {
         static let listCornerRadius: CGFloat = 0
@@ -64,7 +64,7 @@ struct TransactionListView: View {
     
     private var emptyStateView: some View {
         VStack(spacing: 12) {
-            Image(systemName: "tray")
+            Image(systemName: SystemImage.tray)
                 .font(.largeTitle)
                 .foregroundColor(.secondary)
             Text(Strings.emptyState)

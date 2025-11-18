@@ -26,18 +26,18 @@ struct TransactionRowView: View {
         static let infoSpacing: CGFloat = 2
     }
     
-    private enum Typography {
-        static let label = Font.system(size: 12)
-        static let date = Font.system(size: 10).italic()
-        static let amount = Font.system(size: 12, weight: .bold)
+    // Thresholds for amount display logic
+    private enum Thresholds {
+        /// Amount less than this value is considered a 'danger' negative amount (render red)
+        static let negativeDanger: Double = -100.0
     }
     
     private enum Strings {
         static func accessibilityLabel(_ label: String, _ amount: String, _ date: String) -> String {
-            String(format: NSLocalizedString("TRANSACTION_ACCESSIBILITY_FORMAT", comment: "Transaction accessibility label format: label, amount, date"), label, amount, date)
+            String(format: NSLocalizedString("TRANSACTION_ACCESSIBILITY_FORMAT", comment: "Accessibility format: label, amount, date"), label, amount, date)
         }
-        static let pointedHint = NSLocalizedString("Transaction already pointed", comment: "Accessibility hint when transaction is already pointed")
-        static let notPointedHint = NSLocalizedString("Tap to view details", comment: "Accessibility hint when transaction is not pointed")
+        static let pointedHint = NSLocalizedString("Transaction already pointed", comment: "Transaction pointed hint")
+        static let notPointedHint = NSLocalizedString("Tap to view details", comment: "Not pointed hint")
     }
     
     // MARK: - Computed Properties
@@ -59,7 +59,7 @@ struct TransactionRowView: View {
     }
     
     private var formattedDate: String {
-        transaction.date  // Already formatted from server
+        transaction.date
     }
     
     private var formattedAmount: String {
@@ -67,7 +67,17 @@ struct TransactionRowView: View {
     }
     
     private var amountColor: Color {
-        transaction.amount < 0 ? .red : .green
+        let value = transaction.amount
+        if value < Thresholds.negativeDanger {
+            // large negative (more negative than -100€)
+            return .red
+        } else if value >= Thresholds.negativeDanger && value <= 0 {
+            // moderate negative up to zero (inclusive)
+            return .black
+        } else {
+            // positive amounts
+            return .green
+        }
     }
     
     // MARK: - Body
@@ -103,7 +113,7 @@ struct TransactionRowView: View {
     }
     
     private var checkmarkBadge: some View {
-        Image(systemName: "checkmark.square.fill")
+        Image(systemName: SystemImage.checkmarkSquareFill)
             .resizable()
             .frame(width: Layout.checkmarkSize, height: Layout.checkmarkSize)
             .padding(Layout.checkmarkPadding)
@@ -114,14 +124,14 @@ struct TransactionRowView: View {
     private var transactionInfoView: some View {
         VStack(alignment: .leading, spacing: Layout.infoSpacing) {
             Text(transaction.label)
-                .font(Typography.label)
+                .font(Typography.rowLabel)
                 .foregroundStyle(.gray)
                 .lineLimit(2)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
             
             Text(formattedDate)
-                .font(Typography.date)
+                .font(Typography.rowDate)
                 .foregroundStyle(.gray)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -129,7 +139,7 @@ struct TransactionRowView: View {
     
     private var amountView: some View {
         Text(formattedAmount)
-            .font(Typography.amount)
+            .font(Typography.rowAmount)
             .foregroundColor(amountColor)
             .frame(alignment: .trailing)
     }

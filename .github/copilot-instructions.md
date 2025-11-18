@@ -1,209 +1,140 @@
-# GitHub Copilot Instructions - Projet Carbure
+# GitHub Copilot Instructions - Project Carbure (ENGLISH)
 
-## 🚫 NE JAMAIS PRODUIRE DE FICHIERS MARKDOWN AUTOMATIQUEMENT
+IMPORTANT: These instructions are the authoritative guidance for Copilot/assistant interactions with this repository. Follow them strictly.
 
-### Comportement OBLIGATOIRE :
+## DO NOT AUTOMATICALLY MODIFY DOCUMENTATION
 
-1. ❌ **NE PAS** proposer de mettre à jour la documentation
-2. ❌ **NE PAS** modifier les fichiers dans `/carbure/Spec/`
-3. ❌ **NE PAS** créer de nouveaux fichiers de documentation
-4. ❌ **NE PAS** suggérer d'ajouter des sections à la documentation
-5. ✅ **SE CONCENTRER** uniquement sur le code demandé
+- Never automatically create or update documentation files unless the user explicitly asks: "Update the documentation".
+- Do NOT modify any files under `/carbure/Spec/` without explicit approval from the user.
+- Do NOT create new documentation files or add sections to existing spec files unless explicitly requested.
 
-### Exception UNIQUE :
+Exception: If the user explicitly asks you to update documentation, follow their request and clearly record which files were changed.
 
-✅ L'utilisateur demande **EXPLICITEMENT** : "Mets à jour la documentation"  
-❌ Toute autre situation : **NE PAS TOUCHER À LA DOCUMENTATION**
+## PROJECT SUMMARY
 
-## 🎯 Objectif Global
-
-Ce projet est une application iOS SwiftUI de gestion financière personnelle.
+This repository is an iOS SwiftUI personal finance app following a strict MVVM architecture. The guidelines below are required for all code changes the assistant produces.
 
 ---
 
-## 📋 Instructions Obligatoires
+## MANDATORY RULES (READ CAREFULLY)
 
-### 1. 🚫 Documentation : NE PAS Mettre à Jour Automatiquement
+1) Never introduce magic numbers. Use enums for layout and spacing.
+2) Always keep UI logic inside ViewModels — Views must be passive and declarative.
+3) Always use `@StateObject` to create/inject a ViewModel and `@Published` for observable state inside ViewModels.
+4) Always use `@Binding` for states passed into subviews when the subview can modify them.
+5) Always add accessibility labels and hints for interactive elements and important content.
+6) Always provide functional SwiftUI previews for any view that will appear in the app.
+7) Always use enums for constants (Layout, Strings, Typography) at the top of the view file.
+8) All assistant-generated comments (inline code comments and DocC) must be written in English.
+9) All user-facing strings must be localized using `Localizable.strings` and `NSLocalizedString("EnglishKey", comment: "...")`. Keys must be English and present in `Base.lproj/Localizable.strings` and translated in each `.lproj`.
 
-**RÈGLE STRICTE :** Ne jamais proposer ou effectuer de mise à jour automatique de la documentation.
-
-#### ✅ Quand la documentation DOIT être mise à jour (MANUELLEMENT par l'utilisateur) :
-
-- Nouvelle fonctionnalité majeure → `06-features.md`
-- Changement architectural → `02-architecture.md`
-- Nouveau modèle de données → `03-data-models.md`
-- Modification API/Service → `04-api-services.md`
-- Nouvelle vue principale → `05-ui-views.md`
-- Refactoring majeur → `07-code-improvements.md`
-
-#### ❌ NE PAS documenter (changements mineurs) :
-
-- Refactoring mineur (renommage)
-- Correction de typo
-- Changement de style/formatting
-- Ajustement de layout
-- Correction de bug simple
-
-**Exception :** Si l'utilisateur demande **explicitement** une mise à jour de documentation, alors tu peux le faire. Sinon, ne propose PAS de mettre à jour la documentation.
+Note (EN): The assistant must produce all comments in English. Also avoid hardcoded strings in views — reference localized keys instead.
 
 ---
 
-### 2. 🏗️ Standards de Code SwiftUI
+## SWIFTUI / MVVM CONVENTIONS
 
-#### Architecture MVVM Stricte
+Follow this structure for SwiftUI Views (example order):
 
-```swift
-// ✅ TOUJOURS organiser ainsi
-// MARK: - Properties
-// MARK: - Constants (enum Layout, Typography, Strings)
-// MARK: - Computed Properties
-// MARK: - Initialization (si nécessaire)
-// MARK: - Body
-// MARK: - View Components (sous-vues privées)
-// MARK: - Actions (méthodes privées)
-// MARK: - Preview
-```
+- MARK: - Properties
+- MARK: - Constants (enum Layout, Typography, Strings)
+- MARK: - Computed Properties
+- MARK: - Initialization (if needed)
+- MARK: - Body
+- MARK: - View Components (private subviews)
+- MARK: - Actions (private methods)
+- MARK: - Preview
 
-#### Règles de Qualité (Non Négociables)
+Quality rules:
+- Keep the body concise. If body > 15 lines, extract subviews as private computed properties.
+- Do not put business logic in views. Use ViewModel for that.
+- When reusing fonts/colors/spacings, centralize them in shared tokens (e.g., `Shared/Components/Typography.swift`).
 
-1. **❌ JAMAIS de magic numbers**
-   ```swift
-   // ❌ INTERDIT
-   .padding(10)
-   
-   // ✅ OBLIGATOIRE
-   private enum Layout {
-       static let standardPadding: CGFloat = 10
-   }
-   .padding(Layout.standardPadding)
-   ```
-
-2. **✅ TOUJOURS des computed properties pour la logique**
-   ```swift
-   // ❌ INTERDIT dans body
-   var body: some View {
-       let category = getCategory()
-   }
-   
-   // ✅ OBLIGATOIRE
-   private var category: Category {
-       CarbureServer.getCategory(categoryId: budget.id)
-   }
-   ```
-
-3. **✅ TOUJOURS décomposer en sous-vues si body > 15 lignes**
-   ```swift
-   var body: some View {
-       VStack {
-           headerView
-           contentView
-           footerView
-       }
-   }
-   ```
-
-4. **✅ TOUJOURS ajouter l'accessibilité**
-   ```swift
-   .accessibilityLabel("Description")
-   .accessibilityHint("Action attendue")
-   ```
-
-5. **✅ TOUJOURS des previews fonctionnels**
-   ```swift
-   #Preview {
-       @Previewable @State var data = mockData
-       MyView(data: $data)
-   }
-   ```
-
-6. **✅ TOUJOURS @Binding pour les états partagés**
-   ```swift
-   // ❌ INTERDIT si la vue modifie
-   @State var budget: Budget
-   
-   // ✅ OBLIGATOIRE
-   @Binding var budget: Budget
-   ```
+Examples:
+- Use `private enum Layout { static let padding: CGFloat = 16 }` instead of `.padding(16)` inline.
+- Use computed properties for derived values used in the view.
 
 ---
 
-### 3. 📝 Convention de Nommage
+## NAMING CONVENTIONS
 
-#### Fichiers
-- **Views** : `{Feature}{Type}View.swift` (ex: `BudgetDetailView.swift`)
-- **Models** : `{Entity}.swift` (ex: `Transaction.swift`)
-- **ViewModels** : `{Feature}ViewModel.swift` (ex: `LoginViewModel.swift`)
-- **Services** : `{Service}.swift` (ex: `CarbureServer.swift`)
+Files:
+- Views: `{Feature}{Type}View.swift` (e.g., `BudgetDetailView.swift`)
+- Models: `{Entity}.swift` (e.g., `Transaction.swift`)
+- ViewModels: `{Feature}ViewModel.swift` (e.g., `LoginViewModel.swift`)
+- Services: `{Service}.swift` (e.g., `CarbureDataManager.swift`)
 
-#### Variables & Fonctions
-```swift
-// Computed properties : nom descriptif
-private var isValidInput: Bool { ... }
-private var formattedAmount: String { ... }
-
-// Sous-vues : suffixe "View"
-private var headerView: some View { ... }
-private var contentView: some View { ... }
-
-// Actions : verbe à l'infinitif
-private func applyChanges() { ... }
-private func dismissModal() { ... }
-```
+Identifiers:
+- Computed properties: descriptive names, e.g., `private var formattedAmount: String { ... }`
+- Private subviews: suffix `View`, e.g., `private var headerView: some View { ... }`
+- Action methods: use an infinitive verb in English, e.g., `private func applyChanges()`
 
 ---
 
-### 4. 🎨 Design System
+## DESIGN SYSTEM (GUIDANCE)
 
-#### Couleurs (utiliser les catégories existantes)
-```swift
-Color(uiColor: category.getColor())  // Couleurs dynamiques
-Color.primary, .secondary             // Système
-```
+Colors:
+- Use `Color(uiColor: category.getColor())` for category-driven colors or system colors (`.primary`, `.secondary`).
 
-#### Typographie
-```swift
-private enum Typography {
-    static let title = Font.largeTitle.bold()
-    static let headline = Font.headline
-    static let body = Font.body
-    static let caption = Font.caption
-}
-```
+Typography:
+- Centralize app typography tokens (see `Shared/Components/Typography.swift`).
+- Prefer named tokens like `Typography.title`, `Typography.rowLabel`.
+- MANDATORY: Always use the centralized typography tokens in `Shared/Components/Typography.swift` when selecting fonts in views.
+  - Do NOT call `Font.custom("FontName", size: ...)` directly in view files with literal font names or sizes.
+  - Use `Typography.<token>` (for example `Typography.rowLabel`) in the view. This prevents magic numbers and keeps typography consistent.
+  - If you need a new font token, add it to `Shared/Components/Typography.swift` (and update `FontNames` there if needed). Ensure the font file is registered in the project (Info.plist / asset catalog) before referencing it.
+  - Note: When creating tokens, prefer descriptive names that reflect usage (e.g., `Typography.navigationTitle`, `Typography.cellAmount`).
 
-#### Spacing & Layout
-```swift
-private enum Layout {
-    static let spacing: CGFloat = 8
-    static let padding: CGFloat = 16
-    static let cornerRadius: CGFloat = 12
-}
-```
+Spacing & layout:
+- Centralize spacing constants in `private enum Layout` to avoid magic numbers.
 
 ---
 
-## ⚠️ Règles Strictes
+## LOCALIZATION
 
-### ❌ JAMAIS
-
-1. **Mettre à jour automatiquement la documentation** (sauf demande explicite)
-2. Laisser des magic numbers
-3. Mettre de la logique métier dans la Vue (utiliser un ViewModel)
-4. Appeler directement CarbureDataManager depuis une Vue complexe (utiliser un ViewModel)
-5. Ignorer l'accessibilité
-6. Utiliser `@State` pour des données passées en paramètre
-7. Créer des vues > 100 lignes sans décomposition
-8. Utiliser CarbureServer (deprecated, utiliser CarbureDataManager)
-
-### ✅ TOUJOURS
-
-1. **Créer un ViewModel pour toute vue avec logique métier**
-2. Utiliser des enums pour les constantes
-3. Créer des computed properties pour la logique simple
-4. Ajouter `.accessibilityLabel()` et `.accessibilityHint()`
-5. Utiliser `@Binding` pour les données partagées
-6. Décomposer en sous-vues si nécessaire
-7. **@StateObject pour injecter le ViewModel**
-8. **@Published dans le ViewModel pour les états observables**
+All user-visible text must use `NSLocalizedString("EnglishKey", comment: "...")`.
+- Keys should be meaningful English identifiers (e.g. `TRANSACTION_EMPTY_STATE`) or plain English phrases depending on your conventions.
+- Add all keys to `Base.lproj/Localizable.strings` and ensure translations exist for supported locales under their `.lproj` folders.
+- Avoid constructing localized text by string concatenation; use `String(format:)` with localized format strings.
 
 ---
 
+## ACCESSIBILITY
+
+- Add `.accessibilityLabel()` and `.accessibilityHint()` for interactive and informative elements.
+- Use `.accessibilityAddTraits()` where applicable (e.g., headers, buttons).
+
+---
+
+## CODE COMMENTS AND DOCS
+
+- The assistant must generate DocC-style comments `///` for:
+  - Public API surfaces and ViewModels (class/struct level)
+  - Any non-obvious method that has side effects or important semantics
+- All assistant-generated comments must be in English (see rule 8 above).
+
+---
+
+## STRICT DO NOTs
+
+- Never modify `/carbure/Spec/` automatically.
+- Never change documentation files unless the user explicitly requests it.
+- Never leave magic numbers in code.
+- Never put business logic inside Views.
+
+---
+
+## REVIEW / CI SUGGESTIONS (optional actions you can adopt)
+
+- Add a lightweight CI linter step that scans for non-localized string literals in SwiftUI `Text(...)` and flags them.
+- Add a SwiftLint rule to enforce `///` on public types and methods.
+- Add a documentation check that ensures `Base.lproj/Localizable.strings` contains keys used in code (simple grep-based check).
+
+---
+
+If you want, I can now:
+- A) Translate all assistant-generated comments in the codebase to English (automated pass).
+- B) Scan the repository for hard-coded user-facing strings and propose Localizable keys (and produce a `Base.lproj/Localizable.strings` draft).
+- C) Add a small CI/lint script to detect non-localized strings.
+
+Tell me which of A/B/C you want and I will run it next.

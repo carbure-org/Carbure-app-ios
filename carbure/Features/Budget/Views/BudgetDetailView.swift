@@ -41,15 +41,15 @@ struct BudgetDetailView: View {
     
     private enum Strings {
         static let backLabel = NSLocalizedString("Back", comment: "Back button label")
-        static let backHint = NSLocalizedString("Returns to previous screen", comment: "Back button hint")
-        static let editLabel = NSLocalizedString("Edit budget", comment: "Edit budget label")
+        static let backHint = NSLocalizedString("Returns to previous screen", comment: "Back button accessibility hint")
+        static let editLabel = NSLocalizedString("Edit budget", comment: "Edit button label")
         static func editHint(_ categoryName: String) -> String {
-            String(format: NSLocalizedString("Opens the budget editor for %@", comment: "Edit hint with category name"), categoryName)
+            String(format: NSLocalizedString("Budget editor for %@", comment: "Hint for opening budget editor for a category"), categoryName)
         }
-        static let hideGraphLabel = NSLocalizedString("Hide budget graph", comment: "Hide graph label")
-        static let showGraphLabel = NSLocalizedString("Show budget graph", comment: "Show graph label")
-        static let hideGraphHint = NSLocalizedString("Collapses the budget chart to show more transactions", comment: "Hide graph hint")
-        static let showGraphHint = NSLocalizedString("Expands the budget chart", comment: "Show graph hint")
+        static let hideGraphLabel = NSLocalizedString("Hide budget graph", comment: "Hide graph accessibility label")
+        static let showGraphLabel = NSLocalizedString("Show budget graph", comment: "Show graph accessibility label")
+        static let hideGraphHint = NSLocalizedString("Collapses the budget chart to show more transactions", comment: "Hint when hiding budget chart")
+        static let showGraphHint = NSLocalizedString("Expands the budget chart", comment: "Hint when showing budget chart")
     }
     
     // MARK: - Computed Properties
@@ -110,7 +110,7 @@ struct BudgetDetailView: View {
     
     private var backButton: some View {
         Button(action: { dismiss() }) {
-            Image(systemName: "chevron.left")
+            Image(systemName: SystemImage.chevronLeft)
                 .font(.system(size: Layout.buttonSize, weight: .semibold))
                 .foregroundColor(.primary)
                 .padding(Layout.iconPadding)
@@ -129,7 +129,7 @@ struct BudgetDetailView: View {
     
     private var gearButton: some View {
         Button(action: { withAnimation(.easeInOut) { showPopup.toggle() } }) {
-            Image(systemName: "gearshape")
+            Image(systemName: SystemImage.gear)
                 .font(.system(size: Layout.buttonSize))
                 .foregroundColor(.primary)
                 .padding(Layout.iconPadding)
@@ -150,7 +150,7 @@ struct BudgetDetailView: View {
     
     private var toggleChevronBelowGraph: some View {
         Button(action: toggleGraphVisibility) {
-            Image(systemName: "chevron.down.circle.fill")
+            Image(systemName: SystemImage.chevronDownCircleFill)
                 .rotationEffect(.degrees(graphExpanded ? 0 : 180))
                 .font(.system(size: Layout.chevronSize))
                 .foregroundColor(.gray)
@@ -165,7 +165,7 @@ struct BudgetDetailView: View {
     
     private var toggleChevronInline: some View {
         Button(action: toggleGraphVisibility) {
-            Image(systemName: "chevron.up.circle.fill")
+            Image(systemName: SystemImage.chevronUpCircleFill)
                 .font(.system(size: Layout.chevronSize))
                 .foregroundColor(.gray)
                 .shadow(color: Color.black.opacity(0.12), radius: 2, y: 1)

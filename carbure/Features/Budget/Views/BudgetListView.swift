@@ -18,7 +18,7 @@ struct BudgetListView: View {
     // MARK: - Constants
     
     private enum Strings {
-        static let emptyState = NSLocalizedString("Select a budget line", comment: "Empty state text when no budget is selected")
+        static let emptyState = NSLocalizedString("Select a budget line", comment: "Empty state shown when there are no budget lines")
     }
     
     // MARK: - Computed Properties

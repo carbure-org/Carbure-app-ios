@@ -38,27 +38,19 @@ struct SplashScreenView: View {
         static let finalOpacity: Double = 1.0
     }
     
-    private enum Typography {
-        static let title = Font.custom("Futura Bold", size: 35)
-        static let version = Font.custom("Futura Medium", size: 18)
-        static let footer = Font.custom("Futura Medium", size: 14)
-        static let build = Font.custom("Futura Medium Italic", size: 12)
-        static let loadingMessage = Font.custom("Futura Medium", size: 14)
+    private enum Strings {
+        static var appName: String { NSLocalizedString("Carbure", comment: "App name") }
+        static var footer: String { NSLocalizedString("Made with ❤️ by Ludo & Sterenn", comment: "Footer credit") }
+        static func version(_ v: String) -> String { String(format: NSLocalizedString("Version v%@", comment: "Version format"), v) }
+        static func build(_ b: String) -> String { String(format: NSLocalizedString("Build %@", comment: "Build format"), b) }
+        static var loadingData: String { NSLocalizedString("Loading data", comment: "Accessibility label for loading data") }
+        static func loadingProgress(_ percent: Int) -> String { String(format: NSLocalizedString("Loading progress: %d%%", comment: "Loading progress percent format"), percent) }
     }
     
     private enum Timing {
         static let animationDuration: Double = 1.2
         static let minimumDisplayTime: Double = 2.0
         static let transitionDuration: Double = 0.4
-    }
-    
-    private enum Strings {
-        static var appName: String { NSLocalizedString("Carbure", comment: "App name") }
-        static var footer: String { NSLocalizedString("Made with 💖 by Ludo & Sterenn", comment: "Footer credit") }
-        static func version(_ v: String) -> String { String(format: NSLocalizedString("Version v%@", comment: "Version format"), v) }
-        static func build(_ b: String) -> String { String(format: NSLocalizedString("Build %@", comment: "Build format"), b) }
-        static var loadingData: String { NSLocalizedString("Loading data", comment: "Accessibility label for loading data") }
-        static func loadingProgress(_ percent: Int) -> String { String(format: NSLocalizedString("Loading progress: %d%%", comment: "Loading progress percent format"), percent) }
     }
     
     // MARK: - Computed Properties
@@ -131,14 +123,14 @@ struct SplashScreenView: View {
     
     private var appTitleView: some View {
         Text(Strings.appName)
-            .font(Typography.title)
+            .font(Typography.splashTitle)
             .padding(Layout.titlePadding)
             .accessibilityAddTraits(.isHeader)
     }
     
     private var versionInfoView: some View {
         Text(versionText)
-            .font(Typography.version)
+            .font(Typography.splashVersion)
             .padding(Layout.versionPadding)
             .accessibilityLabel(versionText)
     }
@@ -161,7 +153,7 @@ struct SplashScreenView: View {
             // Loading message
             if !loadingMessage.isEmpty {
                 Text(loadingMessage)
-                    .font(Typography.loadingMessage)
+                    .font(Typography.splashLoadingMessage)
                     .padding(.top, Layout.versionPadding)
                     .accessibilityLabel(loadingMessage)
             }
@@ -172,11 +164,11 @@ struct SplashScreenView: View {
     private var footerView: some View {
         VStack(spacing: Layout.versionPadding) {
             Text(Strings.footer)
-                .font(Typography.footer)
+                .font(Typography.splashFooter)
                 .padding(Layout.versionPadding)
             
             Text(buildText)
-                .font(Typography.build)
+                .font(Typography.splashBuild)
                 .accessibilityLabel(buildText)
         }
     }

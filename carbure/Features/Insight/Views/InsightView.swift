@@ -8,7 +8,11 @@
 
 import SwiftUI
 
-/// View exposing high-level spending insights and summary widgets.
+/// Vue listant les insights financiers (agrégats) sous forme de grille.
+///
+/// Responsibilities:
+/// - Charger et afficher les insights via `InsightViewModel`.
+/// - Fournir une petite vue par insight (`InsightCellView`).
 struct InsightView: View {
     // MARK: - Environment
     
@@ -25,11 +29,8 @@ struct InsightView: View {
         static let maxDisplayedInsights = 10
     }
     
-    private enum Typography {
-        static let name = Font.caption
-        static let amount = Font.body.weight(.semibold)
-    }
-    
+    // Use centralized typography tokens: Typography.insightName, Typography.insightAmount
+
     // MARK: - Computed Properties
     
     private var gridColumns: [GridItem] {
@@ -60,6 +61,10 @@ struct InsightView: View {
 
 // MARK: - Insight Cell View
 
+/// Cellule affichant un insight (nom + montant formaté).
+///
+/// Responsibilities:
+/// - Présenter le nom et le montant et fournir des labels d'accessibilité.
 struct InsightCellView: View {
     // MARK: - Properties
     
@@ -80,11 +85,10 @@ struct InsightCellView: View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(insight.name)
-                    .font(.caption)
+                    .font(Typography.insightName)
                 
                 Text(viewModel.formattedAmountWithSign(for: insight))
-                    .font(.body)
-                    .fontWeight(.semibold)
+                    .font(Typography.insightAmount)
             }
             Spacer()
         }

@@ -22,9 +22,23 @@ struct BudgetListView: View {
     }
     
     // MARK: - Computed Properties
-    
+
+    /// Budgets filtered to DEBIT type, sorted by budget amount descending.
+    /// Budgets without a defined amount (budget = 0) are placed at the bottom.
     private var debitBudgets: [Budget] {
-        budgetViewModel.budgets.filter { categoryViewModel.category(for: $0.id).type == "DEBIT" }
+        budgetViewModel.budgets
+            .filter { categoryViewModel.category(for: $0.id).type == "DEBIT" }
+            .sorted { lhs, rhs in
+                // Budgets with amount 0 go to the bottom
+                if lhs.budget == 0 && rhs.budget != 0 {
+                    return false
+                }
+                if lhs.budget != 0 && rhs.budget == 0 {
+                    return true
+                }
+                // Both have budget defined (or both are 0): sort by budget descending
+                return lhs.budget > rhs.budget
+            }
     }
     
     // MARK: - Body

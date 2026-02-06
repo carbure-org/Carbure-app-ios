@@ -2,79 +2,294 @@
 //  LoginView.swift
 //  carbure
 //
-//  Created by Ludovic  on 09/12/2023.
+//  Created by Ludovic Toinel on 09/12/2023.
+//  Refactored: February 2026
 //
 
 import SwiftUI
 
 struct LoginView: View {
-    @ObservedObject var viewModel: LoginViewModel = LoginViewModel()
-    
-    // A pink color view with a login form
+
+    // MARK: - Properties
+
+    @EnvironmentObject private var viewModel: LoginViewModel
+    @FocusState private var focusedField: Field?
+
+    // MARK: - Types
+
+    private enum Field: Hashable {
+        case serverURL
+        case username
+        case password
+    }
+
+    // MARK: - Constants
+
+    private enum Layout {
+        static let appIconSize: CGFloat = 80
+        static let fieldSpacing: CGFloat = 16
+        static let cornerRadius: CGFloat = 12
+        static let buttonHeight: CGFloat = 50
+        static let biometricButtonSize: CGFloat = 60
+        static let topPadding: CGFloat = 80
+    }
+
+    private enum Strings {
+        static let appName = NSLocalizedString("Carbure", comment: "App name")
+        static let welcome = NSLocalizedString("Welcome", comment: "Welcome title")
+        static let subtitle = NSLocalizedString("Sign in to access your finances", comment: "Login subtitle")
+        static let serverURL = NSLocalizedString("Server URL", comment: "Server URL field label")
+        static let serverPlaceholder = NSLocalizedString("https://api.example.com/", comment: "Server URL placeholder")
+        static let username = NSLocalizedString("Username", comment: "Username field label")
+        static let usernamePlaceholder = NSLocalizedString("Enter your username", comment: "Username placeholder")
+        static let password = NSLocalizedString("Password", comment: "Password field label")
+        static let passwordPlaceholder = NSLocalizedString("Enter your password", comment: "Password placeholder")
+        static let login = NSLocalizedString("Sign In", comment: "Login button")
+        static let loggingIn = NSLocalizedString("Signing in...", comment: "Loading state")
+        static let orUse = NSLocalizedString("or use", comment: "Biometric separator text")
+    }
+
+    // MARK: - Body
+
     var body: some View {
-      
-        VStack {
-            VStack {
-                
-                // We show the default icon image
-                Image(uiImage: UIImage(named: AppData.icon())!)
-                    .resizable()
-                    .frame(width: 100,height: 100)
-                
-                VStack {
-                    
-                    // Server field is Select white color
-                    Picker(NSLocalizedString("Server", comment: "Server picker label"), selection: $viewModel.server) {
-                        Text(NSLocalizedString("Production", comment: "Production server option")).tag("https://carbure.io")
-                        Text(NSLocalizedString("Staging", comment: "Staging server option")).tag("https://staging.carbure.io")
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 0) {
+                    headerSection
+                        .padding(.top, geometry.safeAreaInsets.top + Layout.topPadding)
+
+                    formSection
+                        .padding(.top, 40)
+
+                    if viewModel.canUseBiometricLogin {
+                        biometricSection
+                            .padding(.top, 24)
                     }
-                    
-                    // Login field
-                    TextField(
-                        NSLocalizedString("Login", comment: "Login placeholder"),
-                        text: $viewModel.username
-                    )
-                    .autocapitalization(.none)
-                    .disableAutocorrection(true)
-                    .padding(10)
-                    .background(Color.white)
-                    .cornerRadius(10)
-                    
-                    // Password field
-                    SecureField(
-                        NSLocalizedString("Password", comment: "Password placeholder"),
-                        text: $viewModel.password
-                    )
-                    .padding(10)
-                    .background(Color.white)
-                    .cornerRadius(10)
-                    
+
+                    Spacer(minLength: 40)
                 }
-                
-                Button(
-                    action: viewModel.login,
-                    label: {
-                        Text(NSLocalizedString("Login", comment: "Login button title"))
-                            .font(.system(size: 18, weight: .bold, design: .default))
-                            .frame(maxWidth: .infinity, maxHeight: 60)
-                            .foregroundColor(Color.white)
-                            .background(Color.white.opacity(0.1))
-                            .cornerRadius(10)
-                    }
-                ).padding(10)
-                
+                .padding(.horizontal, 24)
+                .frame(minHeight: geometry.size.height)
             }
-            .frame(
-                maxWidth: .infinity,
-                maxHeight: .infinity
-            )
-            .padding(20)
+            .scrollDismissesKeyboard(.interactively)
         }
-        .background(Color.pink)
-                
+        .background(backgroundGradient)
+        .ignoresSafeArea()
+        .alert(Strings.appName, isPresented: .constant(viewModel.hasError)) {
+            Button("OK") {
+                viewModel.clearError()
+            }
+        } message: {
+            Text(viewModel.errorMessage ?? "")
+        }
+        .onAppear {
+            // Auto-trigger biometric if available
+            if viewModel.canUseBiometricLogin {
+                Task {
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    await viewModel.loginWithBiometrics()
+                }
+            }
+        }
+    }
+
+    // MARK: - View Components
+
+    private var backgroundGradient: some View {
+        LinearGradient(
+            colors: [Color.pink, Color.pink.opacity(0.8), Color(.systemBackground)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    private var headerSection: some View {
+        VStack(spacing: 16) {
+            appIconView
+
+            VStack(spacing: 8) {
+                Text(Strings.welcome)
+                    .font(.largeTitle)
+                    .fontWeight(.bold)
+                    .foregroundStyle(.white)
+
+                Text(Strings.subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.9))
+            }
+        }
+    }
+
+    private var appIconView: some View {
+        Group {
+            if let uiImage = UIImage(named: AppData.icon()) {
+                Image(uiImage: uiImage)
+                    .resizable()
+            } else {
+                Image(systemName: "app.fill")
+                    .resizable()
+                    .foregroundStyle(.white)
+            }
+        }
+        .frame(width: Layout.appIconSize, height: Layout.appIconSize)
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
+    }
+
+    private var formSection: some View {
+        VStack(spacing: Layout.fieldSpacing) {
+            // Server URL field
+            fieldContainer {
+                VStack(alignment: .leading, spacing: 6) {
+                    fieldLabel(Strings.serverURL, icon: "server.rack")
+
+                    TextField(Strings.serverPlaceholder, text: $viewModel.serverURL)
+                        .textFieldStyle(.plain)
+                        .autocapitalization(.none)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                        .textContentType(.URL)
+                        .focused($focusedField, equals: .serverURL)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .username }
+                }
+            }
+
+            // Username field
+            fieldContainer {
+                VStack(alignment: .leading, spacing: 6) {
+                    fieldLabel(Strings.username, icon: "person.fill")
+
+                    TextField(Strings.usernamePlaceholder, text: $viewModel.username)
+                        .textFieldStyle(.plain)
+                        .autocapitalization(.none)
+                        .autocorrectionDisabled()
+                        .textContentType(.username)
+                        .focused($focusedField, equals: .username)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .password }
+                }
+            }
+
+            // Password field
+            fieldContainer {
+                VStack(alignment: .leading, spacing: 6) {
+                    fieldLabel(Strings.password, icon: "lock.fill")
+
+                    SecureField(Strings.passwordPlaceholder, text: $viewModel.password)
+                        .textFieldStyle(.plain)
+                        .textContentType(.password)
+                        .focused($focusedField, equals: .password)
+                        .submitLabel(.go)
+                        .onSubmit {
+                            if viewModel.isFormValid {
+                                Task { await viewModel.login() }
+                            }
+                        }
+                }
+            }
+
+            // Login button
+            loginButton
+                .padding(.top, 8)
+        }
+        .padding(24)
+        .background(
+            RoundedRectangle(cornerRadius: 24)
+                .fill(.ultraThinMaterial)
+                .shadow(color: .black.opacity(0.1), radius: 20, x: 0, y: 10)
+        )
+    }
+
+    private func fieldContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                    .fill(Color(.systemBackground))
+            )
+    }
+
+    private func fieldLabel(_ text: String, icon: String) -> some View {
+        Label(text, systemImage: icon)
+            .font(.caption)
+            .fontWeight(.medium)
+            .foregroundStyle(.secondary)
+    }
+
+    private var loginButton: some View {
+        Button {
+            focusedField = nil
+            Task { await viewModel.login() }
+        } label: {
+            HStack(spacing: 8) {
+                if viewModel.isLoading {
+                    ProgressView()
+                        .tint(.white)
+                    Text(Strings.loggingIn)
+                } else {
+                    Image(systemName: "arrow.right.circle.fill")
+                    Text(Strings.login)
+                }
+            }
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: Layout.buttonHeight)
+            .background(
+                RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                    .fill(viewModel.isFormValid ? Color.pink : Color.gray)
+            )
+        }
+        .disabled(!viewModel.isFormValid || viewModel.isLoading)
+        .animation(.easeInOut(duration: 0.2), value: viewModel.isFormValid)
+    }
+
+    private var biometricSection: some View {
+        VStack(spacing: 16) {
+            // Separator
+            HStack {
+                Rectangle()
+                    .fill(Color.white.opacity(0.3))
+                    .frame(height: 1)
+
+                Text(Strings.orUse)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.7))
+
+                Rectangle()
+                    .fill(Color.white.opacity(0.3))
+                    .frame(height: 1)
+            }
+
+            // Biometric button
+            Button {
+                Task { await viewModel.loginWithBiometrics() }
+            } label: {
+                VStack(spacing: 8) {
+                    Image(systemName: viewModel.biometricType.iconName)
+                        .font(.system(size: 32))
+                        .foregroundStyle(.white)
+                        .frame(width: Layout.biometricButtonSize, height: Layout.biometricButtonSize)
+                        .background(
+                            Circle()
+                                .fill(Color.pink.opacity(0.8))
+                        )
+                        .shadow(color: .black.opacity(0.2), radius: 5, x: 0, y: 3)
+
+                    Text(viewModel.biometricType.displayName)
+                        .font(.caption)
+                        .foregroundStyle(.white)
+                }
+            }
+            .disabled(viewModel.isLoading)
+        }
     }
 }
 
+// MARK: - Preview
+
 #Preview {
     LoginView()
+        .environmentObject(LoginViewModel())
 }

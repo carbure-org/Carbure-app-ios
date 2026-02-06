@@ -8,22 +8,24 @@
 
 import Foundation
 import SwiftUI
+import Combine
 
 // MARK: - Category ViewModel
 
 /// ViewModel for Category-related operations
 @MainActor
 final class CategoryViewModel: ObservableObject {
-    
+
     // MARK: - Published Properties
-    
+
     @Published private(set) var categories: [Category] = []
     @Published private(set) var isLoading = false
     @Published private(set) var error: Error?
-    
+
     // MARK: - Properties
-    
+
     private let dataManager = CarbureDataManager.shared
+    private var cancellables = Set<AnyCancellable>()
     
     // MARK: - Initialization
     
@@ -86,9 +88,17 @@ final class CategoryViewModel: ObservableObject {
     }
     
     // MARK: - Private Methods
-    
+
     private func setupObservers() {
-        // Sync with data manager
+        // Initial sync with data manager
         categories = dataManager.categories
+
+        // Subscribe to dataManager changes
+        dataManager.$categories
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] newCategories in
+                self?.categories = newCategories
+            }
+            .store(in: &cancellables)
     }
 }

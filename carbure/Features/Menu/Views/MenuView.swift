@@ -1,38 +1,52 @@
 //
-//  SideMenuView.swift
+//  MenuView.swift
 //  carbure
 //
 //  Created by Ludovic Toinel on 05/11/2023.
-//  Refactored to MVVM: November 15, 2025
+//  Refactored to modern SwiftUI: February 2026
 //
 
 import SwiftUI
 
-// MARK: - Menu Item Model
+// MARK: - Menu Destination
 
-/// Représente une entrée du menu latéral.
-///
-/// - Note: utilisé pour construire la liste des destinations.
-struct MenuItem: Identifiable {
-    let id = UUID()
-    let icon: String
-    let title: String
-    let destination: AnyView
+/// Navigation destinations available from the menu.
+enum MenuDestination: String, CaseIterable, Identifiable {
+    case settings
+    case about
+    case logout
+
+    var id: String { rawValue }
+
+    var icon: String {
+        switch self {
+        case .settings: return "gearshape.fill"
+        case .about: return "info.circle.fill"
+        case .logout: return "rectangle.portrait.and.arrow.right"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .settings: return NSLocalizedString("Settings", comment: "Settings menu item")
+        case .about: return NSLocalizedString("About", comment: "About menu item")
+        case .logout: return NSLocalizedString("Logout", comment: "Logout menu item")
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .settings: return .blue
+        case .about: return .purple
+        case .logout: return .red
+        }
+    }
 }
 
-// MARK: - Side Menu View
+// MARK: - Menu Content View
 
-/// Menu latéral (side menu) présentant les destinations globales.
-///
-/// Responsibilities:
-/// - Afficher les items de menu et gérer la navigation vers les écrans.
-/// - Fournir des hints/accessibilité pour les interactions.
-struct MenuView: View {
-    /// Menu latéral (side menu) présentant les destinations globales.
-    ///
-    /// Responsibilities:
-    /// - Afficher les items de menu et gérer la navigation vers les écrans.
-    /// - Fournir des hints/accessibilité pour les interactions
+/// Full-screen menu view with iOS-style navigation.
+struct MenuContentView: View {
 
     // MARK: - Properties
 
@@ -41,133 +55,127 @@ struct MenuView: View {
     // MARK: - Constants
 
     private enum Layout {
-        static let menuWidth: CGFloat = 280
-        static let itemPadding: CGFloat = 16
-        static let itemSpacing: CGFloat = 8
-        static let iconSize: CGFloat = 24
-        static let cornerRadius: CGFloat = 12
-        static let overlayOpacity: Double = 0.3
+        static let iconContainerSize: CGFloat = 36
+        static let appIconSize: CGFloat = 60
     }
 
     private enum Strings {
+        static var appName: String { NSLocalizedString("Carbure", comment: "App name") }
         static var menuTitle: String { NSLocalizedString("Menu", comment: "Menu title") }
-        static var settings: String { NSLocalizedString("Settings", comment: "Settings menu item") }
-        static var about: String { NSLocalizedString("About", comment: "About menu item") }
-        static var closeMenu: String { NSLocalizedString("Close menu", comment: "Close menu accessibility label") }
-        static var closeMenuHint: String { NSLocalizedString("Tap to close the side menu", comment: "Close menu accessibility hint") }
-        static var openHint: String { NSLocalizedString("Open hint prefix", comment: "Open accessibility hint prefix") }
-        static var logout: String { NSLocalizedString("Logout", comment: "Logout menu item") }
-    }
-
-    // MARK: - Computed Properties
-
-    private var menuItems: [MenuItem] {
-        [
-            MenuItem(
-                icon: "gearshape.fill",
-                title: Strings.settings,
-                destination: AnyView(SettingView())
-            ),
-            MenuItem(
-                icon: "info.circle.fill",
-                title: Strings.about,
-                destination: AnyView(AboutView())
-            ),
-            MenuItem(
-                icon: "rectangle.portrait.and.arrow.right",
-                title: Strings.logout,
-                destination: AnyView(LogoutView())
-            )
-        ]
+        static var close: String { NSLocalizedString("Close", comment: "Close button") }
+        static var menuDescription: String { NSLocalizedString("Personal Finance", comment: "App description in menu") }
     }
 
     // MARK: - Body
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            if isShowing {
-                overlayView
-
-                NavigationStack {
-                    menuContentView
+        NavigationStack {
+            List {
+                headerSection
+                menuSection
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle(Strings.menuTitle)
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(Strings.close) {
+                        isShowing = false
+                    }
+                    .fontWeight(.semibold)
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .ignoresSafeArea()
-        .animation(.easeInOut, value: isShowing)
     }
 
     // MARK: - View Components
 
-    private var overlayView: some View {
-        Color.black
-            .opacity(Layout.overlayOpacity)
-            .ignoresSafeArea()
-            .onTapGesture {
-                isShowing = false
+    private var headerSection: some View {
+        Section {
+            HStack(spacing: 16) {
+                appIconView
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(Strings.appName)
+                        .font(.title2)
+                        .fontWeight(.bold)
+
+                    Text(Strings.menuDescription)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+
+                    Text("v\(AppData.version()) (\(AppData.buildVersion()))")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
+
+                Spacer()
             }
-            .accessibilityLabel(Strings.closeMenu)
-            .accessibilityHint(Strings.closeMenuHint)
-    }
-
-    private var menuContentView: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            menuHeaderView
-            Divider()
-                .background(Color.white.opacity(0.3))
-            menuListView
-            Spacer()
+            .padding(.vertical, 8)
         }
-        .frame(minWidth: Layout.menuWidth, maxWidth: Layout.menuWidth, maxHeight: .infinity, alignment: .top)
-        .background(Color.black)
-        .transition(.move(edge: .leading))
     }
 
-    private var menuHeaderView: some View {
-        Text(Strings.menuTitle)
-            .font(Typography.menuTitle)
-            .foregroundColor(.white)
-            .padding(Layout.itemPadding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private var menuListView: some View {
-        ForEach(menuItems) { item in
-            NavigationLink {
-                item.destination
-                    .onAppear {
-                        isShowing = false
-                    }
-            } label: {
-                menuItemRow(item: item)
+    private var appIconView: some View {
+        Group {
+            if let uiImage = UIImage(named: AppData.icon()) {
+                Image(uiImage: uiImage)
+                    .resizable()
+            } else {
+                Image(systemName: "app.fill")
+                    .resizable()
+                    .foregroundStyle(.pink)
             }
-            .buttonStyle(PlainButtonStyle())
+        }
+        .frame(width: Layout.appIconSize, height: Layout.appIconSize)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+    }
+
+    private var menuSection: some View {
+        Section {
+            ForEach(MenuDestination.allCases) { destination in
+                NavigationLink {
+                    destinationView(for: destination)
+                } label: {
+                    menuItemLabel(for: destination)
+                }
+            }
         }
     }
 
-    private func menuItemRow(item: MenuItem) -> some View {
-        HStack(spacing: Layout.itemPadding) {
-            Image(systemName: item.icon)
-                .font(.system(size: Layout.iconSize))
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .foregroundColor(.white)
+    private func menuItemLabel(for destination: MenuDestination) -> some View {
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(destination.color.gradient)
+                    .frame(width: Layout.iconContainerSize, height: Layout.iconContainerSize)
 
-            Text(item.title)
-                .font(Typography.menuItemTitle)
-                .foregroundColor(.white)
+                Image(systemName: destination.icon)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
 
-            Spacer()
-
-            Image(systemName: SystemImage.chevronRight)
-                .font(.caption)
-                .foregroundColor(.white.opacity(0.6))
+            Text(destination.title)
+                .font(.body)
         }
-        .padding(Layout.itemPadding)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(item.title)
-        .accessibilityHint("\(Strings.openHint) \(item.title)")
+        .padding(.vertical, 4)
     }
+
+    @ViewBuilder
+    private func destinationView(for destination: MenuDestination) -> some View {
+        switch destination {
+        case .settings:
+            SettingView()
+        case .about:
+            AboutView()
+        case .logout:
+            LogoutView()
+        }
+    }
+}
+
+// MARK: - Preview
+
+#Preview("Menu") {
+    MenuContentView(isShowing: .constant(true))
 }

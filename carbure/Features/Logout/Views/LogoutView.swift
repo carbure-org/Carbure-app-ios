@@ -8,57 +8,88 @@
 import SwiftUI
 
 struct LogoutView: View {
-    
+
     // MARK: - Properties
-    
-    @AppStorage("isLoggedIn") private var isLoggedIn = true
+
+    @EnvironmentObject private var loginViewModel: LoginViewModel
     @Environment(\.dismiss) private var dismiss
-    
+
     // MARK: - Constants
-    
+
+    private enum Layout {
+        static let iconSize: CGFloat = 60
+    }
+
     private enum Strings {
         static let title = NSLocalizedString("Logout", comment: "Logout screen title")
         static let message = NSLocalizedString("Are you sure you want to logout?", comment: "Logout confirmation message")
+        static let description = NSLocalizedString("You will need to log in again to access your data.", comment: "Logout description")
         static let confirm = NSLocalizedString("Log out", comment: "Confirm logout button")
         static let cancel = NSLocalizedString("Cancel", comment: "Cancel button")
     }
-    
+
     // MARK: - Body
-    
+
     var body: some View {
-        VStack(spacing: 20) {
-            Text(Strings.message)
-                .font(.body)
-                .multilineTextAlignment(.center)
-                .padding()
-            
-            HStack(spacing: 16) {
-                Button(Strings.cancel) {
-                    dismiss()
+        List {
+            Section {
+                HStack {
+                    Spacer()
+                    VStack(spacing: 16) {
+                        // Warning icon
+                        Image(systemName: "rectangle.portrait.and.arrow.right")
+                            .font(.system(size: Layout.iconSize))
+                            .foregroundStyle(.red)
+                            .padding(.top, 20)
+
+                        Text(Strings.message)
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+
+                        Text(Strings.description)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(.vertical, 20)
+                    Spacer()
                 }
-                .buttonStyle(.bordered)
-                
-                Button(Strings.confirm) {
-                    logout()
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
             }
-            .padding()
+
+            Section {
+                Button(role: .destructive) {
+                    logout()
+                } label: {
+                    HStack {
+                        Spacer()
+                        Text(Strings.confirm)
+                            .fontWeight(.semibold)
+                        Spacer()
+                    }
+                }
+            }
+
+            Section {
+                Button {
+                    dismiss()
+                } label: {
+                    HStack {
+                        Spacer()
+                        Text(Strings.cancel)
+                        Spacer()
+                    }
+                }
+            }
         }
-        .padding()
+        .listStyle(.insetGrouped)
         .navigationTitle(Strings.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
     }
-    
+
     // MARK: - Actions
-    
+
     private func logout() {
-        // Effacer les données de session
-        isLoggedIn = false
-        UserDefaults.standard.removeObject(forKey: "userToken")
-        
-        // La navigation vers LoginView sera gérée par CarbureApp
+        loginViewModel.logout()
         dismiss()
     }
 }
@@ -68,5 +99,6 @@ struct LogoutView: View {
 #Preview {
     NavigationStack {
         LogoutView()
+            .environmentObject(LoginViewModel())
     }
 }

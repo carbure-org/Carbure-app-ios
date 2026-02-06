@@ -38,6 +38,6 @@ struct Budget: Codable, Identifiable, Hashable {
     
     /// Check if budget is warning (>80%)
     var isWarning: Bool {
-        progress > 0.8 && !isExceeded
+        progress > 80 && !isExceeded
     }
 }

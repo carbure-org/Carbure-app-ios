@@ -32,10 +32,9 @@ struct TransactionListView: View {
     // MARK: - Body
     
     var body: some View {
-        NavigationSplitView { masterContent } detail: { detailPlaceholder.frame(maxHeight: .infinity, alignment: .top) }
+        masterContent
             .onAppear { transactionViewModel.selectedCategoryId = categoryId }
             .onChange(of: categoryId) { _, newValue in transactionViewModel.selectedCategoryId = newValue }
-            .listStyle(.plain)
     }
     
     // MARK: - Master Content
@@ -52,6 +51,8 @@ struct TransactionListView: View {
     
     private var transactionList: some View {
         List(filteredTransactions, id: \.id) { tx in transactionRow(for: tx) }
+            .listStyle(.plain)
+            .contentMargins(.top, 0, for: .scrollContent)
             .accessibilityLabel(NSLocalizedString("Transaction list", comment: "Transaction list accessibility label"))
     }
     

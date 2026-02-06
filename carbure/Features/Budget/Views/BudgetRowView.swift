@@ -111,9 +111,6 @@ struct BudgetRowView: View {
                 noBudgetView
             }
         }
-        .task {
-            await categoryViewModel.loadCategories()
-        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
     }

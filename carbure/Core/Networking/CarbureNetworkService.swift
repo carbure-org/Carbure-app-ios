@@ -21,26 +21,73 @@ import Alamofire
 /// Implementation notes:
 /// - Uses Alamofire underneath and bridges callbacks to Swift concurrency using continuations.
 /// - Exposes throwing async methods so callers can handle errors explicitly.
-final class CarbureNetworkService: Sendable {
-    
+/// - The base URL is configurable via UserDefaults (key: "serverURL").
+/// - JWT token is stored in memory only for the session duration.
+final class CarbureNetworkService: @unchecked Sendable {
+
     // MARK: - Properties
-    
+
     /// Shared singleton instance for application-wide use.
     static let shared = CarbureNetworkService()
-    
+
+    /// JWT token stored in memory for the current session.
+    /// This is intentionally NOT persisted for security reasons.
+    private var sessionToken: String?
+
+    /// Lock for thread-safe token access.
+    private let tokenLock = NSLock()
+
     // MARK: - Constants
+
     private enum Configuration {
-        static let baseURL = "http://192.168.2.2:3002/"
+        /// Default server URL used when no custom URL is configured.
+        static let defaultBaseURL = "http://192.168.2.2:3002/"
+        /// UserDefaults key for the server URL setting.
+        static let serverURLKey = "serverURL"
+        /// Valid HTTP status codes for successful responses.
         static let validStatusCodes = 200..<299
     }
-    
+
+    /// The base URL for API requests, read from UserDefaults.
+    /// Falls back to defaultBaseURL if not configured.
+    private var baseURL: String {
+        let storedURL = UserDefaults.standard.string(forKey: Configuration.serverURLKey)
+        let url = storedURL ?? Configuration.defaultBaseURL
+        // Ensure URL ends with a slash
+        return url.hasSuffix("/") ? url : url + "/"
+    }
+
     private enum Endpoints {
+        static let login = "user/login"
         static let transactions = "transaction"
         static let categories = "category"
         static let budgets = "budget"
         static let insights = "budget/insights"
         static let pointTransaction = "transaction/pointed"
         static let updateCategory = "transaction/category"
+    }
+
+    /// The authentication token for API requests (thread-safe access).
+    private var authToken: String? {
+        get {
+            tokenLock.lock()
+            defer { tokenLock.unlock() }
+            return sessionToken
+        }
+        set {
+            tokenLock.lock()
+            defer { tokenLock.unlock() }
+            sessionToken = newValue
+        }
+    }
+
+    /// Authorization headers for authenticated requests.
+    private var authHeaders: HTTPHeaders {
+        var headers: HTTPHeaders = []
+        if let token = authToken {
+            headers.add(.authorization(bearerToken: token))
+        }
+        return headers
     }
     
     // MARK: - Type Aliases
@@ -51,6 +98,68 @@ final class CarbureNetworkService: Sendable {
     
     // MARK: - Initialization
     private init() {}
+
+    // MARK: - Authentication
+
+    /// Response model for login API.
+    struct LoginResponse: Codable {
+        let token: String
+    }
+
+    /// Authenticate user with username and password.
+    ///
+    /// - Parameters:
+    ///   - username: The user's username.
+    ///   - password: The user's password.
+    /// - Returns: The authentication token.
+    /// - Throws: Network or authentication errors.
+    func login(username: String, password: String) async throws -> String {
+        Logger.viewCycle.info("Attempting login for user: \(username)")
+
+        let parameters: Parameters = [
+            "username": username,
+            "password": password
+        ]
+
+        return try await withCheckedThrowingContinuation { continuation in
+            AF.request(
+                baseURL + Endpoints.login,
+                method: .post,
+                parameters: parameters,
+                encoding: URLEncoding.queryString
+            )
+            .validate(statusCode: Configuration.validStatusCodes)
+            .responseDecodable(of: LoginResponse.self) { response in
+                switch response.result {
+                case .success(let loginResponse):
+                    Logger.viewCycle.info("Login successful")
+                    // Store token in memory for session
+                    self.authToken = loginResponse.token
+                    continuation.resume(returning: loginResponse.token)
+                case .failure(let error):
+                    Logger.viewCycle.error("Login failed: \(error.localizedDescription)")
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    /// Clear the session token.
+    func logout() {
+        authToken = nil
+        Logger.viewCycle.info("User logged out, session token cleared")
+    }
+
+    /// Check if user has a valid session token.
+    var isAuthenticated: Bool {
+        guard let token = authToken else { return false }
+        return !token.isEmpty
+    }
+
+    /// Set the session token (used for biometric login).
+    func setSessionToken(_ token: String) {
+        authToken = token
+    }
     
     // MARK: - Public API Methods
     
@@ -65,10 +174,11 @@ final class CarbureNetworkService: Sendable {
         
         return try await withCheckedThrowingContinuation { continuation in
             AF.request(
-                Configuration.baseURL + Endpoints.transactions,
+                baseURL + Endpoints.transactions,
                 method: .get,
                 parameters: parameters,
-                encoding: URLEncoding.queryString
+                encoding: URLEncoding.queryString,
+                headers: authHeaders
             )
             .validate(statusCode: Configuration.validStatusCodes)
             .responseDecodable(of: TransactionsResponse.self) { response in
@@ -92,8 +202,9 @@ final class CarbureNetworkService: Sendable {
         
         return try await withCheckedThrowingContinuation { continuation in
             AF.request(
-                Configuration.baseURL + Endpoints.categories,
-                method: .get
+                baseURL + Endpoints.categories,
+                method: .get,
+                headers: authHeaders
             )
             .validate(statusCode: Configuration.validStatusCodes)
             .responseDecodable(of: CategoriesResponse.self) { response in
@@ -122,14 +233,19 @@ final class CarbureNetworkService: Sendable {
             parameters["category"] = categoryId
         }
         
-        Logger.viewCycle.info("Fetching budgets from server\(category != nil ? " for category \(category!)" : "")")
+        if let categoryId = category {
+            Logger.viewCycle.info("Fetching budgets from server for category \(categoryId)")
+        } else {
+            Logger.viewCycle.info("Fetching budgets from server")
+        }
         
         return try await withCheckedThrowingContinuation { continuation in
             AF.request(
-                Configuration.baseURL + Endpoints.budgets,
+                baseURL + Endpoints.budgets,
                 method: .get,
                 parameters: parameters,
-                encoding: URLEncoding.queryString
+                encoding: URLEncoding.queryString,
+                headers: authHeaders
             )
             .validate(statusCode: Configuration.validStatusCodes)
             .responseDecodable(of: BudgetsResponse.self) { response in
@@ -156,10 +272,11 @@ final class CarbureNetworkService: Sendable {
         
         return try await withCheckedThrowingContinuation { continuation in
             AF.request(
-                Configuration.baseURL + Endpoints.insights,
+                baseURL + Endpoints.insights,
                 method: .get,
                 parameters: parameters,
-                encoding: URLEncoding.queryString
+                encoding: URLEncoding.queryString,
+                headers: authHeaders
             )
             .validate(statusCode: Configuration.validStatusCodes)
             .responseDecodable(of: InsightsResponse.self) { response in
@@ -185,10 +302,11 @@ final class CarbureNetworkService: Sendable {
         
         return try await withCheckedThrowingContinuation { continuation in
             AF.request(
-                Configuration.baseURL + Endpoints.pointTransaction,
+                baseURL + Endpoints.pointTransaction,
                 method: .put,
                 parameters: parameters,
-                encoding: URLEncoding.queryString
+                encoding: URLEncoding.queryString,
+                headers: authHeaders
             )
             .validate(statusCode: Configuration.validStatusCodes)
             .response { response in
@@ -220,10 +338,11 @@ final class CarbureNetworkService: Sendable {
         
         return try await withCheckedThrowingContinuation { continuation in
             AF.request(
-                Configuration.baseURL + Endpoints.updateCategory,
+                baseURL + Endpoints.updateCategory,
                 method: .put,
                 parameters: parameters,
-                encoding: URLEncoding.queryString
+                encoding: URLEncoding.queryString,
+                headers: authHeaders
             )
             .validate(statusCode: Configuration.validStatusCodes)
             .response { response in
@@ -250,20 +369,21 @@ final class CarbureNetworkService: Sendable {
         Logger.viewCycle.info("Creating budget on server")
         
         let dateComponents = Calendar.current.dateComponents([.month, .year], from: date)
-        
+
         let parameters: Parameters = [
-            "month": dateComponents.month!,
-            "year": dateComponents.year!,
+            "month": dateComponents.month ?? 1,
+            "year": dateComponents.year ?? Calendar.current.component(.year, from: Date()),
             "amount": amount,
             "category": categoryId
         ]
         
         return try await withCheckedThrowingContinuation { continuation in
             AF.request(
-                Configuration.baseURL + Endpoints.budgets,
+                baseURL + Endpoints.budgets,
                 method: .post,
                 parameters: parameters,
-                encoding: URLEncoding.queryString
+                encoding: URLEncoding.queryString,
+                headers: authHeaders
             )
             .validate(statusCode: Configuration.validStatusCodes)
             .response { response in
@@ -278,15 +398,15 @@ final class CarbureNetworkService: Sendable {
             }
         }
     }
-    
+
     // MARK: - Helper Methods
     
     /// Build query parameters for month/year from a Date.
     private func dateParameters(from date: Date) -> Parameters {
         let components = Calendar.current.dateComponents([.month, .year], from: date)
         return [
-            "month": components.month!,
-            "year": components.year!
+            "month": components.month ?? 1,
+            "year": components.year ?? Calendar.current.component(.year, from: Date())
         ]
     }
 }

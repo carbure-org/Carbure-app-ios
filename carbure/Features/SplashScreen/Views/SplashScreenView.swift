@@ -114,11 +114,18 @@ struct SplashScreenView: View {
     }
     
     private var appIconView: some View {
-        Image(uiImage: UIImage(named: AppData.icon())!)
-            .resizable()
-            .frame(width: Layout.iconSize, height: Layout.iconSize)
-            .accessibilityLabel(NSLocalizedString("Carbure app icon", comment: "App icon accessibility label"))
-            .accessibilityHidden(true)
+        Group {
+            if let uiImage = UIImage(named: AppData.icon()) {
+                Image(uiImage: uiImage)
+                    .resizable()
+            } else {
+                Image(systemName: "app.fill")
+                    .resizable()
+            }
+        }
+        .frame(width: Layout.iconSize, height: Layout.iconSize)
+        .accessibilityLabel(NSLocalizedString("Carbure app icon", comment: "App icon accessibility label"))
+        .accessibilityHidden(true)
     }
     
     private var appTitleView: some View {

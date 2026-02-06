@@ -51,21 +51,20 @@ struct MainView: View {
     // MARK: - Body
     
     var body: some View {
-        ZStack {
-            VStack(spacing: 0) {
-                headerView
-                tabView
-            }
-            .task {
+        VStack(spacing: 0) {
+            headerView
+            tabView
+        }
+        .task {
+            await loadData()
+        }
+        .onChange(of: date) { _, _ in
+            Task {
                 await loadData()
             }
-            .onChange(of: date) { _, _ in
-                Task {
-                    await loadData()
-                }
-            }
-            
-          MenuView(isShowing: $showMenu)
+        }
+        .fullScreenCover(isPresented: $showMenu) {
+            MenuContentView(isShowing: $showMenu)
         }
     }
     
@@ -146,11 +145,13 @@ struct MainView: View {
     }
     
     private var transactionsTab: some View {
-        TransactionView(pointedFilter: $pointedFilter)
-            .tabItem {
-                Text(Strings.transactionsTab(transactionCount))
-                Image(systemName: SystemImage.transactions)
-            }
+        NavigationStack {
+            TransactionView(pointedFilter: $pointedFilter)
+        }
+        .tabItem {
+            Text(Strings.transactionsTab(transactionCount))
+            Image(systemName: SystemImage.transactions)
+        }
     }
     
     private var budgetTab: some View {
@@ -175,11 +176,15 @@ struct MainView: View {
     // MARK: - Actions
     
     private func previousMonth() {
-        date = Calendar.current.date(byAdding: .month, value: -1, to: date)!
+        if let newDate = Calendar.current.date(byAdding: .month, value: -1, to: date) {
+            date = newDate
+        }
     }
-    
+
     private func nextMonth() {
-        date = Calendar.current.date(byAdding: .month, value: 1, to: date)!
+        if let newDate = Calendar.current.date(byAdding: .month, value: 1, to: date) {
+            date = newDate
+        }
     }
     
     private func toggleMenu() {

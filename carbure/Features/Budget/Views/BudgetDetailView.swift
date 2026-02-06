@@ -222,7 +222,27 @@ struct BudgetDetailView: View {
     }
     
     private var subBudgetsView: some View {
-        List(subBudgets) { sub in BudgetRowView(budget: sub) }
+        List(sortedSubBudgets) { subBudget in
+            NavigationLink {
+                BudgetDetailView(
+                    budget: .constant(subBudget),
+                    pointedFilter: $pointedFilter,
+                    date: $date
+                )
+            } label: {
+                BudgetRowView(budget: subBudget)
+            }
+        }
+        .listStyle(.plain)
+    }
+
+    /// Sub-budgets sorted by amount descending, undefined budgets at bottom.
+    private var sortedSubBudgets: [Budget] {
+        subBudgets.sorted { lhs, rhs in
+            if lhs.budget == 0 && rhs.budget != 0 { return false }
+            if lhs.budget != 0 && rhs.budget == 0 { return true }
+            return lhs.budget > rhs.budget
+        }
     }
     
     // MARK: - Actions
@@ -240,8 +260,11 @@ struct BudgetDetailView: View {
     
     private func loadData() async {
         await categoryViewModel.loadCategories()
-        
-        if !subBudgets.isEmpty { await budgetViewModel.loadBudgets(for: date, category: budget.id) }
+
+        // Load sub-budgets if this category has subcategories
+        if hasSubcategories {
+            await budgetViewModel.loadBudgets(for: date, category: budget.id)
+        }
     }
 }
 

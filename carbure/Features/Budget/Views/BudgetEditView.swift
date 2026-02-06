@@ -172,15 +172,19 @@ struct BudgetEditView: View {
     
     private func applyChanges() {
         guard let value = parsedValue, value > 0 else { return }
-        
+
         let doubleValue = Double(value)
-        budget.budget = doubleValue
+        let categoryId = budget.id
+        let currentDate = date
+
         Task {
             await CarbureDataManager.shared.createBudget(
-                categoryId: budget.id,
+                categoryId: categoryId,
                 amount: doubleValue,
-                date: date
+                date: currentDate
             )
+            // Only update binding after successful network call
+            budget.budget = doubleValue
         }
         dismissModal()
     }

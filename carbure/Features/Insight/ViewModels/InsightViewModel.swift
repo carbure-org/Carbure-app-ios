@@ -8,6 +8,7 @@
 
 import Foundation
 import SwiftUI
+import Combine
 
 /// ViewModel exposing insights metrics used by the Insight views.
 ///
@@ -16,16 +17,17 @@ import SwiftUI
 /// ViewModel for Insight-related operations
 @MainActor
 final class InsightViewModel: ObservableObject {
-    
+
     // MARK: - Published Properties
-    
+
     @Published private(set) var insights: [Insight] = []
     @Published private(set) var isLoading = false
     @Published private(set) var error: Error?
-    
+
     // MARK: - Properties
-    
+
     private let dataManager = CarbureDataManager.shared
+    private var cancellables = Set<AnyCancellable>()
     
     // MARK: - Computed Properties
     
@@ -235,10 +237,18 @@ final class InsightViewModel: ObservableObject {
     }
     
     // MARK: - Private Methods
-    
+
     private func setupObservers() {
-        // Sync with data manager
+        // Initial sync with data manager
         insights = dataManager.insights
+
+        // Subscribe to dataManager changes
+        dataManager.$insights
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] newInsights in
+                self?.insights = newInsights
+            }
+            .store(in: &cancellables)
     }
 }
 

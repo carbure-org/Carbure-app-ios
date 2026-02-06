@@ -101,7 +101,7 @@ final class BudgetViewModel: ObservableObject {
     func formattedBudget(for budget: Budget) -> String { formattedBudget(budget.budget) }
     func formattedConsumed(for budget: Budget) -> String { formattedBudget(budget.consummed) }
     func formattedRemaining(for budget: Budget) -> String { formattedBudget(budget.remaining) }
-    func formattedProgress(for budget: Budget) -> String { String(format: "%.0f%%", budget.progress * 100) }
+    func formattedProgress(for budget: Budget) -> String { String(format: "%.0f%%", budget.progress) }
     
     /// Choose a color for UI based on budget progress.
     func progressColor(for budget: Budget) -> Color {

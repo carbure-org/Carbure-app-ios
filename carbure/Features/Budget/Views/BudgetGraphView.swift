@@ -60,7 +60,7 @@ struct BudgetGraphView: View {
     }
     
     private var progressRatio: CGFloat {
-        CGFloat(min(budget.progress/100, 1.0))
+        CGFloat(min(budget.progress / 100.0, 1.0))
     }
     
     private var progressColor: Color {
@@ -145,42 +145,54 @@ struct BudgetGraphView: View {
     
     private var categoryInfo: some View {
         VStack {
-            
+
             centerIcon
-            
+
             Text(category.name)
                 .font(Typography.categoryName)
                 .foregroundColor(categoryColor)
-            
-            Text(formattedProgress)
-                .font(Typography.progressBold)
-                .foregroundColor(progressColor)
+
+            if hasBudget {
+                Text(formattedProgress)
+                    .font(Typography.progressBold)
+                    .foregroundColor(progressColor)
+            } else {
+                Text(formattedConsumed)
+                    .font(Typography.progressBold)
+                    .foregroundColor(categoryColor)
+            }
         }
         .padding(.horizontal, GraphMetrics.progressPadding)
     }
     
+    private var hasBudget: Bool {
+        budget.budget > 0
+    }
+
     private var amountInfo: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Strings.consumed)
                     .font(Typography.amountRegular)
                     .foregroundColor(.secondary)
-                
+
                 Text(formattedConsumed)
                     .font(Typography.amountBold)
                     .foregroundColor(progressColor)
             }
-            
+
             Spacer()
-            
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(Strings.budget)
-                    .font(Typography.amountRegular)
-                    .foregroundColor(.secondary)
-                
-                Text(formattedBudget)
-                    .font(Typography.amountBold)
-                    .foregroundColor(categoryColor)
+
+            if hasBudget {
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(Strings.budget)
+                        .font(Typography.amountRegular)
+                        .foregroundColor(.secondary)
+
+                    Text(formattedBudget)
+                        .font(Typography.amountBold)
+                        .foregroundColor(categoryColor)
+                }
             }
         }
         .padding(.horizontal, GraphMetrics.progressPadding)

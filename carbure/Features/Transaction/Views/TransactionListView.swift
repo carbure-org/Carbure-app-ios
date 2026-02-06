@@ -90,30 +90,3 @@ struct TransactionListView: View {
     }
 }
 
-// MARK: - Preview
-
-#Preview("All Transactions") {
-    TransactionListView(pointedFilter: .constant(false))
-        .environmentObject({
-            let vm = TransactionViewModel()
-            CarbureDataManager.shared.setPreviewTransactions([
-                Transaction(id: 1, date: "2025-11-14", rdate: "2025-11-14", type: 0, label: "Supermarket", category: 1, amount: -50, card: "Visa", pointed: 0),
-                Transaction(id: 2, date: "2025-11-13", rdate: "2025-11-13", type: 0, label: "Restaurant", category: 2, amount: -30, card: "Mastercard", pointed: 1)
-            ])
-            return vm
-        }())
-        .environmentObject(CategoryViewModel())
-}
-
-#Preview("Filtered Category") {
-    TransactionListView(pointedFilter: .constant(false), categoryId: 1)
-        .environmentObject({
-            let vm = TransactionViewModel()
-            vm.selectedCategoryId = 1
-            CarbureDataManager.shared.setPreviewTransactions([
-                Transaction(id: 1, date: "2025-11-14", rdate: "2025-11-14", type: 0, label: "Supermarket", category: 1, amount: -50, card: "Visa", pointed: 0)
-            ])
-            return vm
-        }())
-        .environmentObject(CategoryViewModel())
-}

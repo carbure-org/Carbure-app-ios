@@ -103,20 +103,3 @@ struct InsightCellView: View {
     }
 }
 
-// MARK: - Preview
-
-#Preview("With Insights") {
-    let vm = InsightViewModel()
-    CarbureDataManager.shared.setPreviewInsights([
-        Insight(id: 1, name: "Income", amount: 2500.0, color: "green"),
-        Insight(id: 2, name: "Expenses", amount: -1800.0, color: "red"),
-        Insight(id: 3, name: "Savings", amount: 700.0, color: "blue"),
-        Insight(id: 4, name: "Groceries", amount: -450.0, color: "orange")
-    ])
-    return InsightView().environmentObject(vm)
-}
-
-#Preview("Empty State") {
-    let vm = InsightViewModel(); CarbureDataManager.shared.setPreviewInsights([])
-    return InsightView().environmentObject(vm)
-}

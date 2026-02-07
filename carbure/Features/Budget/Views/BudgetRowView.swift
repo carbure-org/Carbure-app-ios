@@ -59,13 +59,42 @@ struct BudgetRowView: View {
     private var categoryColor: Color {
         categoryViewModel.swiftUIColor(for: category)
     }
-    
+
     private var categoryIcon: String {
         category.displayIcon
     }
-    
+
     private var hasBudget: Bool {
         budget.budget != 0
+    }
+
+    /// Gradient color based on progress: gray -> red (red starts at 80%)
+    private var progressGradient: LinearGradient {
+        let progress = budget.progress / 100.0
+
+        if budget.progress > 100 {
+            // Over budget: solid red
+            return LinearGradient(
+                colors: [.red, .red],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        } else if budget.progress >= 80 {
+            // 80-100%: Gray to red gradient, red intensity increases
+            let redIntensity = (budget.progress - 80) / 20.0 // 0 at 80%, 1 at 100%
+            return LinearGradient(
+                colors: [Color.gray.opacity(0.5), Color.red.opacity(0.5 + redIntensity * 0.5)],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        } else {
+            // 0-80%: Gray only
+            return LinearGradient(
+                colors: [Color.gray.opacity(0.4), Color.gray.opacity(0.6)],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        }
     }
     
     private var progressPercentage: String {
@@ -81,11 +110,7 @@ struct BudgetRowView: View {
     }
     
     private var labelText: String {
-        if hasBudget {
-            return Strings.labelWithProgress(category.name, progressPercentage)
-        } else {
-            return Strings.labelWithAmount(category.name, consummedAmount)
-        }
+        Strings.labelWithAmount(category.name, consummedAmount)
     }
     
     private var accessibilityLabel: String {
@@ -117,22 +142,37 @@ struct BudgetRowView: View {
     
     // MARK: - View Components
     
-    private var budgetGaugeView: some View {
-        Gauge(value: budget.consummed, in: Layout.minValue...budget.budget) {
-            gaugeLabel
-        } currentValueLabel: {
-            Text(String(format: NSLocalizedString("AMOUNT_EURO", comment: "Amount in euros format"), consummedAmount))
-                .frame(maxWidth: .infinity, alignment: .center)
-        } minimumValueLabel: {
-            Text("")
-        } maximumValueLabel: {
-            Text(String(format: NSLocalizedString("AMOUNT_EURO", comment: "Amount in euros format"), budgetAmount))
-                .font(.caption)
-        }
-        .gaugeStyle(.accessoryLinearCapacity)
-        .tint(categoryColor)
+    private var progressRatio: Double {
+        min(budget.consummed / budget.budget, 1.0)
     }
-    
+
+    private var budgetGaugeView: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                gaugeLabel
+                Spacer()
+                Text(String(format: NSLocalizedString("AMOUNT_EURO", comment: "Amount in euros format"), budgetAmount))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    // Background bar
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color.gray.opacity(0.2))
+                        .frame(height: 10)
+
+                    // Progress bar with gradient
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(progressGradient)
+                        .frame(width: geometry.size.width * progressRatio, height: 10)
+                }
+            }
+            .frame(height: 10)
+        }
+    }
+
     private var gaugeLabel: some View {
         Label(labelText, systemImage: categoryIcon)
             .font(Typography.labelBold)

@@ -164,17 +164,30 @@ final class InsightViewModel: ObservableObject {
     }
     
     // MARK: - Chart Data Methods
-    
+
     /// Get percentage of total for an insight
     func percentage(for insight: Insight) -> Double {
         guard totalAmount != 0 else { return 0 }
         return abs(insight.amount) / abs(totalAmount)
     }
-    
+
     /// Get formatted percentage
     func formattedPercentage(for insight: Insight) -> String {
         let percent = percentage(for: insight) * 100
         return String(format: "%.1f%%", percent)
+    }
+
+    /// Get percentage of expense total for an insight (for debit breakdown)
+    func expensePercentage(for insight: Insight) -> String {
+        guard totalExpenses != 0 else { return "0%" }
+        let percent = (insight.absoluteAmount / totalExpenses) * 100
+        return String(format: "%.0f%%", percent)
+    }
+
+    /// Get ratio of expense for progress bars (0.0 to 1.0)
+    func expenseRatio(for insight: Insight) -> Double {
+        guard totalExpenses != 0 else { return 0 }
+        return insight.absoluteAmount / totalExpenses
     }
     
     /// Get chart data for pie/donut charts
@@ -235,7 +248,164 @@ final class InsightViewModel: ObservableObject {
     var isHealthy: Bool {
         netBalance >= 0
     }
-    
+
+    // MARK: - Analysis Methods
+
+    /// Generate intelligent analysis points based on financial data
+    var analysisPoints: [AnalysisPoint] {
+        var points: [AnalysisPoint] = []
+
+        // Balance analysis
+        if netBalance > 0 {
+            let savingsRate = (netBalance / totalIncome) * 100
+            let message = String(
+                format: NSLocalizedString("You saved %.0f%% of your income this month", comment: "Savings rate message"),
+                savingsRate
+            )
+            points.append(AnalysisPoint(message: message, icon: "arrow.up.circle.fill", color: .green))
+        } else if netBalance < 0 {
+            let overspendAmount = abs(netBalance)
+            let message = String(
+                format: NSLocalizedString("You overspent by %.2f€ this month", comment: "Overspend message"),
+                overspendAmount
+            )
+            points.append(AnalysisPoint(message: message, icon: "exclamationmark.triangle.fill", color: .red))
+        } else {
+            points.append(AnalysisPoint(
+                message: NSLocalizedString("Your budget is perfectly balanced", comment: "Balanced budget message"),
+                icon: "checkmark.circle.fill",
+                color: .blue
+            ))
+        }
+
+        // Top expense analysis
+        if let topExpense = expenseInsights.first {
+            let expensePercent = (topExpense.absoluteAmount / totalExpenses) * 100
+            let message = String(
+                format: NSLocalizedString("%@ is your largest expense (%.0f%% of total)", comment: "Top expense message"),
+                topExpense.name,
+                expensePercent
+            )
+            points.append(AnalysisPoint(message: message, icon: "chart.bar.fill", color: .orange))
+        }
+
+        // Expense distribution analysis
+        let expenseCount = expenseInsights.count
+        if expenseCount > 0 {
+            if let topExpense = expenseInsights.first {
+                let topExpenseRatio = topExpense.absoluteAmount / totalExpenses
+                if topExpenseRatio > 0.5 {
+                    let message = String(
+                        format: NSLocalizedString("%@ represents more than half of your expenses", comment: "Concentrated expense message"),
+                        topExpense.name
+                    )
+                    points.append(AnalysisPoint(message: message, icon: "exclamationmark.circle.fill", color: .yellow))
+                } else if expenseCount >= 3 {
+                    points.append(AnalysisPoint(
+                        message: NSLocalizedString("Your expenses are well distributed across categories", comment: "Distributed expenses message"),
+                        icon: "checkmark.seal.fill",
+                        color: .green
+                    ))
+                }
+            }
+        }
+
+        // Income analysis
+        if incomeInsights.count == 1 {
+            points.append(AnalysisPoint(
+                message: NSLocalizedString("You have a single income source", comment: "Single income message"),
+                icon: "person.fill",
+                color: .blue
+            ))
+        } else if incomeInsights.count > 1 {
+            let message = String(
+                format: NSLocalizedString("You have %d income sources", comment: "Multiple income sources message"),
+                incomeInsights.count
+            )
+            points.append(AnalysisPoint(message: message, icon: "person.2.fill", color: .green))
+        }
+
+        return points
+    }
+
+    /// Generate analysis points based on transactions
+    var transactionAnalysisPoints: [AnalysisPoint] {
+        var points: [AnalysisPoint] = []
+        let transactions = dataManager.transactions
+
+        // Transaction count analysis
+        let debitCount = transactions.filter { $0.amount < 0 }.count
+        let creditCount = transactions.filter { $0.amount >= 0 }.count
+        let totalCount = transactions.count
+
+        if totalCount > 0 {
+            let message = String(
+                format: NSLocalizedString("%d transactions this month (%d debits, %d credits)", comment: "Transaction count message"),
+                totalCount, debitCount, creditCount
+            )
+            points.append(AnalysisPoint(message: message, icon: "list.bullet.rectangle", color: .blue))
+        }
+
+        // Balance analysis
+        if netBalance > 0 && totalIncome > 0 {
+            let savingsRate = (netBalance / totalIncome) * 100
+            let message = String(
+                format: NSLocalizedString("Savings rate: %.0f%% of income", comment: "Savings rate message"),
+                savingsRate
+            )
+            points.append(AnalysisPoint(message: message, icon: "arrow.up.circle.fill", color: .green))
+        } else if netBalance < 0 {
+            let overspendAmount = abs(netBalance)
+            let message = String(
+                format: NSLocalizedString("Deficit: %.2f€ more spent than earned", comment: "Deficit message"),
+                overspendAmount
+            )
+            points.append(AnalysisPoint(message: message, icon: "exclamationmark.triangle.fill", color: .red))
+        } else if netBalance == 0 && totalCount > 0 {
+            points.append(AnalysisPoint(
+                message: NSLocalizedString("Budget perfectly balanced this month", comment: "Balanced budget message"),
+                icon: "checkmark.circle.fill",
+                color: .green
+            ))
+        }
+
+        // Top expense category analysis
+        if let topExpense = expenseInsights.first, totalExpenses > 0 {
+            let expensePercent = (topExpense.absoluteAmount / totalExpenses) * 100
+            let message = String(
+                format: NSLocalizedString("Largest expense: %@ (%.0f%% of debits)", comment: "Top expense category message"),
+                topExpense.name,
+                expensePercent
+            )
+            points.append(AnalysisPoint(message: message, icon: "chart.bar.fill", color: .orange))
+        }
+
+        // Average transaction analysis
+        if debitCount > 0 {
+            let avgDebit = totalExpenses / Double(debitCount)
+            let message = String(
+                format: NSLocalizedString("Average debit: %.2f€ per transaction", comment: "Average debit message"),
+                avgDebit
+            )
+            points.append(AnalysisPoint(message: message, icon: "minus.circle", color: .red))
+        }
+
+        // Expense concentration warning
+        if let topExpense = expenseInsights.first, totalExpenses > 0 {
+            let topExpenseRatio = topExpense.absoluteAmount / totalExpenses
+            if topExpenseRatio > 0.5 {
+                let message = String(
+                    format: NSLocalizedString("%@ represents %.0f%% of your total debits", comment: "Concentrated expense warning"),
+                    topExpense.name,
+                    topExpenseRatio * 100
+                )
+                points.append(AnalysisPoint(message: message, icon: "exclamationmark.circle.fill", color: .yellow))
+            }
+        }
+
+        return points
+    }
+
     // MARK: - Private Methods
 
     private func setupObservers() {
@@ -258,4 +428,13 @@ enum InsightType {
     case all
     case income
     case expenses
+}
+
+// MARK: - Analysis Point
+
+/// Represents an analysis insight for the financial summary
+struct AnalysisPoint: Hashable {
+    let message: String
+    let icon: String
+    let color: Color
 }

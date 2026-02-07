@@ -71,7 +71,9 @@ struct BudgetDetailView: View {
     }
     
     private var hasSubcategories: Bool {
-        categoryViewModel.categories.contains { $0.parent_category == category.id }
+        // Budget id=0 is for uncategorized transactions, it has no subcategories
+        guard budget.id != 0 else { return false }
+        return categoryViewModel.categories.contains { $0.parent_category == category.id }
     }
     
     private var subBudgets: [Budget] {

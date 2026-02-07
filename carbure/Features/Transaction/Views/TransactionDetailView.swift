@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import AudioToolbox
 
 struct TransactionDetailView: View {
     // MARK: - Properties
@@ -190,11 +191,22 @@ struct TransactionDetailView: View {
     }
     
     // MARK: - Actions
+
     private func pointTransaction() {
         Task {
             await transactionViewModel.pointTransaction(transaction)
+            playSuccessFeedback()
             dismiss()
         }
+    }
+
+    private func playSuccessFeedback() {
+        // Haptic feedback
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+
+        // System sound (keyboard click / tock sound)
+        AudioServicesPlaySystemSound(1104)
     }
 }
 

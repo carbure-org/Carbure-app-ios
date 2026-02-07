@@ -13,9 +13,9 @@ struct TransactionView: View {
     @EnvironmentObject private var transactionViewModel: TransactionViewModel
     
     // MARK: - Properties
-    
+
     @Binding var pointedFilter: Bool
-    @State var categoryId: Int = -1
+    let categoryId: Int
     
     // MARK: - Constants
     
@@ -34,7 +34,7 @@ struct TransactionView: View {
     }
     
     // MARK: - Body
-    
+
     var body: some View {
         VStack(spacing: Layout.spacing) {
             if hasTransactions {
@@ -44,8 +44,14 @@ struct TransactionView: View {
             }
             Spacer()
         }
+        .onAppear {
+            transactionViewModel.selectedCategoryId = categoryId
+        }
         .onChange(of: pointedFilter) { _, value in
             transactionViewModel.filterPointed = value
+        }
+        .onChange(of: categoryId) { _, newValue in
+            transactionViewModel.selectedCategoryId = newValue
         }
     }
     

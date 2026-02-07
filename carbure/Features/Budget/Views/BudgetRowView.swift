@@ -4,33 +4,31 @@
 //
 //  Created by Ludovic Toinel on 04/11/2023.
 //  Refactored to MVVM: November 15, 2025
+//  Modernized: February 2026
 //
 
 import SwiftUI
 
-/// Ligne représentant un budget dans une liste (label + gauge).
-///
-/// Responsibilities:
-/// - Résumer l'information principale du budget (consommé, total, %).
-/// - Fournir des informations d'accessibilité complètes.
+/// Ligne représentant un budget dans une liste avec effet liquid glass.
 struct BudgetRowView: View {
     // MARK: - Properties
     let budget: Budget
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
-    
+
     // MARK: - Constants
 
-    
     private enum Layout {
-        static let minValue: Double = 0.0
-        static let spacing: CGFloat = 16
+        static let cardPadding: CGFloat = 14
+        static let cardCornerRadius: CGFloat = 14
+        static let iconSize: CGFloat = 18
+        static let iconContainerSize: CGFloat = 36
+        static let iconCornerRadius: CGFloat = 10
+        static let progressHeight: CGFloat = 8
+        static let progressCornerRadius: CGFloat = 4
+        static let spacing: CGFloat = 12
     }
-    
+
     private enum Strings {
-        static func labelWithProgress(_ name: String, _ progress: String) -> String {
-            let format = NSLocalizedString("BUDGET_LABEL_WITH_PROGRESS", comment: "Format: name : progress%")
-            return String(format: format, name, progress)
-        }
         static func labelWithAmount(_ name: String, _ amount: String) -> String {
             let format = NSLocalizedString("BUDGET_LABEL_WITH_AMOUNT", comment: "Format: name : amount€")
             return String(format: format, name, amount)
@@ -41,21 +39,21 @@ struct BudgetRowView: View {
             _ budget: String,
             _ progress: String
         ) -> String {
-            let format = NSLocalizedString("BUDGET_ACCESSIBILITY_WITH_BUDGET", comment: "Accessibility format: name, consumed euros spent out of budget euros, progress percent used")
+            let format = NSLocalizedString("BUDGET_ACCESSIBILITY_WITH_BUDGET", comment: "Accessibility format")
             return String(format: format, name, consumed, budget, progress)
         }
         static func accessibilityWithoutBudget(_ name: String, _ consumed: String) -> String {
-            let format = NSLocalizedString("BUDGET_ACCESSIBILITY_WITHOUT_BUDGET", comment: "Accessibility format: name, consumed euros spent, no budget set")
+            let format = NSLocalizedString("BUDGET_ACCESSIBILITY_WITHOUT_BUDGET", comment: "Accessibility format")
             return String(format: format, name, consumed)
         }
     }
-    
+
     // MARK: - Computed Properties
-    
+
     private var category: Category {
         categoryViewModel.category(for: budget.id)
     }
-    
+
     private var categoryColor: Color {
         categoryViewModel.swiftUIColor(for: category)
     }
@@ -68,51 +66,23 @@ struct BudgetRowView: View {
         budget.budget != 0
     }
 
-    /// Gradient color based on progress: gray -> red (red starts at 80%)
-    private var progressGradient: LinearGradient {
-        let progress = budget.progress / 100.0
-
-        if budget.progress > 100 {
-            // Over budget: solid red
-            return LinearGradient(
-                colors: [.red, .red],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-        } else if budget.progress >= 80 {
-            // 80-100%: Gray to red gradient, red intensity increases
-            let redIntensity = (budget.progress - 80) / 20.0 // 0 at 80%, 1 at 100%
-            return LinearGradient(
-                colors: [Color.gray.opacity(0.5), Color.red.opacity(0.5 + redIntensity * 0.5)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-        } else {
-            // 0-80%: Gray only
-            return LinearGradient(
-                colors: [Color.gray.opacity(0.4), Color.gray.opacity(0.6)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-        }
+    private var progressRatio: Double {
+        guard budget.budget > 0 else { return 0 }
+        return min(budget.consummed / budget.budget, 1.0)
     }
-    
+
     private var progressPercentage: String {
         String(Int(budget.progress))
     }
-    
+
     private var consummedAmount: String {
         String(Int(budget.consummed))
     }
-    
+
     private var budgetAmount: String {
         String(Int(budget.budget))
     }
-    
-    private var labelText: String {
-        Strings.labelWithAmount(category.name, consummedAmount)
-    }
-    
+
     private var accessibilityLabel: String {
         if hasBudget {
             return Strings.accessibilityWithBudget(
@@ -125,64 +95,196 @@ struct BudgetRowView: View {
             return Strings.accessibilityWithoutBudget(category.name, consummedAmount)
         }
     }
-    
-    // MARK: - Body
-    
-    var body: some View {
-        HStack {
-            if hasBudget {
-                budgetGaugeView
-            } else {
-                noBudgetView
-            }
+
+    /// Progress bar color based on consumption level
+    private var progressColor: Color {
+        if budget.progress > 100 {
+            return .red
+        } else if budget.progress >= 80 {
+            return .orange
+        } else {
+            return categoryColor
         }
+    }
+
+    // MARK: - Body
+
+    var body: some View {
+        HStack(spacing: Layout.spacing) {
+            categoryIconView
+            contentView
+        }
+        .padding(Layout.cardPadding)
+        .background(glassBackground)
+        .shadow(color: categoryColor.opacity(0.1), radius: 4, x: 0, y: 2)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
     }
-    
-    // MARK: - View Components
-    
-    private var progressRatio: Double {
-        min(budget.consummed / budget.budget, 1.0)
+
+    // MARK: - Category Icon
+
+    private var categoryIconView: some View {
+        ZStack {
+            // Glass background
+            RoundedRectangle(cornerRadius: Layout.iconCornerRadius)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            categoryColor.opacity(0.8),
+                            categoryColor.opacity(0.6)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            // Glass highlight
+            RoundedRectangle(cornerRadius: Layout.iconCornerRadius)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.4),
+                            Color.white.opacity(0.1),
+                            Color.clear
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .center
+                    )
+                )
+
+            // Icon
+            Image(systemName: categoryIcon)
+                .font(.system(size: Layout.iconSize, weight: .semibold))
+                .foregroundColor(.white)
+        }
+        .frame(width: Layout.iconContainerSize, height: Layout.iconContainerSize)
     }
 
-    private var budgetGaugeView: some View {
+    // MARK: - Content View
+
+    private var contentView: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                gaugeLabel
+                Text(category.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(.primary)
+
                 Spacer()
-                Text(String(format: NSLocalizedString("AMOUNT_EURO", comment: "Amount in euros format"), budgetAmount))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+
+                Text("\(consummedAmount)€")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(categoryColor)
             }
 
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    // Background bar
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(Color.gray.opacity(0.2))
-                        .frame(height: 10)
-
-                    // Progress bar with gradient
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(progressGradient)
-                        .frame(width: geometry.size.width * progressRatio, height: 10)
-                }
+            if hasBudget {
+                progressBarView
             }
-            .frame(height: 10)
         }
     }
 
-    private var gaugeLabel: some View {
-        Label(labelText, systemImage: categoryIcon)
-            .font(Typography.labelBold)
-            .foregroundColor(categoryColor)
+    // MARK: - Progress Bar
+
+    private var progressBarView: some View {
+        VStack(spacing: 4) {
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    // Background
+                    RoundedRectangle(cornerRadius: Layout.progressCornerRadius)
+                        .fill(Color.gray.opacity(0.2))
+
+                    // Progress with glass effect
+                    ZStack {
+                        RoundedRectangle(cornerRadius: Layout.progressCornerRadius)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        progressColor.opacity(0.9),
+                                        progressColor.opacity(0.7)
+                                    ],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+
+                        // Glass shine on progress
+                        RoundedRectangle(cornerRadius: Layout.progressCornerRadius)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(0.4),
+                                        Color.white.opacity(0.1),
+                                        Color.clear
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                    }
+                    .frame(width: geometry.size.width * progressRatio)
+                }
+            }
+            .frame(height: Layout.progressHeight)
+
+            HStack {
+                Text("\(progressPercentage)%")
+                    .font(.caption2)
+                    .foregroundColor(progressColor)
+
+                Spacer()
+
+                Text("\(budgetAmount)€")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+        }
     }
-    
-    private var noBudgetView: some View {
-        Label(labelText, systemImage: categoryIcon)
-            .font(Typography.labelBold)
-            .foregroundColor(categoryColor)
+
+    // MARK: - Glass Background
+
+    private var glassBackground: some View {
+        ZStack {
+            // Base glass
+            RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(.systemBackground).opacity(0.9),
+                            Color(.systemBackground).opacity(0.7)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            // Glass highlight
+            RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.3),
+                            Color.white.opacity(0.05),
+                            Color.clear
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .center
+                    )
+                )
+
+            // Glass border
+            RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.5),
+                            Color.white.opacity(0.1),
+                            categoryColor.opacity(0.2)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.5
+                )
+        }
     }
 }
 
@@ -195,9 +297,10 @@ struct BudgetRowView: View {
             name: "Groceries",
             budget: 500,
             consummed: 350,
-            progress: 0.70
+            progress: 70
         )
     )
+    .environmentObject(CategoryViewModel())
     .padding()
 }
 
@@ -211,6 +314,7 @@ struct BudgetRowView: View {
             progress: 0
         )
     )
+    .environmentObject(CategoryViewModel())
     .padding()
 }
 
@@ -221,43 +325,9 @@ struct BudgetRowView: View {
             name: "Entertainment",
             budget: 200,
             consummed: 250,
-            progress: 1.25
+            progress: 125
         )
     )
-    .padding()
-}
-
-#Preview("List of Budgets") {
-    VStack(spacing: 16) {
-        BudgetRowView(
-            budget: Budget(
-                id: 1,
-                name: "Groceries",
-                budget: 500,
-                consummed: 350,
-                progress: 0.70
-            )
-        )
-        
-        BudgetRowView(
-            budget: Budget(
-                id: 2,
-                name: "Shopping",
-                budget: 0,
-                consummed: 120,
-                progress: 0
-            )
-        )
-        
-        BudgetRowView(
-            budget: Budget(
-                id: 3,
-                name: "Entertainment",
-                budget: 200,
-                consummed: 250,
-                progress: 1.25
-            )
-        )
-    }
+    .environmentObject(CategoryViewModel())
     .padding()
 }

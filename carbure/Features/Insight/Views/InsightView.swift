@@ -9,12 +9,12 @@
 
 import SwiftUI
 
-/// Vue affichant les insights financiers sous forme de carrés (waffle chart).
-/// Chaque carré représente 100€.
+/// Vue affichant les insights financiers avec visualisation CREDIT/BUDGET/DEBIT.
 ///
-/// Responsibilities:
-/// - Charger et afficher les insights via `InsightViewModel`.
-/// - Afficher des carrés colorés proportionnels aux montants.
+/// Visualisation :
+/// - Toutes les cases représentent le CREDIT (base verte)
+/// - Les premières cases sont bleues pour le BUDGET-PLANIFIE
+/// - Les premières cases sont rouges pour le DEBIT consommé
 struct InsightView: View {
     // MARK: - Environment
 
@@ -23,38 +23,49 @@ struct InsightView: View {
     // MARK: - Constants
 
     private enum Layout {
-        static let squareSize: CGFloat = 24
-        static let squareSpacing: CGFloat = 3
-        static let squareCornerRadius: CGFloat = 4
+        static let squaresPerRow: Int = 10
+        static let squareSpacing: CGFloat = 4
+        static let squareCornerRadius: CGFloat = 6
         static let euroPerSquare: Double = 100
-        static let sectionSpacing: CGFloat = 20
-        static let legendSpacing: CGFloat = 8
+        static let sectionSpacing: CGFloat = 16
+        static let boxSpacing: CGFloat = 8
+        static let boxCornerRadius: CGFloat = 10
     }
 
     private enum Strings {
         static let noData = NSLocalizedString("No data available", comment: "No data message")
-        static let legend = NSLocalizedString("Legend", comment: "Legend title")
-        static let euroPerSquare = NSLocalizedString("1 square = 100€", comment: "Euro per square explanation")
     }
 
-    // MARK: - Computed Properties
+    // MARK: - Computed Properties (from Insight API only)
 
-    /// All squares to display, sorted by amount descending
-    private var allSquares: [InsightSquare] {
-        var squares: [InsightSquare] = []
+    /// Total CREDIT from insight named "CREDIT"
+    private var totalCredit: Double {
+        insightViewModel.insights.first { $0.name == "CREDIT" }?.absoluteAmount ?? 0
+    }
 
-        for insight in insightViewModel.insights.sorted(by: { $0.absoluteAmount > $1.absoluteAmount }) {
-            let squareCount = Int(ceil(insight.absoluteAmount / Layout.euroPerSquare))
-            for i in 0..<squareCount {
-                squares.append(InsightSquare(
-                    id: "\(insight.id)-\(i)",
-                    insight: insight,
-                    color: insightViewModel.color(for: insight)
-                ))
-            }
-        }
+    /// BUDGET-PLANIFIE from insight named "BUDGET-PLANIFIE"
+    private var totalBudgetPlanifie: Double {
+        insightViewModel.insights.first { $0.name == "BUDGET-PLANIFIE" }?.absoluteAmount ?? 0
+    }
 
-        return squares
+    /// Total DEBIT from insight named "DEBIT"
+    private var totalDebit: Double {
+        insightViewModel.insights.first { $0.name == "DEBIT" }?.absoluteAmount ?? 0
+    }
+
+    /// Number of squares for CREDIT (total)
+    private var creditSquareCount: Int {
+        max(1, Int(ceil(totalCredit / Layout.euroPerSquare)))
+    }
+
+    /// Number of squares for BUDGET-PLANIFIE
+    private var budgetPlanifieSquareCount: Int {
+        Int(ceil(min(totalBudgetPlanifie, totalCredit) / Layout.euroPerSquare))
+    }
+
+    /// Number of squares for DEBIT
+    private var debitSquareCount: Int {
+        Int(ceil(min(totalDebit, totalCredit) / Layout.euroPerSquare))
     }
 
     // MARK: - Body
@@ -63,9 +74,8 @@ struct InsightView: View {
         ScrollView {
             VStack(spacing: Layout.sectionSpacing) {
                 if insightViewModel.hasInsights {
-                    legendView
-                    waffleChartView
-                    squareExplanation
+                    insightBoxesSection
+                    creditVisualization
                 } else if insightViewModel.isLoading {
                     loadingView
                 } else {
@@ -79,81 +89,106 @@ struct InsightView: View {
         }
     }
 
-    // MARK: - Waffle Chart View
+    // MARK: - Insight Boxes Section
 
-    private var waffleChartView: some View {
+    private var insightBoxesSection: some View {
+        LazyVGrid(columns: [
+            GridItem(.flexible(), spacing: Layout.boxSpacing),
+            GridItem(.flexible(), spacing: Layout.boxSpacing)
+        ], spacing: Layout.boxSpacing) {
+            ForEach(insightViewModel.insights) { insight in
+                InsightBoxView(insight: insight)
+            }
+        }
+    }
+
+    // MARK: - Credit Visualization
+
+    private var creditVisualization: some View {
         GeometryReader { geometry in
             let availableWidth = geometry.size.width
-            let squaresPerRow = Int(availableWidth / (Layout.squareSize + Layout.squareSpacing))
-            let columns = Array(repeating: GridItem(.fixed(Layout.squareSize), spacing: Layout.squareSpacing), count: max(squaresPerRow, 1))
+            let squaresPerRow = Layout.squaresPerRow
+            let totalSpacing = Layout.squareSpacing * CGFloat(squaresPerRow - 1)
+            let dynamicSquareSize = (availableWidth - totalSpacing) / CGFloat(squaresPerRow)
+            let columns = Array(
+                repeating: GridItem(.fixed(dynamicSquareSize), spacing: Layout.squareSpacing),
+                count: squaresPerRow
+            )
 
             LazyVGrid(columns: columns, spacing: Layout.squareSpacing) {
-                ForEach(allSquares) { square in
-                    RoundedRectangle(cornerRadius: Layout.squareCornerRadius)
-                        .fill(square.color)
-                        .frame(width: Layout.squareSize, height: Layout.squareSize)
-                        .accessibilityLabel("\(square.insight.name), 100€")
+                ForEach(0..<creditSquareCount, id: \.self) { index in
+                    squareView(at: index, size: dynamicSquareSize)
                 }
             }
         }
         .frame(height: calculateChartHeight())
     }
 
-    private func calculateChartHeight() -> CGFloat {
-        let screenWidth = UIScreen.main.bounds.width - 32 // padding
-        let squaresPerRow = Int(screenWidth / (Layout.squareSize + Layout.squareSpacing))
-        let totalSquares = allSquares.count
-        let rows = ceil(Double(totalSquares) / Double(max(squaresPerRow, 1)))
-        return CGFloat(rows) * (Layout.squareSize + Layout.squareSpacing)
-    }
-
-    // MARK: - Legend View
-
-    private var legendView: some View {
-        VStack(alignment: .leading, spacing: Layout.legendSpacing) {
-            ForEach(insightViewModel.insights.sorted(by: { $0.absoluteAmount > $1.absoluteAmount })) { insight in
-                HStack(spacing: 8) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(insightViewModel.color(for: insight))
-                        .frame(width: 20, height: 20)
-
-                    Text(insight.name)
-                        .font(.subheadline)
-                        .foregroundColor(.primary)
-
-                    Spacer()
-
-                    Text(insightViewModel.formattedAbsoluteAmount(for: insight))
-                        .font(.subheadline.bold())
-                        .foregroundColor(.primary)
-
-                    Text("(\(Int(ceil(insight.absoluteAmount / Layout.euroPerSquare))))")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
+    @ViewBuilder
+    private func squareView(at index: Int, size: CGFloat) -> some View {
+        let baseColor: Color = {
+            if index < debitSquareCount {
+                return .red
+            } else if index < budgetPlanifieSquareCount {
+                return .blue
+            } else {
+                return .green
             }
+        }()
+
+        ZStack {
+            // Base fill with gradient for depth
+            RoundedRectangle(cornerRadius: Layout.squareCornerRadius)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            baseColor.opacity(0.7),
+                            baseColor.opacity(0.5)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            // Glass highlight effect (top-left shine)
+            RoundedRectangle(cornerRadius: Layout.squareCornerRadius)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.4),
+                            Color.white.opacity(0.1),
+                            Color.clear
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .center
+                    )
+                )
+
+            // Subtle inner border for glass effect
+            RoundedRectangle(cornerRadius: Layout.squareCornerRadius)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.5),
+                            Color.white.opacity(0.1),
+                            baseColor.opacity(0.3)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
         }
-        .padding()
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+        .frame(width: size, height: size)
+        .shadow(color: baseColor.opacity(0.3), radius: 2, x: 0, y: 1)
     }
 
-    // MARK: - Square Explanation
-
-    private var squareExplanation: some View {
-        HStack {
-            RoundedRectangle(cornerRadius: Layout.squareCornerRadius)
-                .fill(Color.gray)
-                .frame(width: Layout.squareSize, height: Layout.squareSize)
-
-            Text("= 100€")
-                .font(.caption)
-                .foregroundColor(.secondary)
-
-            Spacer()
-        }
-        .padding(.top, 8)
+    private func calculateChartHeight() -> CGFloat {
+        let screenWidth = UIScreen.main.bounds.width - 32
+        let totalSpacing = Layout.squareSpacing * CGFloat(Layout.squaresPerRow - 1)
+        let dynamicSquareSize = (screenWidth - totalSpacing) / CGFloat(Layout.squaresPerRow)
+        let rows = ceil(Double(creditSquareCount) / Double(Layout.squaresPerRow))
+        return CGFloat(rows) * (dynamicSquareSize + Layout.squareSpacing) + 20
     }
 
     // MARK: - Empty & Loading States
@@ -183,12 +218,80 @@ struct InsightView: View {
     }
 }
 
-// MARK: - Insight Square Model
+// MARK: - Insight Box View
 
-struct InsightSquare: Identifiable {
-    let id: String
+struct InsightBoxView: View {
     let insight: Insight
-    let color: Color
+
+    private var insightColor: Color {
+        Color(uiColor: UIColor.getCustomColor(color: insight.color))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(insight.name)
+                .font(.caption.bold())
+                .foregroundColor(insightColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            Text(formatAmount(insight.amount))
+                .font(.title3.bold())
+                .foregroundColor(.primary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(
+            ZStack {
+                // Base fill with gradient for depth
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                insightColor.opacity(0.25),
+                                insightColor.opacity(0.15)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+
+                // Glass highlight effect (top shine)
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.4),
+                                Color.white.opacity(0.1),
+                                Color.clear
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .center
+                        )
+                    )
+
+                // Subtle inner border for glass effect
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.6),
+                                Color.white.opacity(0.2),
+                                insightColor.opacity(0.3)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+            }
+        )
+        .shadow(color: insightColor.opacity(0.2), radius: 4, x: 0, y: 2)
+    }
+
+    private func formatAmount(_ amount: Double) -> String {
+        String(format: "%.0f€", amount)
+    }
 }
 
 // MARK: - Preview

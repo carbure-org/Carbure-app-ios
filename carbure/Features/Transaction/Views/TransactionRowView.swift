@@ -16,14 +16,17 @@ struct TransactionRowView: View {
     // MARK: - Constants
     
     private enum Layout {
-        static let iconSize: CGFloat = 20
-        static let iconPadding: CGFloat = 8
-        static let iconTrailingPadding: CGFloat = 8
-        static let checkmarkSize: CGFloat = 8
-        static let checkmarkPadding: CGFloat = 1
+        static let iconSize: CGFloat = 22
+        static let iconPadding: CGFloat = 10
+        static let iconTrailingPadding: CGFloat = 12
+        static let iconCornerRadius: CGFloat = 10
+        static let checkmarkSize: CGFloat = 10
+        static let checkmarkPadding: CGFloat = 2
         static let rowSpacing: CGFloat = 0
-        static let checkmarkOpacity: Double = 0.6
-        static let infoSpacing: CGFloat = 2
+        static let rowPadding: CGFloat = 12
+        static let rowCornerRadius: CGFloat = 14
+        static let checkmarkOpacity: Double = 0.8
+        static let infoSpacing: CGFloat = 4
     }
     
     // Thresholds for amount display logic
@@ -98,9 +101,56 @@ struct TransactionRowView: View {
         HStack(spacing: Layout.rowSpacing) {
             categoryIconView
             transactionInfoView
-            amountView
             Spacer()
+            amountView
         }
+        .padding(Layout.rowPadding)
+        .background(
+            ZStack {
+                // Base glass fill
+                RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(.systemBackground).opacity(0.9),
+                                Color(.systemBackground).opacity(0.7)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+
+                // Glass highlight
+                RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.3),
+                                Color.white.opacity(0.05),
+                                Color.clear
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .center
+                        )
+                    )
+
+                // Glass border
+                RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.5),
+                                Color.white.opacity(0.1),
+                                categoryColor.opacity(0.2)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.5
+                    )
+            }
+        )
+        .shadow(color: categoryColor.opacity(0.1), radius: 4, x: 0, y: 2)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Strings.accessibilityLabel(transaction.label, formattedAmount, formattedDate))
         .accessibilityHint(isPointed ? Strings.pointedHint : Strings.notPointedHint)
@@ -110,13 +160,41 @@ struct TransactionRowView: View {
     
     private var categoryIconView: some View {
         ZStack(alignment: .bottomTrailing) {
-            Image(systemName: categoryIcon)
-                .font(.headline)
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .padding(Layout.iconPadding)
-                .background(categoryColor)
-                .foregroundColor(.white)
-            
+            ZStack {
+                // Icon background with glass effect
+                RoundedRectangle(cornerRadius: Layout.iconCornerRadius)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                categoryColor.opacity(0.9),
+                                categoryColor.opacity(0.7)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+
+                // Glass highlight
+                RoundedRectangle(cornerRadius: Layout.iconCornerRadius)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.4),
+                                Color.white.opacity(0.1),
+                                Color.clear
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .center
+                        )
+                    )
+
+                // Icon
+                Image(systemName: categoryIcon)
+                    .font(.system(size: Layout.iconSize, weight: .semibold))
+                    .foregroundColor(.white)
+            }
+            .frame(width: Layout.iconSize + Layout.iconPadding * 2, height: Layout.iconSize + Layout.iconPadding * 2)
+
             if isPointed {
                 checkmarkBadge
             }

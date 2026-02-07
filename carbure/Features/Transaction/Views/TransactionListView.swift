@@ -21,7 +21,8 @@ struct TransactionListView: View {
         static let emptyState = NSLocalizedString("No transactions", comment: "Empty state when there are no transactions")
     }
     private enum Layout {
-        static let listCornerRadius: CGFloat = 0
+        static let listSpacing: CGFloat = 8
+        static let listPadding: CGFloat = 12
     }
     
     // MARK: - Computed
@@ -50,10 +51,17 @@ struct TransactionListView: View {
     // MARK: - Components
     
     private var transactionList: some View {
-        List(filteredTransactions, id: \.id) { tx in transactionRow(for: tx) }
-            .listStyle(.plain)
-            .contentMargins(.top, 0, for: .scrollContent)
-            .accessibilityLabel(NSLocalizedString("Transaction list", comment: "Transaction list accessibility label"))
+        ScrollView {
+            LazyVStack(spacing: Layout.listSpacing) {
+                ForEach(filteredTransactions, id: \.id) { tx in
+                    transactionRow(for: tx)
+                }
+            }
+            .padding(.horizontal, Layout.listPadding)
+            .padding(.top, Layout.listSpacing)
+        }
+        .background(Color(.systemGroupedBackground))
+        .accessibilityLabel(NSLocalizedString("Transaction list", comment: "Transaction list accessibility label"))
     }
     
     private var detailPlaceholder: some View {

@@ -18,6 +18,7 @@ struct CategoryListView: View {
     // MARK: - Properties
     let transaction: Transaction
     @State var parentCategory: Int
+    var onComplete: (() -> Void)?
     @EnvironmentObject private var transactionViewModel: TransactionViewModel
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
     @Environment(\.dismiss) private var dismiss
@@ -38,7 +39,9 @@ struct CategoryListView: View {
     // MARK: - Computed Properties
     
     private var filteredCategories: [Category] {
-        categoryViewModel.categories.filter { $0.parent_category == parentCategory }
+        categoryViewModel.categories
+            .filter { $0.parent_category == parentCategory }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
     
     private var isEmpty: Bool {
@@ -101,6 +104,8 @@ struct CategoryListView: View {
                 await transactionViewModel.updateCategory(for: transaction, categoryId: category.id)
                 playSuccessFeedback()
                 dismiss()
+                // Call completion to dismiss parent view (TransactionDetailView)
+                onComplete?()
             }
         }
     }

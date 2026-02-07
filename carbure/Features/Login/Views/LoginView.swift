@@ -47,8 +47,6 @@ struct LoginView: View {
         static let login = NSLocalizedString("Sign In", comment: "Login button")
         static let loggingIn = NSLocalizedString("Signing in...", comment: "Loading state")
         static let orUse = NSLocalizedString("or use", comment: "Biometric separator text")
-        static let enableBiometric = NSLocalizedString("Enable biometric login", comment: "Enable biometric toggle")
-        static let biometricDescription = NSLocalizedString("Use Face ID or Touch ID for future logins", comment: "Biometric toggle description")
     }
 
     // MARK: - Body
@@ -140,71 +138,87 @@ struct LoginView: View {
 
     private var formSection: some View {
         VStack(spacing: Layout.fieldSpacing) {
-            // Server URL field
-            fieldContainer {
-                VStack(alignment: .leading, spacing: 6) {
-                    fieldLabel(Strings.serverURL, icon: "server.rack")
-
-                    TextField(Strings.serverPlaceholder, text: $viewModel.serverURL)
-                        .textFieldStyle(.plain)
-                        .autocapitalization(.none)
-                        .autocorrectionDisabled()
-                        .keyboardType(.URL)
-                        .textContentType(.URL)
-                        .focused($focusedField, equals: .serverURL)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .username }
-                }
-            }
-
-            // Username field
-            fieldContainer {
-                VStack(alignment: .leading, spacing: 6) {
-                    fieldLabel(Strings.username, icon: "person.fill")
-
-                    TextField(Strings.usernamePlaceholder, text: $viewModel.username)
-                        .textFieldStyle(.plain)
-                        .autocapitalization(.none)
-                        .autocorrectionDisabled()
-                        .textContentType(.username)
-                        .focused($focusedField, equals: .username)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .password }
-                }
-            }
-
-            // Password field
-            fieldContainer {
-                VStack(alignment: .leading, spacing: 6) {
-                    fieldLabel(Strings.password, icon: "lock.fill")
-
-                    SecureField(Strings.passwordPlaceholder, text: $viewModel.password)
-                        .textFieldStyle(.plain)
-                        .textContentType(.password)
-                        .focused($focusedField, equals: .password)
-                        .submitLabel(.go)
-                        .onSubmit {
-                            if viewModel.isFormValid {
-                                Task { await viewModel.login() }
-                            }
-                        }
-                }
-            }
-
-            // Biometric toggle (only if device supports biometric)
-            if viewModel.isBiometricAvailable {
-                biometricToggle
-            }
+            // Username + Password in single block
+            credentialsBlock
 
             // Login button
             loginButton
                 .padding(.top, 8)
+
+            // Server URL field (smaller, below)
+            serverURLField
         }
         .padding(24)
         .background(
             RoundedRectangle(cornerRadius: 24)
                 .fill(.ultraThinMaterial)
                 .shadow(color: .black.opacity(0.1), radius: 20, x: 0, y: 10)
+        )
+    }
+
+    private var credentialsBlock: some View {
+        VStack(spacing: 0) {
+            // Username field
+            VStack(alignment: .leading, spacing: 6) {
+                fieldLabel(Strings.username, icon: "person.fill")
+
+                TextField(Strings.usernamePlaceholder, text: $viewModel.username)
+                    .textFieldStyle(.plain)
+                    .autocapitalization(.none)
+                    .autocorrectionDisabled()
+                    .textContentType(.username)
+                    .focused($focusedField, equals: .username)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .password }
+            }
+            .padding(16)
+
+            Divider()
+                .padding(.horizontal, 16)
+
+            // Password field
+            VStack(alignment: .leading, spacing: 6) {
+                fieldLabel(Strings.password, icon: "lock.fill")
+
+                SecureField(Strings.passwordPlaceholder, text: $viewModel.password)
+                    .textFieldStyle(.plain)
+                    .textContentType(.password)
+                    .focused($focusedField, equals: .password)
+                    .submitLabel(.go)
+                    .onSubmit {
+                        if viewModel.isFormValid {
+                            Task { await viewModel.login() }
+                        }
+                    }
+            }
+            .padding(16)
+        }
+        .background(
+            RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                .fill(Color(.systemBackground))
+        )
+    }
+
+    private var serverURLField: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(Strings.serverURL, systemImage: "server.rack")
+                .font(.caption2)
+                .fontWeight(.medium)
+                .foregroundStyle(.secondary)
+
+            TextField(Strings.serverPlaceholder, text: $viewModel.serverURL)
+                .font(.caption)
+                .textFieldStyle(.plain)
+                .autocapitalization(.none)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+                .textContentType(.URL)
+                .focused($focusedField, equals: .serverURL)
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color(.systemBackground).opacity(0.6))
         )
     }
 
@@ -222,33 +236,6 @@ struct LoginView: View {
             .font(.caption)
             .fontWeight(.medium)
             .foregroundStyle(.secondary)
-    }
-
-    private var biometricToggle: some View {
-        fieldContainer {
-            HStack(spacing: 12) {
-                Image(systemName: viewModel.biometricType.iconName)
-                    .font(.system(size: 24))
-                    .foregroundStyle(.pink)
-                    .frame(width: 32)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Strings.enableBiometric)
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-
-                    Text(viewModel.biometricType.displayName)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
-                Toggle("", isOn: $viewModel.isBiometricEnabled)
-                    .labelsHidden()
-                    .tint(.pink)
-            }
-        }
     }
 
     private var loginButton: some View {

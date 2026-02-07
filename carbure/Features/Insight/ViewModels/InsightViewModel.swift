@@ -80,7 +80,30 @@ final class InsightViewModel: ObservableObject {
     var expenseCount: Int {
         expenseInsights.count
     }
-    
+
+    /// Total planned budget (sum of all budget amounts)
+    var totalPlannedBudget: Double {
+        dataManager.budgets.reduce(0) { $0 + $1.budget }
+    }
+
+    /// Ratio of planned budget to total income (0.0 to 1.0)
+    var plannedBudgetRatio: Double {
+        guard totalIncome > 0 else { return 0 }
+        return min(totalPlannedBudget / totalIncome, 1.0)
+    }
+
+    /// Ratio of actual debit to total income (0.0 to 1.0)
+    var debitRatio: Double {
+        guard totalIncome > 0 else { return 0 }
+        return min(totalExpenses / totalIncome, 1.0)
+    }
+
+    /// Ratio of actual debit to planned budget (0.0 to 1.0+)
+    var debitToBudgetRatio: Double {
+        guard totalPlannedBudget > 0 else { return 0 }
+        return totalExpenses / totalPlannedBudget
+    }
+
     // MARK: - Initialization
     
     init() {

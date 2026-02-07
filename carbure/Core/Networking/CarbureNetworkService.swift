@@ -41,7 +41,7 @@ final class CarbureNetworkService: @unchecked Sendable {
 
     private enum Configuration {
         /// Default server URL used when no custom URL is configured.
-        static let defaultBaseURL = "http://192.168.2.2:3002/"
+        static let defaultBaseURL = "http://192.168.2.2:3002/api/"
         /// UserDefaults key for the server URL setting.
         static let serverURLKey = "serverURL"
         /// Valid HTTP status codes for successful responses.

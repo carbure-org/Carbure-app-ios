@@ -47,6 +47,8 @@ struct LoginView: View {
         static let login = NSLocalizedString("Sign In", comment: "Login button")
         static let loggingIn = NSLocalizedString("Signing in...", comment: "Loading state")
         static let orUse = NSLocalizedString("or use", comment: "Biometric separator text")
+        static let enableBiometric = NSLocalizedString("Enable biometric login", comment: "Enable biometric toggle")
+        static let biometricDescription = NSLocalizedString("Use Face ID or Touch ID for future logins", comment: "Biometric toggle description")
     }
 
     // MARK: - Body
@@ -189,6 +191,11 @@ struct LoginView: View {
                 }
             }
 
+            // Biometric toggle (only if device supports biometric)
+            if viewModel.isBiometricAvailable {
+                biometricToggle
+            }
+
             // Login button
             loginButton
                 .padding(.top, 8)
@@ -215,6 +222,33 @@ struct LoginView: View {
             .font(.caption)
             .fontWeight(.medium)
             .foregroundStyle(.secondary)
+    }
+
+    private var biometricToggle: some View {
+        fieldContainer {
+            HStack(spacing: 12) {
+                Image(systemName: viewModel.biometricType.iconName)
+                    .font(.system(size: 24))
+                    .foregroundStyle(.pink)
+                    .frame(width: 32)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Strings.enableBiometric)
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+
+                    Text(viewModel.biometricType.displayName)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+
+                Toggle("", isOn: $viewModel.isBiometricEnabled)
+                    .labelsHidden()
+                    .tint(.pink)
+            }
+        }
     }
 
     private var loginButton: some View {

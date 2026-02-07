@@ -146,7 +146,7 @@ struct MainView: View {
     
     private var transactionsTab: some View {
         NavigationStack {
-            TransactionView(pointedFilter: $pointedFilter)
+            TransactionView(pointedFilter: $pointedFilter, categoryId: -1)
         }
         .tabItem {
             Text(Strings.transactionsTab(transactionCount))

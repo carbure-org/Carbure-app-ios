@@ -59,7 +59,19 @@ struct TransactionRowView: View {
     }
     
     private var formattedDate: String {
-        transaction.date
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "yyyy-MM-dd"
+
+        guard let date = dateFormatter.date(from: transaction.rdate) else {
+            return transaction.rdate
+        }
+
+        let displayFormatter = DateFormatter()
+        displayFormatter.dateStyle = .medium
+        displayFormatter.timeStyle = .none
+        displayFormatter.locale = Locale.current
+
+        return displayFormatter.string(from: date)
     }
     
     private var formattedAmount: String {

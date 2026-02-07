@@ -70,6 +70,7 @@ final class LoginViewModel: ObservableObject {
 
     init() {
         loadServerURL()
+        loadUsername()
         isAuthenticated = networkService.isAuthenticated
     }
 
@@ -93,6 +94,9 @@ final class LoginViewModel: ObservableObject {
                 username: username.trimmingCharacters(in: .whitespaces),
                 password: password
             )
+
+            // Save username for next login
+            saveUsername()
 
             // If biometric is enabled, save credentials to Keychain
             if isBiometricEnabled {
@@ -195,11 +199,19 @@ final class LoginViewModel: ObservableObject {
 
     private func loadServerURL() {
         let storedURL = UserDefaults.standard.string(forKey: "serverURL")
-        serverURL = storedURL ?? "http://192.168.2.2:3002/"
+        serverURL = storedURL ?? "http://192.168.2.2:3002/api/"
     }
 
     private func saveServerURL() {
         UserDefaults.standard.set(serverURL, forKey: "serverURL")
+    }
+
+    private func loadUsername() {
+        username = UserDefaults.standard.string(forKey: "savedUsername") ?? ""
+    }
+
+    private func saveUsername() {
+        UserDefaults.standard.set(username.trimmingCharacters(in: .whitespaces), forKey: "savedUsername")
     }
 
     private func isValidURL(_ urlString: String) -> Bool {

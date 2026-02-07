@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import AudioToolbox
 
 /// Vue de sélection de catégorie utilisée pour recatégoriser une transaction.
 ///
@@ -98,9 +99,19 @@ struct CategoryListView: View {
         } else {
             Task {
                 await transactionViewModel.updateCategory(for: transaction, categoryId: category.id)
+                playSuccessFeedback()
                 dismiss()
             }
         }
+    }
+
+    private func playSuccessFeedback() {
+        // Haptic feedback
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+
+        // System sound (keyboard click / tock sound)
+        AudioServicesPlaySystemSound(1104)
     }
 }
 

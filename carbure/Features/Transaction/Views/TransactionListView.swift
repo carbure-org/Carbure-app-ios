@@ -13,7 +13,7 @@ struct TransactionListView: View {
     @EnvironmentObject private var transactionViewModel: TransactionViewModel
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
     @Binding var pointedFilter: Bool
-    @State var categoryId: Int = -1
+    let categoryId: Int
     
     // MARK: - Constants
     private enum Strings {

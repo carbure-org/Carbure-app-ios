@@ -78,6 +78,7 @@ struct Typography {
     // Insight
     static let insightName = Font.caption
     static let insightAmount = Font.body.weight(.semibold)
+    static let sectionTitle = Font.headline.bold()
 
     // Category list
     static let categoryLabel = Font.custom(FontNames.futuraBold, size: 13)

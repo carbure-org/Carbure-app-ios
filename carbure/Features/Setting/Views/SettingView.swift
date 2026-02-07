@@ -13,7 +13,7 @@ struct SettingView: View {
     // MARK: - Properties
 
     @EnvironmentObject private var loginViewModel: LoginViewModel
-    @AppStorage("serverURL") private var serverURL: String = "http://192.168.2.2:3002/"
+    @AppStorage("serverURL") private var serverURL: String = "http://192.168.2.2:3002/api/"
     @State private var editedURL: String = ""
     @State private var showSaveConfirmation = false
     @State private var isValidURL = true
@@ -44,7 +44,7 @@ struct SettingView: View {
     }
 
     private enum DefaultValues {
-        static let serverURL = "http://192.168.2.2:3002/"
+        static let serverURL = "http://192.168.2.2:3002/api/"
     }
 
     // MARK: - Computed Properties

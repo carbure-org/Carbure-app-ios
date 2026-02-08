@@ -12,6 +12,7 @@ import SwiftUI
 
 /// Navigation destinations available from the menu.
 enum MenuDestination: String, CaseIterable, Identifiable {
+    case bankSync
     case settings
     case about
     case logout
@@ -20,6 +21,7 @@ enum MenuDestination: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .bankSync: return "arrow.triangle.2.circlepath"
         case .settings: return "gearshape.fill"
         case .about: return "info.circle.fill"
         case .logout: return "rectangle.portrait.and.arrow.right"
@@ -28,6 +30,7 @@ enum MenuDestination: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .bankSync: return NSLocalizedString("Sync", comment: "Bank sync menu item")
         case .settings: return NSLocalizedString("Settings", comment: "Settings menu item")
         case .about: return NSLocalizedString("About", comment: "About menu item")
         case .logout: return NSLocalizedString("Logout", comment: "Logout menu item")
@@ -36,6 +39,7 @@ enum MenuDestination: String, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
+        case .bankSync: return .green
         case .settings: return .blue
         case .about: return .purple
         case .logout: return .red
@@ -164,6 +168,8 @@ struct MenuContentView: View {
     @ViewBuilder
     private func destinationView(for destination: MenuDestination) -> some View {
         switch destination {
+        case .bankSync:
+            BankSyncView()
         case .settings:
             SettingView()
         case .about:

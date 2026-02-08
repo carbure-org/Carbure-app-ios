@@ -106,6 +106,18 @@ final class CarbureNetworkService: @unchecked Sendable {
         let token: String
     }
 
+    /// Request body for login API.
+    private struct LoginRequest: Encodable {
+        let username: String
+        let password: String
+        let device: DeviceInfo
+
+        struct DeviceInfo: Encodable {
+            let name: String
+            let token: String
+        }
+    }
+
     /// Authenticate user with username and password.
     ///
     /// - Parameters:
@@ -113,20 +125,28 @@ final class CarbureNetworkService: @unchecked Sendable {
     ///   - password: The user's password.
     /// - Returns: The authentication token.
     /// - Throws: Network or authentication errors.
+    @MainActor
     func login(username: String, password: String) async throws -> String {
         Logger.viewCycle.info("Attempting login for user: \(username)")
 
-        let parameters: Parameters = [
-            "username": username,
-            "password": password
-        ]
+        let deviceService = DeviceService.shared
+        let loginRequest = LoginRequest(
+            username: username,
+            password: password,
+            device: LoginRequest.DeviceInfo(
+                name: deviceService.deviceModelName,
+                token: deviceService.deviceToken ?? ""
+            )
+        )
+
+        Logger.viewCycle.info("Device info - name: \(deviceService.deviceModelName), token: \(deviceService.deviceToken ?? "none")")
 
         return try await withCheckedThrowingContinuation { continuation in
             AF.request(
                 baseURL + Endpoints.login,
                 method: .post,
-                parameters: parameters,
-                encoding: URLEncoding.queryString
+                parameters: loginRequest,
+                encoder: JSONParameterEncoder.default
             )
             .validate(statusCode: Configuration.validStatusCodes)
             .responseDecodable(of: LoginResponse.self) { response in
@@ -154,6 +174,11 @@ final class CarbureNetworkService: @unchecked Sendable {
     var isAuthenticated: Bool {
         guard let token = authToken else { return false }
         return !token.isEmpty
+    }
+
+    /// Get the current session token for external use (e.g., streaming requests).
+    var currentToken: String? {
+        authToken
     }
 
     /// Set the session token (used for biometric login).

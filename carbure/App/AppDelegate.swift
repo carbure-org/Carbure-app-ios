@@ -10,7 +10,8 @@ import UserNotifications
 import OSLog
 
 /// AppDelegate for handling push notifications and app lifecycle events.
-class AppDelegate: NSObject, UIApplicationDelegate {
+@MainActor
+class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
 
     // MARK: - Application Lifecycle
 
@@ -18,9 +19,37 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // Set notification center delegate to handle foreground notifications
+        UNUserNotificationCenter.current().delegate = self
+
         // Request push notification permissions
         registerForPushNotifications()
         return true
+    }
+
+    // MARK: - UNUserNotificationCenterDelegate
+
+    /// Handle notifications when the app is in the foreground.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        // Show banner, play sound, and update badge even when app is in foreground
+        completionHandler([.banner, .sound, .badge])
+    }
+
+    /// Handle user interaction with notifications.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let userInfo = response.notification.request.content.userInfo
+        Logger.viewCycle.info("User tapped notification: \(userInfo)")
+
+        // Handle notification tap here if needed
+        completionHandler()
     }
 
     // MARK: - Push Notification Registration
@@ -54,10 +83,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         let tokenString = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
         Logger.viewCycle.info("APNs device token received: \(tokenString.prefix(20))...")
 
-        // Store the device token using MainActor
-        Task { @MainActor in
-            DeviceService.shared.updateDeviceToken(from: deviceToken)
-        }
+        // Store the device token
+        DeviceService.shared.updateDeviceToken(from: deviceToken)
     }
 
     func application(

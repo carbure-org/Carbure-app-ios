@@ -26,6 +26,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     // MARK: - Push Notification Registration
 
     private func registerForPushNotifications() {
+        Logger.viewCycle.info("Requesting push notification authorization...")
+
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
             if let error = error {
                 Logger.viewCycle.error("Push notification authorization error: \(error.localizedDescription)")
@@ -33,12 +35,12 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             }
 
             if granted {
-                Logger.viewCycle.info("Push notification permission granted")
+                Logger.viewCycle.info("Push notification permission granted, registering for remote notifications...")
                 DispatchQueue.main.async {
                     UIApplication.shared.registerForRemoteNotifications()
                 }
             } else {
-                Logger.viewCycle.info("Push notification permission denied")
+                Logger.viewCycle.info("Push notification permission denied by user")
             }
         }
     }
@@ -49,15 +51,24 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
-        // Store the device token
-        DeviceService.shared.updateDeviceToken(from: deviceToken)
-        Logger.viewCycle.info("APNs device token received: \(DeviceService.shared.deviceToken ?? "nil")")
+        let tokenString = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
+        Logger.viewCycle.info("APNs device token received: \(tokenString.prefix(20))...")
+
+        // Store the device token using MainActor
+        Task { @MainActor in
+            DeviceService.shared.updateDeviceToken(from: deviceToken)
+        }
     }
 
     func application(
         _ application: UIApplication,
         didFailToRegisterForRemoteNotificationsWithError error: Error
     ) {
+        // This is expected on the iOS Simulator - push notifications don't work there
+        #if targetEnvironment(simulator)
+        Logger.viewCycle.info("Push notifications not available on Simulator (expected)")
+        #else
         Logger.viewCycle.error("Failed to register for remote notifications: \(error.localizedDescription)")
+        #endif
     }
 }

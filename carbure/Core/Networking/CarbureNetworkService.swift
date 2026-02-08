@@ -134,12 +134,12 @@ final class CarbureNetworkService: @unchecked Sendable {
             username: username,
             password: password,
             device: LoginRequest.DeviceInfo(
-                name: deviceService.deviceModelName,
+                name: deviceService.deviceModelIdentifier,
                 token: deviceService.deviceToken ?? ""
             )
         )
 
-        Logger.viewCycle.info("Device info - name: \(deviceService.deviceModelName), token: \(deviceService.deviceToken ?? "none")")
+        Logger.viewCycle.info("Device info - name: \(deviceService.deviceModelIdentifier), token: \(deviceService.deviceToken ?? "none")")
 
         return try await withCheckedThrowingContinuation { continuation in
             AF.request(

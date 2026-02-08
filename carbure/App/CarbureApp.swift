@@ -17,6 +17,10 @@ import SwiftUI
 /// - Provide the main scene (`WindowGroup`) and navigation root.
 struct CarbureApp: App {
 
+    // MARK: - App Delegate
+
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
     // MARK: - Shared ViewModels
 
     @StateObject private var transactionViewModel = TransactionViewModel()

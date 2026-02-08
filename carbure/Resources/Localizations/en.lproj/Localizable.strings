@@ -157,11 +157,25 @@
 /* ============================================
    MenuView.swift
    ============================================ */
+"Sync" = "Sync";
 "Settings" = "Settings";
 "About" = "About";
 "Logout" = "Logout";
 "Close" = "Close";
 "Personal Finance" = "Personal Finance";
+
+/* ============================================
+   BankSyncView.swift
+   ============================================ */
+"Start Sync" = "Start Sync";
+"Syncing..." = "Syncing...";
+"Sync completed" = "Sync completed";
+"Sync failed" = "Sync failed";
+"Press Start to synchronize with your bank" = "Press Start to synchronize with your bank";
+"Not authenticated. Please log in again." = "Not authenticated. Please log in again.";
+"Invalid server URL." = "Invalid server URL.";
+"Invalid response from server." = "Invalid response from server.";
+"Server error (code %d)" = "Server error (code %d)";
 
 /* ============================================
    SettingView.swift
@@ -177,6 +191,12 @@
 "Security" = "Security";
 "Biometric Authentication" = "Biometric Authentication";
 "Use Face ID or Touch ID to quickly sign in to Carbure" = "Use Face ID or Touch ID to quickly sign in to Carbure";
+"Notifications" = "Notifications";
+"Test Push Notification" = "Test Push Notification";
+"Send a test notification to this device" = "Send a test notification to this device";
+"Sending..." = "Sending...";
+"Notification sent!" = "Notification sent!";
+"Failed to send notification" = "Failed to send notification";
 
 /* ============================================
    AboutView.swift

@@ -158,11 +158,25 @@
 /* ============================================
    MenuView.swift
    ============================================ */
+"Sync" = "Synchronisation";
 "Settings" = "Paramètres";
 "About" = "À propos";
 "Logout" = "Déconnexion";
 "Close" = "Fermer";
 "Personal Finance" = "Finances personnelles";
+
+/* ============================================
+   BankSyncView.swift
+   ============================================ */
+"Start Sync" = "Démarrer la synchronisation";
+"Syncing..." = "Synchronisation...";
+"Sync completed" = "Synchronisation terminée";
+"Sync failed" = "Synchronisation échouée";
+"Press Start to synchronize with your bank" = "Appuyez sur Démarrer pour synchroniser avec votre banque";
+"Not authenticated. Please log in again." = "Non authentifié. Veuillez vous reconnecter.";
+"Invalid server URL." = "URL du serveur invalide.";
+"Invalid response from server." = "Réponse invalide du serveur.";
+"Server error (code %d)" = "Erreur serveur (code %d)";
 
 /* ============================================
    SettingView.swift
@@ -179,6 +193,12 @@
 "Biometric Authentication" = "Authentification biométrique";
 "Use Face ID or Touch ID to quickly sign in to Carbure" = "Utilisez Face ID ou Touch ID pour vous connecter rapidement à Carbure";
 "Biometric authentication is not available on this device" = "L'authentification biométrique n'est pas disponible sur cet appareil";
+"Notifications" = "Notifications";
+"Test Push Notification" = "Tester les notifications Push";
+"Send a test notification to this device" = "Envoyer une notification de test à cet appareil";
+"Sending..." = "Envoi en cours...";
+"Notification sent!" = "Notification envoyée !";
+"Failed to send notification" = "Échec de l'envoi de la notification";
 
 /* ============================================
    AboutView.swift

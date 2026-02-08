@@ -8,6 +8,13 @@
 
 import SwiftUI
 
+// MARK: - Push Test Result
+
+enum PushTestResult {
+    case success
+    case failure(String)
+}
+
 struct SettingView: View {
 
     // MARK: - Properties
@@ -17,6 +24,8 @@ struct SettingView: View {
     @State private var editedURL: String = ""
     @State private var showSaveConfirmation = false
     @State private var isValidURL = true
+    @State private var isSendingPush = false
+    @State private var pushTestResult: PushTestResult?
     @FocusState private var isURLFieldFocused: Bool
 
     // MARK: - Constants
@@ -41,6 +50,12 @@ struct SettingView: View {
         static let biometricAuth = NSLocalizedString("Biometric Authentication", comment: "Biometric auth toggle label")
         static let biometricDescription = NSLocalizedString("Use Face ID or Touch ID to quickly sign in to Carbure", comment: "Biometric auth description")
         static let biometricNotAvailable = NSLocalizedString("Biometric authentication is not available on this device", comment: "Biometric not available message")
+        static let notificationsSection = NSLocalizedString("Notifications", comment: "Notifications section title")
+        static let testPush = NSLocalizedString("Test Push Notification", comment: "Test push button")
+        static let testPushDescription = NSLocalizedString("Send a test notification to this device", comment: "Test push description")
+        static let sending = NSLocalizedString("Sending...", comment: "Sending status")
+        static let pushSent = NSLocalizedString("Notification sent!", comment: "Push sent confirmation")
+        static let pushFailed = NSLocalizedString("Failed to send notification", comment: "Push failed message")
     }
 
     private enum DefaultValues {
@@ -64,6 +79,7 @@ struct SettingView: View {
             serverSection
             currentServerSection
             biometricSection
+            notificationsSection
             resetSection
         }
         .listStyle(.insetGrouped)
@@ -212,6 +228,58 @@ struct SettingView: View {
         }
     }
 
+    private var notificationsSection: some View {
+        Section {
+            Button {
+                Task {
+                    await testPushNotification()
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "bell.badge.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(.orange)
+                        .frame(width: 24)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Strings.testPush)
+                            .font(.body)
+                            .foregroundStyle(.primary)
+
+                        if isSendingPush {
+                            Text(Strings.sending)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else if let result = pushTestResult {
+                            switch result {
+                            case .success:
+                                Text(Strings.pushSent)
+                                    .font(.caption)
+                                    .foregroundStyle(.green)
+                            case .failure(let message):
+                                Text(message)
+                                    .font(.caption)
+                                    .foregroundStyle(.red)
+                            }
+                        }
+                    }
+
+                    Spacer()
+
+                    if isSendingPush {
+                        ProgressView()
+                            .scaleEffect(0.8)
+                    }
+                }
+            }
+            .disabled(isSendingPush)
+        } header: {
+            Text(Strings.notificationsSection)
+        } footer: {
+            Text(Strings.testPushDescription)
+        }
+    }
+
     private var resetSection: some View {
         Section {
             Button(role: .destructive) {
@@ -301,6 +369,46 @@ struct SettingView: View {
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
             showSaveConfirmation = true
         }
+    }
+
+    @MainActor
+    private func testPushNotification() async {
+        guard let token = CarbureNetworkService.shared.currentToken else {
+            pushTestResult = .failure(Strings.pushFailed)
+            return
+        }
+
+        guard let url = URL(string: serverURL + "device/push") else {
+            pushTestResult = .failure(Strings.pushFailed)
+            return
+        }
+
+        isSendingPush = true
+        pushTestResult = nil
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+
+        do {
+            let (_, response) = try await URLSession.shared.data(for: request)
+
+            if let httpResponse = response as? HTTPURLResponse,
+               (200...299).contains(httpResponse.statusCode) {
+                pushTestResult = .success
+
+                // Haptic feedback
+                let generator = UINotificationFeedbackGenerator()
+                generator.notificationOccurred(.success)
+            } else {
+                pushTestResult = .failure(Strings.pushFailed)
+            }
+        } catch {
+            pushTestResult = .failure(Strings.pushFailed)
+        }
+
+        isSendingPush = false
     }
 }
 

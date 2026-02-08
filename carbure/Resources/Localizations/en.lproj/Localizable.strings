@@ -197,6 +197,8 @@
 "Sending..." = "Sending...";
 "Notification sent!" = "Notification sent!";
 "Failed to send notification" = "Failed to send notification";
+"Push notifications not available" = "Push notifications not available";
+"Enable notifications in Settings to test push" = "Enable notifications in Settings to test push";
 
 /* ============================================
    AboutView.swift

@@ -56,6 +56,8 @@ struct SettingView: View {
         static let sending = NSLocalizedString("Sending...", comment: "Sending status")
         static let pushSent = NSLocalizedString("Notification sent!", comment: "Push sent confirmation")
         static let pushFailed = NSLocalizedString("Failed to send notification", comment: "Push failed message")
+        static let pushNotAvailable = NSLocalizedString("Push notifications not available", comment: "Push not available message")
+        static let pushNotAvailableDescription = NSLocalizedString("Enable notifications in Settings to test push", comment: "Push not available description")
     }
 
     private enum DefaultValues {
@@ -70,6 +72,10 @@ struct SettingView: View {
 
     private var canSave: Bool {
         hasChanges && isValidURL && !editedURL.isEmpty
+    }
+
+    private var hasDeviceToken: Bool {
+        DeviceService.shared.deviceToken != nil
     }
 
     // MARK: - Body
@@ -230,53 +236,66 @@ struct SettingView: View {
 
     private var notificationsSection: some View {
         Section {
-            Button {
-                Task {
-                    await testPushNotification()
-                }
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "bell.badge.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(.orange)
-                        .frame(width: 24)
+            if hasDeviceToken {
+                Button {
+                    Task {
+                        await testPushNotification()
+                    }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "bell.badge.fill")
+                            .font(.system(size: 20))
+                            .foregroundStyle(.orange)
+                            .frame(width: 24)
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Strings.testPush)
-                            .font(.body)
-                            .foregroundStyle(.primary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Strings.testPush)
+                                .font(.body)
+                                .foregroundStyle(.primary)
 
-                        if isSendingPush {
-                            Text(Strings.sending)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        } else if let result = pushTestResult {
-                            switch result {
-                            case .success:
-                                Text(Strings.pushSent)
+                            if isSendingPush {
+                                Text(Strings.sending)
                                     .font(.caption)
-                                    .foregroundStyle(.green)
-                            case .failure(let message):
-                                Text(message)
-                                    .font(.caption)
-                                    .foregroundStyle(.red)
+                                    .foregroundStyle(.secondary)
+                            } else if let result = pushTestResult {
+                                switch result {
+                                case .success:
+                                    Text(Strings.pushSent)
+                                        .font(.caption)
+                                        .foregroundStyle(.green)
+                                case .failure(let message):
+                                    Text(message)
+                                        .font(.caption)
+                                        .foregroundStyle(.red)
+                                }
                             }
                         }
-                    }
 
-                    Spacer()
+                        Spacer()
 
-                    if isSendingPush {
-                        ProgressView()
-                            .scaleEffect(0.8)
+                        if isSendingPush {
+                            ProgressView()
+                                .scaleEffect(0.8)
+                        }
                     }
                 }
+                .disabled(isSendingPush)
+            } else {
+                HStack(spacing: 12) {
+                    Image(systemName: "bell.slash.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 24)
+
+                    Text(Strings.pushNotAvailable)
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                }
             }
-            .disabled(isSendingPush)
         } header: {
             Text(Strings.notificationsSection)
         } footer: {
-            Text(Strings.testPushDescription)
+            Text(hasDeviceToken ? Strings.testPushDescription : Strings.pushNotAvailableDescription)
         }
     }
 

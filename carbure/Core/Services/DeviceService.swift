@@ -7,6 +7,7 @@
 
 import Foundation
 import UIKit
+import OSLog
 
 /// Service for managing device information and push notification tokens.
 @MainActor
@@ -16,10 +17,24 @@ final class DeviceService {
 
     static let shared = DeviceService()
 
+    // MARK: - Constants
+
+    private enum Keys {
+        static let deviceToken = "devicePushToken"
+    }
+
     // MARK: - Properties
 
     /// The device token for push notifications.
-    private(set) var deviceToken: String?
+    /// Persisted in UserDefaults to be available immediately on app launch.
+    private(set) var deviceToken: String? {
+        didSet {
+            if let token = deviceToken {
+                UserDefaults.standard.set(token, forKey: Keys.deviceToken)
+                Logger.viewCycle.info("Device token persisted to UserDefaults")
+            }
+        }
+    }
 
     /// The device model name (e.g., "iPhone 15 Pro").
     var deviceName: String {
@@ -95,7 +110,13 @@ final class DeviceService {
 
     // MARK: - Initialization
 
-    private init() {}
+    private init() {
+        // Load persisted device token from UserDefaults
+        if let persistedToken = UserDefaults.standard.string(forKey: Keys.deviceToken) {
+            deviceToken = persistedToken
+            Logger.viewCycle.info("Device token loaded from UserDefaults: \(persistedToken.prefix(20))...")
+        }
+    }
 
     // MARK: - Methods
 
@@ -103,5 +124,6 @@ final class DeviceService {
     func updateDeviceToken(from tokenData: Data) {
         let token = tokenData.map { String(format: "%02.2hhx", $0) }.joined()
         deviceToken = token
+        Logger.viewCycle.info("Device token updated: \(token.prefix(20))...")
     }
 }

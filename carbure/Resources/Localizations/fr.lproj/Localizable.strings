@@ -199,6 +199,8 @@
 "Sending..." = "Envoi en cours...";
 "Notification sent!" = "Notification envoyée !";
 "Failed to send notification" = "Échec de l'envoi de la notification";
+"Push notifications not available" = "Notifications Push non disponibles";
+"Enable notifications in Settings to test push" = "Activez les notifications dans Réglages pour tester";
 
 /* ============================================
    AboutView.swift

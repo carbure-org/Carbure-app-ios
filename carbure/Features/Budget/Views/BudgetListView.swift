@@ -29,9 +29,10 @@ struct BudgetListView: View {
 
     // MARK: - Computed Properties
 
-    private var debitBudgets: [Budget] {
+    /// All budgets for the month, including the "hors budget" category.
+    /// Budgets with no allocated amount are pushed to the bottom of the list.
+    private var sortedBudgets: [Budget] {
         budgetViewModel.budgets
-            .filter { categoryViewModel.category(for: $0.id).type == "DEBIT" }
             .sorted { lhs, rhs in
                 if lhs.budget == 0 && rhs.budget != 0 {
                     return false
@@ -63,7 +64,7 @@ struct BudgetListView: View {
     private var budgetList: some View {
         ScrollView {
             LazyVStack(spacing: Layout.listSpacing) {
-                ForEach(debitBudgets) { budget in
+                ForEach(sortedBudgets) { budget in
                     NavigationLink {
                         BudgetDetailView(budget: .constant(budget), pointedFilter: $pointedFilter, date: $date)
                             .environmentObject(budgetViewModel)

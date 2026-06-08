@@ -107,6 +107,8 @@ final class CarbureNetworkService: @unchecked Sendable {
     }
 
     /// Request body for login API.
+    ///
+    /// Sent as a JSON body: credentials plus the device info object (for push notifications).
     private struct LoginRequest: Encodable {
         let username: String
         let password: String

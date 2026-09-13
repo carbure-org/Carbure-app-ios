@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import Charts
 
 /// Month-by-month evolution of income, planned budget and spending over the last two years.
 struct TrendView: View {
@@ -14,14 +13,19 @@ struct TrendView: View {
     // MARK: - Properties
 
     @StateObject private var viewModel = TrendViewModel()
+    /// Month the reader is scrubbing on the chart, `nil` when they are not touching it.
+    @State private var selectedMonth: Date?
 
     // MARK: - Constants
 
     private enum Layout {
         static let sectionSpacing: CGFloat = 20
-        static let chartHeight: CGFloat = 260
-        static let lineWidth: CGFloat = 2
-        static let symbolSize: CGFloat = 28
+        static let chartHeight: CGFloat = 280
+        static let readoutRowSpacing: CGFloat = 6
+        static let readoutSpacing: CGFloat = 2
+        static let readoutPaddingHorizontal: CGFloat = 14
+        static let readoutPaddingVertical: CGFloat = 8
+        static let readoutCornerRadius: CGFloat = 10
         static let legendSpacing: CGFloat = 10
         static let legendDotSize: CGFloat = 10
         static let legendItemSpacing: CGFloat = 6
@@ -37,7 +41,8 @@ struct TrendView: View {
         static let stateIconSize: CGFloat = 50
         static let statePadding: CGFloat = 40
         static let progressBarWidth: CGFloat = 220
-        static let axisMonthStride: Int = 3
+        /// Share of a month's slot filled by its bars, the rest being the gap between months.
+        static let monthSlotFill: Double = 0.8
     }
 
     private enum Strings {
@@ -45,9 +50,8 @@ struct TrendView: View {
         static func subtitle(_ months: Int) -> String {
             String(format: NSLocalizedString("Last %d months", comment: "Trend period subtitle"), months)
         }
-        static let monthAxis = NSLocalizedString("Month", comment: "Chart axis name")
-        static let amountAxis = NSLocalizedString("Amount", comment: "Chart axis name")
-        static let seriesAxis = NSLocalizedString("Series", comment: "Chart series name")
+        static let saved = NSLocalizedString("Set aside", comment: "Centre readout label, positive balance")
+        static let overspent = NSLocalizedString("Overspent", comment: "Centre readout label, negative balance")
         static let loading = NSLocalizedString("Loading your history...", comment: "Trend loading message")
         static let loadFailed = NSLocalizedString("Unable to load your history", comment: "Trend failure message")
         static let retry = NSLocalizedString("Retry", comment: "Retry button")
@@ -120,63 +124,60 @@ struct TrendView: View {
                 .font(Typography.detail)
                 .foregroundStyle(.secondary)
 
+            readout
             chart
             legend
         }
     }
 
+    /// Income rises above the axis in green, spending is mirrored below it in red, and
+    /// the figure at the centre says what the gap between them came to that month.
+    ///
+    /// The whole period is on screen at once: the question is the shape over time, not
+    /// any single month, and scrubbing moves the centre figure from month to month.
     private var chart: some View {
-        Chart {
-            ForEach(viewModel.populatedTrends) { trend in
-                ForEach(viewModel.plottedSeries) { series in
-                    LineMark(
-                        x: .value(Strings.monthAxis, trend.month, unit: .month),
-                        y: .value(Strings.amountAxis, series.value(in: trend))
-                    )
-                    .foregroundStyle(by: .value(Strings.seriesAxis, series.title))
-                    .lineStyle(StrokeStyle(lineWidth: Layout.lineWidth, lineJoin: .round))
-                    .interpolationMethod(.monotone)
-                    .symbol(by: .value(Strings.seriesAxis, series.title))
-                    .symbolSize(Layout.symbolSize)
-                    .accessibilityLabel(monthLabel(trend.month))
-                    .accessibilityValue(
-                        Strings.chartValue(
-                            monthLabel(trend.month),
-                            series.title,
-                            AmountFormatter.wholeCurrency(series.value(in: trend))
-                        )
-                    )
-                }
-            }
-        }
-        .chartForegroundStyleScale(seriesColorScale)
-        .chartLegend(.hidden)
-        .chartXAxis {
-            AxisMarks(values: .stride(by: .month, count: Layout.axisMonthStride)) { value in
-                AxisGridLine()
-                AxisValueLabel(format: .dateTime.month(.narrow).year(.twoDigits))
-            }
-        }
-        .chartYAxis {
-            AxisMarks { value in
-                AxisGridLine()
-                AxisValueLabel {
-                    if let amount = value.as(Double.self) {
-                        Text(AmountFormatter.compactCurrency(amount))
-                    }
-                }
-            }
-        }
+        TrendChartView(
+            trends: viewModel.populatedTrends,
+            balancePoints: viewModel.balancePoints,
+            visibleSeries: viewModel.visibleSeries,
+            valueRange: viewModel.plottedValueRange,
+            focusedTrend: focusedTrend,
+            selectedMonth: $selectedMonth
+        )
         .frame(height: Layout.chartHeight)
     }
 
-    /// Maps each series title to its colour, so hiding a series keeps the others' colours.
-    private var seriesColorScale: KeyValuePairs<String, Color> {
-        [
-            TrendSeries.credit.title: TrendSeries.credit.color,
-            TrendSeries.plannedBudget.title: TrendSeries.plannedBudget.color,
-            TrendSeries.debit.title: TrendSeries.debit.color
-        ]
+    // MARK: - Readout
+
+    /// Month whose balance is shown above the chart: the one being scrubbed, else the latest.
+    private var focusedTrend: MonthlyTrend? {
+        guard let selectedMonth else { return viewModel.latestTrend }
+        return viewModel.trend(nearest: selectedMonth)
+    }
+
+    /// Sits above the plot rather than inside it, so no part of the chart is covered.
+    @ViewBuilder
+    private var readout: some View {
+        if let trend = focusedTrend {
+            let isPositive = trend.balance >= 0
+
+            HStack(alignment: .firstTextBaseline, spacing: Layout.readoutRowSpacing) {
+                Text(AmountFormatter.signedCurrency(trend.balance))
+                    .font(Typography.insightAmount)
+                    .foregroundStyle(isPositive ? TrendSeries.gainColor : TrendSeries.lossColor)
+
+                Text(isPositive ? Strings.saved : Strings.overspent)
+                    .font(Typography.detail)
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Text(monthLabel(trend.month))
+                    .font(Typography.detail)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 
     private var legend: some View {
@@ -188,9 +189,7 @@ struct TrendView: View {
                     viewModel.toggle(series)
                 } label: {
                     HStack(spacing: Layout.legendItemSpacing) {
-                        Circle()
-                            .fill(series.color)
-                            .frame(width: Layout.legendDotSize, height: Layout.legendDotSize)
+                        legendSwatch(for: series)
 
                         Text(series.title)
                             .font(Typography.detail)
@@ -203,6 +202,29 @@ struct TrendView: View {
             }
 
             Spacer()
+        }
+    }
+
+    @ViewBuilder
+    private func legendSwatch(for series: TrendSeries) -> some View {
+        if series == .balance {
+            // Split swatch: the balance is blue when kept, orange when overspent.
+            Circle()
+                .fill(
+                    LinearGradient(
+                        stops: [
+                            .init(color: TrendSeries.gainColor, location: 0.5),
+                            .init(color: TrendSeries.lossColor, location: 0.5)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: Layout.legendDotSize, height: Layout.legendDotSize)
+        } else {
+            Circle()
+                .fill(series.color)
+                .frame(width: Layout.legendDotSize, height: Layout.legendDotSize)
         }
     }
 
@@ -270,7 +292,7 @@ struct TrendView: View {
             summaryCard(
                 title: Strings.overBudget,
                 value: Strings.overBudgetValue(viewModel.overBudgetCount, viewModel.populatedTrends.count),
-                tint: TrendSeries.plannedBudget.color
+                tint: .blue
             )
 
             if let highest = viewModel.highestSpendingMonth {
@@ -393,20 +415,31 @@ struct TrendView: View {
 }
 
 #Preview("Trend - with data") {
+    // Shaped like real data: mostly balanced months, one exceptional income, and a few
+    // months in deficit so the negative balance bars are visible.
     let calendar = Calendar.current
     let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: Date())) ?? Date()
-    let sample = (0..<TrendViewModel.monthCount).compactMap { offset -> MonthlyTrend? in
-        guard let month = calendar.date(byAdding: .month, value: -offset, to: thisMonth) else { return nil }
-        let wave = Double((offset * 37) % 400)
-        return MonthlyTrend(
-            month: month,
-            credit: 3200 + wave,
-            plannedBudget: 2400,
-            debit: 1900 + wave
-        )
-    }.reversed()
+    let figures: [(credit: Double, budget: Double, debit: Double)] = [
+        (7800, 6500, 6400), (8100, 6500, 5900), (9600, 7500, 8000), (50, 6500, 5900),
+        (7300, 6800, 5950), (7850, 6400, 5970), (7150, 6600, 7140), (21980, 0, 7300),
+        (8960, 0, 9650), (8030, 0, 11590), (8160, 0, 6680), (40, 0, 10070),
+        (5550, 6250, 6110), (7380, 4790, 5240), (8230, 6890, 8530), (10050, 8800, 8360),
+        (7600, 6500, 7470), (8200, 7410, 6900), (7340, 6730, 6550), (24630, 6830, 7900),
+        (7960, 6790, 7080), (12520, 8180, 9240), (40, 0, 8710), (8190, 7260, 4410)
+    ]
 
-    CarbureDataManager.shared.setPreviewMonthlyTrends(Array(sample))
+    let sample = figures.enumerated().compactMap { index, month -> MonthlyTrend? in
+        let offset = figures.count - 1 - index
+        guard let date = calendar.date(byAdding: .month, value: -offset, to: thisMonth) else { return nil }
+        return MonthlyTrend(
+            month: date,
+            credit: month.credit,
+            plannedBudget: month.budget,
+            debit: month.debit
+        )
+    }
+
+    CarbureDataManager.shared.setPreviewMonthlyTrends(sample)
 
     return NavigationStack {
         TrendView()

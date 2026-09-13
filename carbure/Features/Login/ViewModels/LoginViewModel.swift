@@ -36,6 +36,16 @@ final class LoginViewModel: ObservableObject {
     private let networkService = CarbureNetworkService.shared
     private let keychainService = KeychainService.shared
     private let biometricService = BiometricAuthService.shared
+    /// Store holding the server URL and the last username.
+    /// Injectable so tests run against their own suite instead of whatever the app
+    /// happens to have persisted on the device.
+    private let defaults: UserDefaults
+
+    // MARK: - Constants
+
+    private enum Keys {
+        static let savedUsername = "savedUsername"
+    }
 
     // MARK: - Computed Properties
 
@@ -68,7 +78,8 @@ final class LoginViewModel: ObservableObject {
 
     // MARK: - Initialization
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         loadServerURL()
         loadUsername()
         isAuthenticated = networkService.isAuthenticated
@@ -198,20 +209,20 @@ final class LoginViewModel: ObservableObject {
     // MARK: - Private Methods
 
     private func loadServerURL() {
-        let storedURL = UserDefaults.standard.string(forKey: ServerConfiguration.userDefaultsKey)
+        let storedURL = defaults.string(forKey: ServerConfiguration.userDefaultsKey)
         serverURL = storedURL ?? ServerConfiguration.defaultBaseURL
     }
 
     private func saveServerURL() {
-        UserDefaults.standard.set(serverURL, forKey: ServerConfiguration.userDefaultsKey)
+        defaults.set(serverURL, forKey: ServerConfiguration.userDefaultsKey)
     }
 
     private func loadUsername() {
-        username = UserDefaults.standard.string(forKey: "savedUsername") ?? ""
+        username = defaults.string(forKey: Keys.savedUsername) ?? ""
     }
 
     private func saveUsername() {
-        UserDefaults.standard.set(username.trimmingCharacters(in: .whitespaces), forKey: "savedUsername")
+        defaults.set(username.trimmingCharacters(in: .whitespaces), forKey: Keys.savedUsername)
     }
 
     private func isValidURL(_ urlString: String) -> Bool {

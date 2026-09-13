@@ -6,6 +6,7 @@
 //
 
 import XCTest
+import SwiftUI
 @testable import carbure
 
 @MainActor
@@ -157,17 +158,19 @@ final class TrendViewModelTests: XCTestCase {
 
     func testToggle_KeepsAtLeastOneSeriesVisible() {
         sut.toggle(.credit)
-        sut.toggle(.plannedBudget)
         sut.toggle(.debit)
+        sut.toggle(.balance)
 
         // The last one must stay: an empty chart is not a useful state.
-        XCTAssertEqual(sut.visibleSeries, [.debit])
+        XCTAssertEqual(sut.visibleSeries, [.balance])
     }
 
     func testPlottedSeries_KeepsDeclarationOrder() {
-        sut.toggle(.plannedBudget)
+        XCTAssertEqual(sut.plottedSeries, [.credit, .debit, .balance])
 
-        XCTAssertEqual(sut.plottedSeries, [.credit, .debit])
+        sut.toggle(.debit)
+
+        XCTAssertEqual(sut.plottedSeries, [.credit, .balance])
     }
 
     // MARK: - Series Value Tests
@@ -176,19 +179,165 @@ final class TrendViewModelTests: XCTestCase {
         let trend = MonthlyTrend(month: Date(), credit: 3000, plannedBudget: 2000, debit: 1500)
 
         XCTAssertEqual(TrendSeries.credit.value(in: trend), 3000)
-        XCTAssertEqual(TrendSeries.plannedBudget.value(in: trend), 2000)
         XCTAssertEqual(TrendSeries.debit.value(in: trend), 1500)
+        XCTAssertEqual(TrendSeries.balance.value(in: trend), 1500)
     }
 
-    // MARK: - Maximum Value Tests
+    func testPlottedValue_MirrorsSpendingBelowTheAxis() {
+        let trend = MonthlyTrend(month: Date(), credit: 3000, plannedBudget: 2000, debit: 1500)
 
-    func testMaximumPlottedValue_OnlyConsidersVisibleSeries() {
-        sut.setPreviewTrends(mockTrends(debits: [1500], credit: 5000, plannedBudget: 2000))
+        XCTAssertEqual(TrendSeries.credit.plottedValue(in: trend), 3000)
+        XCTAssertEqual(TrendSeries.debit.plottedValue(in: trend), -1500)
+        XCTAssertEqual(TrendSeries.balance.plottedValue(in: trend), 1500)
+    }
 
-        XCTAssertEqual(sut.maximumPlottedValue, 5000)
+    func testPlottedValue_ForBalance_IsNegativeWhenOverspent() {
+        let trend = MonthlyTrend(month: Date(), credit: 1000, plannedBudget: 2000, debit: 1600)
 
+        XCTAssertEqual(TrendSeries.balance.plottedValue(in: trend), -600)
+    }
+
+    // MARK: - Series Colour Tests
+
+    func testLegendColors_AreDistinctPerSeries() {
+        XCTAssertEqual(TrendSeries.credit.color, .green)
+        XCTAssertEqual(TrendSeries.debit.color, .red)
+        // The balance has two fills, the legend shows its gain colour.
+        XCTAssertEqual(TrendSeries.balance.color, TrendSeries.gainColor)
+    }
+
+    func testGainAndLossColors_AreDistinctFromTheAreas() {
+        XCTAssertNotEqual(TrendSeries.gainColor, TrendSeries.lossColor)
+        XCTAssertNotEqual(TrendSeries.gainColor, TrendSeries.credit.color)
+        XCTAssertNotEqual(TrendSeries.lossColor, TrendSeries.debit.color)
+    }
+
+    // MARK: - Plotted Range Tests
+
+    func testPlottedValueRange_SpansBothAreas() {
+        sut.setPreviewTrends(mockTrends(debits: [1500], credit: 5000))
+
+        let range = sut.plottedValueRange
+
+        XCTAssertLessThan(range.lowerBound, -1500)
+        XCTAssertGreaterThan(range.upperBound, 5000)
+    }
+
+    func testPlottedValueRange_AlwaysIncludesZero() {
+        // The two areas face each other across zero, so it must stay inside the domain.
+        sut.setPreviewTrends(mockTrends(debits: [1500], credit: 5000))
+
+        XCTAssertTrue(sut.plottedValueRange.contains(0))
+    }
+
+    func testPlottedValueRange_ShrinksWhenTheIncomeAreaIsHidden() {
+        sut.setPreviewTrends(mockTrends(debits: [1500], credit: 5000))
         sut.toggle(.credit)
 
-        XCTAssertEqual(sut.maximumPlottedValue, 2000)
+        // Income reached 5000; without it the top is the balance, far lower.
+        XCTAssertLessThan(sut.plottedValueRange.upperBound, 5000)
+    }
+
+    func testPlottedValueRange_WithNoData_ReturnsANonEmptyRange() {
+        sut.setPreviewTrends([])
+
+        XCTAssertFalse(sut.plottedValueRange.isEmpty)
+    }
+
+    // MARK: - Focused Month Tests
+
+    func testLatestTrend_ReturnsTheMostRecentPopulatedMonth() {
+        let trends = mockTrends(debits: [1, 2, 3])
+        sut.setPreviewTrends(trends)
+
+        XCTAssertEqual(sut.latestTrend, trends.last)
+    }
+
+    func testLatestTrend_WithNoData_ReturnsNil() {
+        sut.setPreviewTrends([])
+
+        XCTAssertNil(sut.latestTrend)
+    }
+
+    func testTrendNearest_ResolvesAScrubToTheClosestMonth() {
+        let trends = mockTrends(debits: [1, 2, 3])
+        sut.setPreviewTrends(trends)
+
+        // A few days past the second month still resolves to it.
+        let scrub = trends[1].month.addingTimeInterval(60 * 60 * 24 * 3)
+
+        XCTAssertEqual(sut.trend(nearest: scrub), trends[1])
+    }
+
+    func testTrendNearest_WithNoData_ReturnsNil() {
+        sut.setPreviewTrends([])
+
+        XCTAssertNil(sut.trend(nearest: Date()))
+    }
+
+    // MARK: - Balance Curve Tests
+
+    func testBalancePoints_WithoutCrossing_KeepsOnePointPerMonth() {
+        let trends = mockTrends(debits: [1000, 1500, 2000], credit: 3000)
+
+        let points = TrendViewModel.balancePoints(for: trends)
+
+        XCTAssertEqual(points.count, trends.count)
+        XCTAssertEqual(points.map(\.value), [2000, 1500, 1000])
+    }
+
+    func testBalancePoints_InsertsAZeroSampleWhenTheCurveCrosses() {
+        // +1000 then -1000: the curve meets the axis between the two months.
+        let trends = mockTrends(debits: [2000, 4000], credit: 3000)
+
+        let points = TrendViewModel.balancePoints(for: trends)
+
+        XCTAssertEqual(points.count, 3)
+        XCTAssertEqual(points[1].value, 0)
+        XCTAssertGreaterThan(points[1].date, points[0].date)
+        XCTAssertLessThan(points[1].date, points[2].date)
+    }
+
+    func testBalancePoints_PlacesTheCrossingByInterpolation() {
+        // +1000 then -3000: the axis is met a quarter of the way across.
+        let trends = mockTrends(debits: [2000, 6000], credit: 3000)
+
+        let points = TrendViewModel.balancePoints(for: trends)
+        let span = points[2].date.timeIntervalSince(points[0].date)
+        let offset = points[1].date.timeIntervalSince(points[0].date)
+
+        XCTAssertEqual(offset / span, 0.25, accuracy: 0.001)
+    }
+
+    func testBalancePoints_HandlesSeveralCrossings() {
+        // +, -, +: two crossings, so two extra samples.
+        let trends = mockTrends(debits: [2000, 4000, 2000], credit: 3000)
+
+        let points = TrendViewModel.balancePoints(for: trends)
+
+        XCTAssertEqual(points.count, 5)
+        XCTAssertEqual(points.filter { $0.value == 0 }.count, 2)
+    }
+
+    func testBalancePoints_WithAMonthExactlyAtZero_InsertsNothing() {
+        // The curve already touches the axis, there is nothing to interpolate.
+        let trends = mockTrends(debits: [3000, 4000], credit: 3000)
+
+        let points = TrendViewModel.balancePoints(for: trends)
+
+        XCTAssertEqual(points.count, trends.count)
+    }
+
+    func testBalancePoints_WithNoData_ReturnsEmpty() {
+        XCTAssertTrue(TrendViewModel.balancePoints(for: []).isEmpty)
+    }
+
+    func testBalancePoints_AreUniquelyIdentified() {
+        // The chart keys marks by id; a collision would drop samples.
+        let trends = mockTrends(debits: [2000, 4000, 2000], credit: 3000)
+
+        let points = TrendViewModel.balancePoints(for: trends)
+
+        XCTAssertEqual(Set(points.map(\.id)).count, points.count)
     }
 }

@@ -15,11 +15,12 @@ final class LoginViewModelTests: XCTestCase {
     
     var sut: LoginViewModel!
 
-    /// Values persisted by the app before the test ran, restored in tearDown.
-    private var savedServerURL: String?
-    private var savedUsername: String?
+    /// Dedicated store, wiped around every test: asserting on the app's own defaults
+    /// made this depend on whatever had been persisted on the device before.
+    private var defaults: UserDefaults!
 
     private enum Fixtures {
+        static let suiteName = "com.carbure.tests.login"
         static let defaultServerURL = "http://192.168.2.2:3002/api/"
         static let stagingServerURL = "https://staging.example.com/api/"
         static let productionServerURL = "https://api.example.com/"
@@ -31,32 +32,18 @@ final class LoginViewModelTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        // `init` restores both of these from UserDefaults, so clear them to start from a
-        // clean slate: a previous run that reached `login()` persists them otherwise.
-        savedServerURL = UserDefaults.standard.string(forKey: Fixtures.serverURLKey)
-        savedUsername = UserDefaults.standard.string(forKey: Fixtures.usernameKey)
-        UserDefaults.standard.removeObject(forKey: Fixtures.serverURLKey)
-        UserDefaults.standard.removeObject(forKey: Fixtures.usernameKey)
-        sut = LoginViewModel()
+        UserDefaults.standard.removePersistentDomain(forName: Fixtures.suiteName)
+        defaults = UserDefaults(suiteName: Fixtures.suiteName)
+        sut = LoginViewModel(defaults: defaults)
     }
 
     override func tearDown() {
         sut = nil
-        restore(savedServerURL, forKey: Fixtures.serverURLKey)
-        restore(savedUsername, forKey: Fixtures.usernameKey)
-        savedServerURL = nil
-        savedUsername = nil
+        defaults = nil
+        UserDefaults.standard.removePersistentDomain(forName: Fixtures.suiteName)
         super.tearDown()
     }
 
-    private nonisolated func restore(_ value: String?, forKey key: String) {
-        if let value {
-            UserDefaults.standard.set(value, forKey: key)
-        } else {
-            UserDefaults.standard.removeObject(forKey: key)
-        }
-    }
-    
     // MARK: - Initialization Tests
     
     func testInit_SetsDefaultValues() {
@@ -156,7 +143,7 @@ final class LoginViewModelTests: XCTestCase {
     
     func testServerURL_DefaultsToBundledURL() {
         // When
-        let vm = LoginViewModel()
+        let vm = LoginViewModel(defaults: defaults)
 
         // Then
         XCTAssertEqual(vm.serverURL, Fixtures.defaultServerURL)
@@ -164,10 +151,10 @@ final class LoginViewModelTests: XCTestCase {
 
     func testServerURL_IsRestoredFromUserDefaults() {
         // Given
-        UserDefaults.standard.set(Fixtures.stagingServerURL, forKey: Fixtures.serverURLKey)
+        defaults.set(Fixtures.stagingServerURL, forKey: Fixtures.serverURLKey)
 
         // When
-        let vm = LoginViewModel()
+        let vm = LoginViewModel(defaults: defaults)
 
         // Then
         XCTAssertEqual(vm.serverURL, Fixtures.stagingServerURL)

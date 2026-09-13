@@ -11,38 +11,75 @@ import Combine
 
 // MARK: - Trend Series
 
-/// The three figures plotted on the trend chart.
+/// What the trend chart plots.
+///
+/// Income and spending are the two mirrored areas facing each other across the axis;
+/// the balance is the curve running between them, filled blue when the month was kept
+/// and orange when it was overspent.
 enum TrendSeries: String, CaseIterable, Identifiable {
     case credit
-    case plannedBudget
     case debit
+    case balance
+
+    // MARK: - Constants
+
+    /// Fill of the balance curve above the axis, i.e. money kept.
+    static let gainColor = Color.blue
+    /// Fill of the balance curve below the axis, i.e. money spent beyond income.
+    static let lossColor = Color.orange
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .credit: return NSLocalizedString("Income", comment: "Trend series name")
-        case .plannedBudget: return NSLocalizedString("Planned budget", comment: "Trend series name")
         case .debit: return NSLocalizedString("Spending", comment: "Trend series name")
+        case .balance: return NSLocalizedString("Balance", comment: "Trend series name")
         }
     }
 
-    /// Colours match the credit chart on the Insights tab.
+    /// Colour standing for the series where no particular month is in context,
+    /// i.e. in the legend. The balance has two, so it shows its gain colour.
     var color: Color {
         switch self {
         case .credit: return .green
-        case .plannedBudget: return .blue
         case .debit: return .red
+        case .balance: return Self.gainColor
         }
     }
 
+    /// Raw figure for a month. Income and spending are positive; the balance is signed.
     func value(in trend: MonthlyTrend) -> Double {
         switch self {
         case .credit: return trend.credit
-        case .plannedBudget: return trend.plannedBudget
         case .debit: return trend.debit
+        case .balance: return trend.balance
         }
     }
+
+    /// Figure as plotted: income rises above the axis, spending is mirrored below it,
+    /// and the balance runs between the two.
+    func plottedValue(in trend: MonthlyTrend) -> Double {
+        switch self {
+        case .credit: return trend.credit
+        case .debit: return -trend.debit
+        case .balance: return trend.balance
+        }
+    }
+}
+
+// MARK: - Balance Point
+
+/// One sample of the balance curve.
+///
+/// Not simply one per month: an extra sample sits wherever the curve crosses zero, so
+/// the gain and loss fills meet exactly on the axis. Clamping month values alone made
+/// each fill bleed past the axis between a positive month and a negative one.
+struct BalancePoint: Identifiable, Hashable {
+    let date: Date
+    let value: Double
+
+    var id: Date { date }
 }
 
 // MARK: - Trend ViewModel
@@ -59,6 +96,9 @@ final class TrendViewModel: ObservableObject {
 
     /// Number of months covered by the screen.
     static let monthCount = 24
+
+    /// Share of the value range left as breathing room above and below the bars.
+    private static let rangePadding = 0.1
 
     // MARK: - Published Properties
 
@@ -88,6 +128,49 @@ final class TrendViewModel: ObservableObject {
     /// Series in a stable order, restricted to the ones the reader kept visible.
     var plottedSeries: [TrendSeries] {
         TrendSeries.allCases.filter { visibleSeries.contains($0) }
+    }
+
+    /// Balance curve samples, with the zero crossings inserted.
+    var balancePoints: [BalancePoint] {
+        Self.balancePoints(for: populatedTrends)
+    }
+
+    /// Builds the balance curve, inserting a zero sample wherever consecutive months sit
+    /// on opposite sides of the axis. The crossing is placed by linear interpolation
+    /// between the two months, which is where the drawn line actually meets zero.
+    static func balancePoints(for trends: [MonthlyTrend]) -> [BalancePoint] {
+        var points: [BalancePoint] = []
+
+        for (index, trend) in trends.enumerated() {
+            if index > 0 {
+                let previous = trends[index - 1]
+                let crossesAxis = (previous.balance < 0) != (trend.balance < 0)
+
+                if crossesAxis, previous.balance != 0, trend.balance != 0 {
+                    let span = trend.balance - previous.balance
+                    let ratio = -previous.balance / span
+                    let interval = trend.month.timeIntervalSince(previous.month)
+                    let crossing = previous.month.addingTimeInterval(interval * ratio)
+                    points.append(BalancePoint(date: crossing, value: 0))
+                }
+            }
+
+            points.append(BalancePoint(date: trend.month, value: trend.balance))
+        }
+
+        return points
+    }
+
+    /// Month closest to a date, used to resolve a scrub on the chart to a data point.
+    func trend(nearest date: Date) -> MonthlyTrend? {
+        populatedTrends.min {
+            abs($0.month.timeIntervalSince(date)) < abs($1.month.timeIntervalSince(date))
+        }
+    }
+
+    /// Most recent month carrying figures, shown at the centre until the reader scrubs.
+    var latestTrend: MonthlyTrend? {
+        populatedTrends.last
     }
 
     /// Average monthly spending across the months that carry figures.
@@ -134,12 +217,21 @@ final class TrendViewModel: ObservableObject {
         return recentAverage - olderAverage
     }
 
-    /// Highest value plotted, used to give the chart a sensible upper bound.
-    var maximumPlottedValue: Double {
+    /// Range covered by the plotted bars, padded, and always including zero so the
+    /// balance bars read against the zero line.
+    ///
+    /// The chart scrolls horizontally, so this is pinned rather than left to auto-scale:
+    /// a domain that changed while scrolling would make months look incomparable.
+    var plottedValueRange: ClosedRange<Double> {
         let values = populatedTrends.flatMap { trend in
-            plottedSeries.map { $0.value(in: trend) }
+            plottedSeries.map { $0.plottedValue(in: trend) }
         }
-        return values.max() ?? 0
+        guard !values.isEmpty else { return -1...1 }
+
+        let lowest = min(values.min() ?? 0, 0)
+        let highest = max(values.max() ?? 0, 0)
+        let padding = max((highest - lowest) * Self.rangePadding, 1)
+        return (lowest - padding)...(highest + padding)
     }
 
     // MARK: - Initialization

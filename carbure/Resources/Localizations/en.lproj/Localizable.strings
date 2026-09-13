@@ -245,7 +245,6 @@
 "Trend" = "Trend";
 "Last %d months" = "Last %d months";
 "Income" = "Income";
-"Planned budget" = "Planned budget";
 "Spending" = "Spending";
 "Month" = "Month";
 "Amount" = "Amount";
@@ -264,5 +263,14 @@
 "Spending down by %@ per month" = "Spending down by %@ per month";
 "Spending is stable" = "Spending is stable";
 "%@, %@: %@" = "%@, %@: %@";
+
+/* Trend chart */
+
+/* Trend centre readout */
+"Set aside" = "Set aside";
+"Overspent" = "Overspent";
+
+/* Trend balance curve */
+"Balance" = "Balance";
 
 /* End of file */

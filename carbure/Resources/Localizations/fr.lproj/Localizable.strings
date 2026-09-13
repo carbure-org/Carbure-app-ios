@@ -132,28 +132,12 @@
    ============================================ */
 "No data available" = "Aucune donnée disponible";
 "Legend" = "Légende";
-"1 square = 100€" = "1 carré = 100€";
 "Loading insights..." = "Chargement des aperçus...";
 "INSIGHT_FORMAT" = "%@, %@";
 
 /* ============================================
    InsightViewModel.swift - Analysis messages
    ============================================ */
-"You saved %.0f%% of your income this month" = "Vous avez économisé %.0f%% de vos revenus ce mois-ci";
-"You overspent by %.2f€ this month" = "Vous avez dépassé de %.2f€ ce mois-ci";
-"Your budget is perfectly balanced" = "Votre budget est parfaitement équilibré";
-"%@ is your largest expense (%.0f%% of total)" = "%@ est votre plus grande dépense (%.0f%% du total)";
-"%@ represents more than half of your expenses" = "%@ représente plus de la moitié de vos dépenses";
-"Your expenses are well distributed across categories" = "Vos dépenses sont bien réparties entre les catégories";
-"You have a single income source" = "Vous avez une seule source de revenus";
-"You have %d income sources" = "Vous avez %d sources de revenus";
-"%d transactions this month (%d debits, %d credits)" = "%d transactions ce mois (%d débits, %d crédits)";
-"Savings rate: %.0f%% of income" = "Taux d'épargne : %.0f%% des revenus";
-"Deficit: %.2f€ more spent than earned" = "Déficit : %.2f€ de plus dépensé que gagné";
-"Budget perfectly balanced this month" = "Budget parfaitement équilibré ce mois-ci";
-"Largest expense: %@ (%.0f%% of debits)" = "Plus grande dépense : %@ (%.0f%% des débits)";
-"Average debit: %.2f€ per transaction" = "Débit moyen : %.2f€ par transaction";
-"%@ represents %.0f%% of your total debits" = "%@ représente %.0f%% de vos débits totaux";
 
 /* ============================================
    MenuView.swift
@@ -225,5 +209,62 @@
 "Loading data" = "Chargement des données";
 "Loading progress: %d%%" = "Progression : %d%%";
 "Carbure app icon" = "Icône de l'application Carbure";
+
+/* Splash screen loading steps */
+"Loading categories" = "Chargement des catégories";
+"Loading budgets" = "Chargement des budgets";
+"Loading transactions" = "Chargement des transactions";
+"Loading insights" = "Chargement des analyses";
+"Unable to load your data" = "Impossible de charger vos données";
+"Retry" = "Réessayer";
+"Tries loading your data again" = "Relance le chargement de vos données";
+"Bank Sync" = "Synchronisation bancaire";
+
+/* Bank sync, settings and budget editor */
+"Budgets nearing limit" = "Budgets proches de la limite";
+"Connected. Receiving data..." = "Connecté. Réception des données...";
+"Connecting to bank service..." = "Connexion au service bancaire...";
+"Console" = "Console";
+"Current: %@" = "Actuel : %@";
+"Enter a valid amount to enable" = "Saisissez un montant valide pour activer";
+"OK" = "OK";
+"Off" = "Désactivé";
+"On" = "Activé";
+"Save Changes" = "Enregistrer";
+"Saves the new budget amount" = "Enregistre le nouveau montant du budget";
+"Some budgets are exceeded" = "Certains budgets sont dépassés";
+"Starting bank synchronization..." = "Démarrage de la synchronisation bancaire...";
+"Synchronization cancelled" = "Synchronisation annulée";
+"Synchronization completed successfully!" = "Synchronisation terminée avec succès !";
+"Synchronization failed: %@" = "Échec de la synchronisation : %@";
+
+/* Credit chart */
+"1 square = %@" = "1 carré = %@";
+"Credit breakdown chart" = "Graphique de répartition des crédits";
+"%@ spent, %@ planned, %@ earned" = "%@ dépensés, %@ planifiés, %@ perçus";
+
+/* Trend screen */
+"Trend" = "Tendance";
+"Last %d months" = "%d derniers mois";
+"Income" = "Revenus";
+"Planned budget" = "Budget planifié";
+"Spending" = "Dépenses";
+"Month" = "Mois";
+"Amount" = "Montant";
+"Series" = "Série";
+"Loading your history..." = "Chargement de votre historique...";
+"Unable to load your history" = "Impossible de charger votre historique";
+"Refresh" = "Actualiser";
+"Average spending" = "Dépense moyenne";
+"Average income" = "Revenu moyen";
+"Cumulated balance" = "Solde cumulé";
+"Months over budget" = "Mois hors budget";
+"Highest month" = "Mois le plus élevé";
+"Lowest month" = "Mois le plus bas";
+"%d of %d" = "%d sur %d";
+"Spending up by %@ per month" = "Dépenses en hausse de %@ par mois";
+"Spending down by %@ per month" = "Dépenses en baisse de %@ par mois";
+"Spending is stable" = "Dépenses stables";
+"%@, %@: %@" = "%@, %@ : %@";
 
 /* End of file */

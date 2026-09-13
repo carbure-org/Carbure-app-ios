@@ -27,6 +27,7 @@ struct LoginView: View {
 
     private enum Layout {
         static let appIconSize: CGFloat = 80
+        static let biometricIconSize: CGFloat = 32
         static let fieldSpacing: CGFloat = 16
         static let cornerRadius: CGFloat = 12
         static let buttonHeight: CGFloat = 50
@@ -47,6 +48,7 @@ struct LoginView: View {
         static let login = NSLocalizedString("Sign In", comment: "Login button")
         static let loggingIn = NSLocalizedString("Signing in...", comment: "Loading state")
         static let orUse = NSLocalizedString("or use", comment: "Biometric separator text")
+        static let dismissError = NSLocalizedString("OK", comment: "Error alert dismiss button")
     }
 
     // MARK: - Body
@@ -76,7 +78,7 @@ struct LoginView: View {
         .background(backgroundGradient)
         .ignoresSafeArea()
         .alert(Strings.appName, isPresented: .constant(viewModel.hasError)) {
-            Button("OK") {
+            Button(Strings.dismissError) {
                 viewModel.clearError()
             }
         } message: {
@@ -289,7 +291,7 @@ struct LoginView: View {
             } label: {
                 VStack(spacing: 8) {
                     Image(systemName: viewModel.biometricType.iconName)
-                        .font(.system(size: 32))
+                        .font(.system(size: Layout.biometricIconSize))
                         .foregroundStyle(.white)
                         .frame(width: Layout.biometricButtonSize, height: Layout.biometricButtonSize)
                         .background(

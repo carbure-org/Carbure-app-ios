@@ -24,6 +24,23 @@ final class BankSyncViewModel: ObservableObject {
         syncState == .syncing
     }
 
+    // MARK: - Constants
+
+    private enum Strings {
+        static let starting = NSLocalizedString("Starting bank synchronization...", comment: "Sync log line")
+        static let completed = NSLocalizedString("Synchronization completed successfully!", comment: "Sync log line")
+        static let cancelled = NSLocalizedString("Synchronization cancelled", comment: "Sync log line")
+        static let connecting = NSLocalizedString("Connecting to bank service...", comment: "Sync log line")
+        static let connected = NSLocalizedString("Connected. Receiving data...", comment: "Sync log line")
+        static func failed(_ reason: String) -> String {
+            String(format: NSLocalizedString("Synchronization failed: %@", comment: "Sync log line"), reason)
+        }
+    }
+
+    private enum Endpoint {
+        static let bankSync = "bank/sync"
+    }
+
     // MARK: - Private Properties
 
     private var streamTask: Task<Void, Never>?
@@ -38,27 +55,37 @@ final class BankSyncViewModel: ObservableObject {
         logLines = []
         syncState = .syncing
 
-        addLog("Starting bank synchronization...", type: .info)
+        addLog(Strings.starting, type: .info)
 
-        do {
-            try await streamBankSync()
-            syncState = .completed
-            addLog("Synchronization completed successfully!", type: .success)
-        } catch {
-            syncState = .failed
-            addLog("Synchronization failed: \(error.localizedDescription)", type: .error)
-            Logger.viewCycle.error("Bank sync failed: \(error.localizedDescription)")
+        // The streaming work has to live in `streamTask`, otherwise `cancelSync()`
+        // has nothing to cancel and the request keeps running.
+        let task = Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await self.streamBankSync()
+                self.syncState = .completed
+                self.addLog(Strings.completed, type: .success)
+            } catch {
+                // A cancellation is reported by `cancelSync()`, not as a failure.
+                guard !Task.isCancelled else { return }
+                self.syncState = .failed
+                self.addLog(Strings.failed(error.localizedDescription), type: .error)
+                Logger.viewCycle.error("Bank sync failed: \(error.localizedDescription)")
+            }
         }
+
+        streamTask = task
+        await task.value
+        streamTask = nil
     }
 
     /// Cancel ongoing synchronization.
     func cancelSync() {
+        guard isSyncing else { return }
         streamTask?.cancel()
         streamTask = nil
-        if isSyncing {
-            syncState = .failed
-            addLog("Synchronization cancelled", type: .warning)
-        }
+        syncState = .failed
+        addLog(Strings.cancelled, type: .warning)
     }
 
     // MARK: - Private Methods
@@ -76,10 +103,7 @@ final class BankSyncViewModel: ObservableObject {
         }
 
         // Build URL
-        let baseURL = UserDefaults.standard.string(forKey: "serverURL") ?? "http://192.168.2.2:3002/api/"
-        let urlString = baseURL.hasSuffix("/") ? baseURL + "bank/sync" : baseURL + "/bank/sync"
-
-        guard let url = URL(string: urlString) else {
+        guard let url = URL(string: ServerConfiguration.baseURL + Endpoint.bankSync) else {
             throw BankSyncError.invalidURL
         }
 
@@ -93,7 +117,7 @@ final class BankSyncViewModel: ObservableObject {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
 
-        addLog("Connecting to bank service...", type: .info)
+        addLog(Strings.connecting, type: .info)
 
         // Use URLSession for streaming
         let (bytes, response) = try await URLSession.shared.bytes(for: request)
@@ -106,27 +130,12 @@ final class BankSyncViewModel: ObservableObject {
             throw BankSyncError.serverError(statusCode: httpResponse.statusCode)
         }
 
-        addLog("Connected. Receiving data...", type: .success)
+        addLog(Strings.connected, type: .success)
 
-        // Read the stream line by line
-        var buffer = ""
-        for try await byte in bytes {
-            let char = Character(UnicodeScalar(byte))
-
-            if char == "\n" {
-                // Process complete line
-                if !buffer.isEmpty {
-                    processStreamLine(buffer)
-                    buffer = ""
-                }
-            } else {
-                buffer.append(char)
-            }
-        }
-
-        // Process any remaining content
-        if !buffer.isEmpty {
-            processStreamLine(buffer)
+        // Read the stream line by line. `bytes.lines` decodes UTF-8 properly: mapping
+        // each raw byte to a `Character` mangled every accented label from the bank.
+        for try await line in bytes.lines {
+            processStreamLine(line)
         }
     }
 

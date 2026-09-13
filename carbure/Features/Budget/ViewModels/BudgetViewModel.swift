@@ -8,6 +8,7 @@
 
 import Foundation
 import SwiftUI
+import Combine
 
 // MARK: - Budget ViewModel
 
@@ -22,9 +23,30 @@ final class BudgetViewModel: ObservableObject {
     
     // MARK: - Dependencies
     /// Shared data manager used to read budgets/transactions/categories.
-    @ObservedObject private var dataManager = CarbureDataManager.shared
+    private let dataManager = CarbureDataManager.shared
     /// Local helper ViewModel to resolve category details for budgets.
     private let categoryViewModel = CategoryViewModel()
+    /// Holds the subscription relaying data manager updates to observing views.
+    private var cancellables = Set<AnyCancellable>()
+
+    // MARK: - Initialization
+
+    /// `budgets` is a computed proxy over the shared data manager, which is a separate
+    /// `ObservableObject`: without this relay, views observing this ViewModel are never
+    /// notified when the budget list changes outside of `loadBudgets(for:)`.
+    init() {
+        dataManager.$budgets
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
+        dataManager.$subBudgets
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+    }
     
     // MARK: - Published UI State
     /// Loading indicator for operations initiated by this ViewModel.
@@ -35,6 +57,8 @@ final class BudgetViewModel: ObservableObject {
     // MARK: - Computed Data (reactive via dataManager)
     /// Current budgets published by the shared data manager.
     var budgets: [Budget] { dataManager.budgets }
+    /// Budgets of the sub-categories of the category last passed to `loadSubBudgets(for:category:)`.
+    var subBudgets: [Budget] { dataManager.subBudgets }
     
     // MARK: - Aggregate Metrics
     /// Total budget sum (euros)
@@ -67,13 +91,27 @@ final class BudgetViewModel: ObservableObject {
     var hasWarningBudgets: Bool { !warningBudgets.isEmpty }
     
     // MARK: - Loading
-    /// Request budgets for a date and optional category and update ViewModel state.
+    /// Request the month's budgets and update ViewModel state.
+    /// - Parameter date: reference date (defaults to now)
+    func loadBudgets(for date: Date = Date()) async {
+        isLoading = true
+        error = nil
+        await dataManager.loadBudgets(for: date)
+        error = dataManager.error
+        isLoading = false
+    }
+
+    /// Request the budgets of a parent category's sub-categories.
+    ///
+    /// These land in `subBudgets`, leaving the month list in `budgets` untouched.
     /// - Parameters:
     ///   - date: reference date (defaults to now)
-    ///   - category: optional category id to filter budgets
-    func loadBudgets(for date: Date = Date(), category: Int? = nil) async {
+    ///   - category: parent category id
+    func loadSubBudgets(for date: Date = Date(), category: Int) async {
         isLoading = true
-        await dataManager.loadBudgets(for: date, category: category)
+        error = nil
+        await dataManager.loadSubBudgets(for: date, category: category)
+        error = dataManager.error
         isLoading = false
     }
     
@@ -83,25 +121,31 @@ final class BudgetViewModel: ObservableObject {
     ///   - amount: budget amount in euros
     ///   - date: reference date (defaults to now)
     func createBudget(categoryId: Int, amount: Double, date: Date = Date()) async {
+        isLoading = true
+        error = nil
+        // `CarbureDataManager.createBudget` already reloads the full month list on success.
         await dataManager.createBudget(categoryId: categoryId, amount: amount, date: date)
-        await loadBudgets(for: date, category: categoryId)
+        error = dataManager.error
+        isLoading = false
     }
     
     // MARK: - Accessors
-    /// Return the budget for a given category id.
-    func budget(for categoryId: Int) -> Budget? { budgets.first { $0.id == categoryId } }
+    /// Return the budget for a given category id, from the month list or the loaded sub-budgets.
+    func budget(for categoryId: Int) -> Budget? {
+        budgets.first { $0.id == categoryId } ?? subBudgets.first { $0.id == categoryId }
+    }
     /// Filter budgets by category type resolved via `CategoryViewModel`.
     func budgets(ofType type: String) -> [Budget] {
         budgets.filter { b in categoryViewModel.category(for: b.id).type == type }
     }
     
     // MARK: - Formatting Helpers
-    /// Format a double as a euro amount with 2 decimals (example: "12.34€").
-    func formattedBudget(_ value: Double) -> String { String(format: "%.2f€", value) }
+    /// Format a double as a localized euro amount with 2 decimals (example: "12,34 €").
+    func formattedBudget(_ value: Double) -> String { AmountFormatter.currency(value) }
     func formattedBudget(for budget: Budget) -> String { formattedBudget(budget.budget) }
     func formattedConsumed(for budget: Budget) -> String { formattedBudget(budget.consummed) }
     func formattedRemaining(for budget: Budget) -> String { formattedBudget(budget.remaining) }
-    func formattedProgress(for budget: Budget) -> String { String(format: "%.0f%%", budget.progress) }
+    func formattedProgress(for budget: Budget) -> String { AmountFormatter.percent(budget.progress) }
     
     /// Choose a color for UI based on budget progress.
     func progressColor(for budget: Budget) -> Color {
@@ -124,8 +168,12 @@ final class BudgetViewModel: ObservableObject {
     // MARK: - Alert Message
     /// Provide a user-facing alert message when budgets are in warning/exceeded states.
     var alertMessage: String? {
-        if hasExceededBudgets { return "Some budgets are exceeded" }
-        if hasWarningBudgets { return "Budgets nearing limit" }
+        if hasExceededBudgets {
+            return NSLocalizedString("Some budgets are exceeded", comment: "Budget alert message")
+        }
+        if hasWarningBudgets {
+            return NSLocalizedString("Budgets nearing limit", comment: "Budget warning message")
+        }
         return nil
     }
 }

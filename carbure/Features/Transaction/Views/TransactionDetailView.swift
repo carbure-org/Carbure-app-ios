@@ -21,6 +21,8 @@ struct TransactionDetailView: View {
 
     private enum Layout {
         static let iconSize: CGFloat = 36
+        static let rowIconSize: CGFloat = 18
+        static let buttonIconSize: CGFloat = 18
         static let iconContainerSize: CGFloat = 60
         static let iconCornerRadius: CGFloat = 16
         static let cardCornerRadius: CGFloat = 16
@@ -167,7 +169,7 @@ struct TransactionDetailView: View {
     private var amountCard: some View {
         glassCard {
             Text(formattedAmount)
-                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .font(Typography.detailAmount)
                 .foregroundColor(amountColor)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 4)
@@ -194,7 +196,7 @@ struct TransactionDetailView: View {
     private func detailRow(title: String, value: String, icon: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 18))
+                .font(.system(size: Layout.rowIconSize))
                 .foregroundColor(categoryColor)
                 .frame(width: 24)
 
@@ -273,9 +275,9 @@ struct TransactionDetailView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: Icons.categorize)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: Layout.buttonIconSize, weight: .semibold))
                 Text(Strings.categorizeButton)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(Typography.actionButton)
             }
             .frame(maxWidth: .infinity)
             .frame(height: Layout.buttonHeight)
@@ -331,9 +333,9 @@ struct TransactionDetailView: View {
         Button(action: { pointTransaction() }) {
             HStack(spacing: 8) {
                 Image(systemName: Icons.point)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: Layout.buttonIconSize, weight: .semibold))
                 Text(Strings.pointButton)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(Typography.actionButton)
             }
             .frame(maxWidth: .infinity)
             .frame(height: Layout.buttonHeight)

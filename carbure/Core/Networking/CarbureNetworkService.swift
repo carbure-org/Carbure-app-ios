@@ -40,21 +40,13 @@ final class CarbureNetworkService: @unchecked Sendable {
     // MARK: - Constants
 
     private enum Configuration {
-        /// Default server URL used when no custom URL is configured.
-        static let defaultBaseURL = "http://192.168.2.2:3002/api/"
-        /// UserDefaults key for the server URL setting.
-        static let serverURLKey = "serverURL"
         /// Valid HTTP status codes for successful responses.
-        static let validStatusCodes = 200..<299
+        static let validStatusCodes = 200..<300
     }
 
-    /// The base URL for API requests, read from UserDefaults.
-    /// Falls back to defaultBaseURL if not configured.
+    /// The base URL for API requests, normalized with a trailing slash.
     private var baseURL: String {
-        let storedURL = UserDefaults.standard.string(forKey: Configuration.serverURLKey)
-        let url = storedURL ?? Configuration.defaultBaseURL
-        // Ensure URL ends with a slash
-        return url.hasSuffix("/") ? url : url + "/"
+        ServerConfiguration.baseURL
     }
 
     private enum Endpoints {
@@ -65,6 +57,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         static let insights = "budget/insights"
         static let pointTransaction = "transaction/pointed"
         static let updateCategory = "transaction/category"
+        static let testPush = "device/push"
     }
 
     /// The authentication token for API requests (thread-safe access).
@@ -420,6 +413,32 @@ final class CarbureNetworkService: @unchecked Sendable {
                     continuation.resume()
                 case .failure(let error):
                     Logger.viewCycle.error("Error creating budget: \(error.localizedDescription)")
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    /// Ask the server to send a test push notification to this device.
+    ///
+    /// - Throws: Networking errors reported by Alamofire.
+    func sendTestPushNotification() async throws {
+        Logger.viewCycle.info("Requesting a test push notification")
+
+        return try await withCheckedThrowingContinuation { continuation in
+            AF.request(
+                baseURL + Endpoints.testPush,
+                method: .post,
+                headers: authHeaders
+            )
+            .validate(statusCode: Configuration.validStatusCodes)
+            .response { response in
+                switch response.result {
+                case .success:
+                    Logger.viewCycle.info("Test push notification requested successfully")
+                    continuation.resume()
+                case .failure(let error):
+                    Logger.viewCycle.error("Error requesting a test push notification: \(error.localizedDescription)")
                     continuation.resume(throwing: error)
                 }
             }

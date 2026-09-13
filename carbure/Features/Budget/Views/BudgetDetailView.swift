@@ -12,7 +12,8 @@ import SwiftUI
 struct BudgetDetailView: View {
     // MARK: - Properties
 
-    @Binding var budget: Budget
+    /// Budget handed over by the presenting list: identifies which budget to show.
+    let selectedBudget: Budget
     @Binding var pointedFilter: Bool
     @Binding var date: Date
 
@@ -55,6 +56,12 @@ struct BudgetDetailView: View {
 
     // MARK: - Computed Properties
 
+    /// Live value for `selectedBudget`, refreshed on every reload.
+    /// Falls back to the value we were handed while a reload is in flight.
+    private var budget: Budget {
+        budgetViewModel.budget(for: selectedBudget.id) ?? selectedBudget
+    }
+
     private var category: Category {
         categoryViewModel.category(for: budget.id)
     }
@@ -69,8 +76,8 @@ struct BudgetDetailView: View {
     }
 
     private var subBudgets: [Budget] {
-        budgetViewModel.budgets.filter { sub in
-            categoryViewModel.category(for: sub.id).parent_category == budget.id
+        budgetViewModel.subBudgets.filter { sub in
+            categoryViewModel.category(for: sub.id).parent_category == selectedBudget.id
         }
     }
 
@@ -233,7 +240,7 @@ struct BudgetDetailView: View {
         if showPopup {
             BudgetEditView(
                 showPopup: $showPopup,
-                budget: $budget,
+                budget: budget,
                 date: $date
             )
             .transition(.opacity.combined(with: .scale))
@@ -260,7 +267,7 @@ struct BudgetDetailView: View {
                 ForEach(sortedSubBudgets) { subBudget in
                     NavigationLink {
                         BudgetDetailView(
-                            budget: .constant(subBudget),
+                            selectedBudget: subBudget,
                             pointedFilter: $pointedFilter,
                             date: $date
                         )
@@ -292,10 +299,8 @@ struct BudgetDetailView: View {
     }
 
     private func loadData() async {
-        await categoryViewModel.loadCategories()
-
         if hasSubcategories {
-            await budgetViewModel.loadBudgets(for: date, category: budget.id)
+            await budgetViewModel.loadSubBudgets(for: date, category: selectedBudget.id)
         }
     }
 }
@@ -303,20 +308,20 @@ struct BudgetDetailView: View {
 // MARK: - Preview
 
 #Preview("Default State") {
-    @Previewable @State var budget = Budget(id: 1, name: "Groceries", budget: 500, consummed: 350, progress: 70)
     @Previewable @State var pointedFilter = false
     @Previewable @State var date = Date()
-    BudgetDetailView(budget: $budget, pointedFilter: $pointedFilter, date: $date)
+    let budget = Budget(id: 1, name: "Groceries", budget: 500, consummed: 350, progress: 70)
+    BudgetDetailView(selectedBudget: budget, pointedFilter: $pointedFilter, date: $date)
         .environmentObject(BudgetViewModel())
         .environmentObject(TransactionViewModel())
         .environmentObject(CategoryViewModel())
 }
 
 #Preview("Exceeded Budget") {
-    @Previewable @State var budget = Budget(id: 2, name: "Entertainment", budget: 200, consummed: 250, progress: 125)
     @Previewable @State var pointedFilter = false
     @Previewable @State var date = Date()
-    BudgetDetailView(budget: $budget, pointedFilter: $pointedFilter, date: $date)
+    let budget = Budget(id: 2, name: "Entertainment", budget: 200, consummed: 250, progress: 125)
+    BudgetDetailView(selectedBudget: budget, pointedFilter: $pointedFilter, date: $date)
         .environmentObject(BudgetViewModel())
         .environmentObject(TransactionViewModel())
         .environmentObject(CategoryViewModel())

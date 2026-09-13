@@ -109,7 +109,9 @@ final class TransactionViewModel: ObservableObject {
     /// et peuvent être exposées via la propriété `error` si le manager le supporte.
     func loadTransactions(for date: Date = Date()) async {
         isLoading = true
+        error = nil
         await dataManager.loadTransactions(for: date)
+        error = dataManager.error
         isLoading = false
     }
 
@@ -151,8 +153,10 @@ final class TransactionViewModel: ObservableObject {
     /// Formatte le montant d'une transaction en chaîne lisible pour l'UI.
     ///
     /// - Parameter transaction: La transaction à afficher.
-    /// - Returns: Chaîne formatée (ex: "12.34 €").
-    func formattedAmount(for transaction: Transaction) -> String { String(format: "%.2f €", abs(transaction.amount)) }
+    /// - Returns: Chaîne formatée selon la locale (ex: "12,34 €").
+    func formattedAmount(for transaction: Transaction) -> String {
+        AmountFormatter.currency(abs(transaction.amount))
+    }
 
     /// Retourne la date formatée telle que fournie par le serveur (pass-through).
     ///

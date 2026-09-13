@@ -39,8 +39,10 @@ final class CategoryViewModel: ObservableObject {
     /// Load categories from server
     func loadCategories() async {
         isLoading = true
+        error = nil
         await dataManager.loadCategories()
         categories = dataManager.categories
+        error = dataManager.error
         isLoading = false
     }
     
@@ -81,10 +83,14 @@ final class CategoryViewModel: ObservableObject {
             .sorted { $0.name < $1.name }
     }
     
-    /// Get all categories sorted
+    /// Get all categories sorted by type, then by name.
+    ///
+    /// Both criteria live in one comparator on purpose: Swift's sort is not stable,
+    /// so chaining two `sorted` calls would not reliably preserve the name ordering.
     func sortedCategories() -> [Category] {
-        categories.sorted { $0.name < $1.name }
-            .sorted { $0.type < $1.type }
+        categories.sorted { lhs, rhs in
+            lhs.type == rhs.type ? lhs.name < rhs.name : lhs.type < rhs.type
+        }
     }
     
     // MARK: - Private Methods

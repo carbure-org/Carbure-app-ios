@@ -12,9 +12,14 @@ struct BudgetEditView: View {
     // MARK: - Properties
     
     @Binding var showPopup: Bool
-    @Binding var budget: Budget
+    /// Budget being edited. Read-only: the server is the source of truth and the
+    /// budget list is refreshed from it once the change is applied.
+    let budget: Budget
     @Binding var date: Date
-    
+
+    @EnvironmentObject private var budgetViewModel: BudgetViewModel
+    @EnvironmentObject private var categoryViewModel: CategoryViewModel
+
     @State private var textValue: String
     @FocusState private var isTextFieldFocused: Bool
     
@@ -31,17 +36,22 @@ struct BudgetEditView: View {
     }
     
     private enum Strings {
-        static let title = "Edit Budget"
+        static let title = NSLocalizedString("Edit Budget", comment: "Budget editor title")
         static let placeholder = "0"
-        static let cancel = "Cancel"
-        static let apply = "Apply"
-        static let invalidInput = "Please enter a valid whole number"
+        static let cancel = NSLocalizedString("Cancel", comment: "Cancel button")
+        static let apply = NSLocalizedString("Apply", comment: "Apply button")
+        static let invalidInput = NSLocalizedString("Please enter a valid whole number", comment: "Budget amount validation error")
+        static let applyHint = NSLocalizedString("Saves the new budget amount", comment: "Apply button accessibility hint")
+        static let applyDisabledHint = NSLocalizedString("Enter a valid amount to enable", comment: "Disabled apply button accessibility hint")
+        static func currentBudget(_ amount: String) -> String {
+            String(format: NSLocalizedString("Current: %@", comment: "Current budget amount"), amount)
+        }
     }
     
     // MARK: - Computed Properties
     
     private var category: Category {
-        CarbureDataManager.shared.category(for: budget.id)
+        categoryViewModel.category(for: budget.id)
     }
     
     private var isValidInput: Bool {
@@ -53,16 +63,16 @@ struct BudgetEditView: View {
     }
     
     private var formattedCurrentBudget: String {
-        String(format: "Current: %.0f €", budget.budget)
+        Strings.currentBudget(AmountFormatter.wholeCurrency(budget.budget))
     }
     
     // MARK: - Initialization
     
-    init(showPopup: Binding<Bool>, budget: Binding<Budget>, date: Binding<Date>) {
+    init(showPopup: Binding<Bool>, budget: Budget, date: Binding<Date>) {
         self._showPopup = showPopup
-        self._budget = budget
+        self.budget = budget
         self._date = date
-        self._textValue = State(initialValue: String(Int(budget.wrappedValue.budget)))
+        self._textValue = State(initialValue: String(Int(budget.budget.rounded())))
     }
     
     // MARK: - Body
@@ -158,7 +168,7 @@ struct BudgetEditView: View {
         }
         .disabled(!isValidInput)
         .accessibilityLabel(NSLocalizedString("Apply budget changes", comment: "Apply button accessibility label"))
-        .accessibilityHint(isValidInput ? "Saves the new budget amount" : "Enter a valid amount to enable")
+        .accessibilityHint(isValidInput ? Strings.applyHint : Strings.applyDisabledHint)
     }
     
     // MARK: - Actions
@@ -178,13 +188,13 @@ struct BudgetEditView: View {
         let currentDate = date
 
         Task {
-            await CarbureDataManager.shared.createBudget(
+            // The ViewModel reloads the budget list from the server once the call
+            // returns, so the new amount reaches the UI through the data manager.
+            await budgetViewModel.createBudget(
                 categoryId: categoryId,
                 amount: doubleValue,
                 date: currentDate
             )
-            // Only update binding after successful network call
-            budget.budget = doubleValue
         }
         dismissModal()
     }
@@ -194,14 +204,14 @@ struct BudgetEditView: View {
 
 #Preview {
     @Previewable @State var showPopup = true
-    @Previewable @State var budget = Budget(
+    @Previewable @State var date = Date()
+    let budget = Budget(
         id: 1,
         name: "Groceries",
         budget: 500,
         consummed: 350,
         progress: 70
     )
-    @Previewable @State var date = Date()
     
     ZStack {
         Color.gray.opacity(0.2)
@@ -210,9 +220,11 @@ struct BudgetEditView: View {
         if showPopup {
             BudgetEditView(
                 showPopup: $showPopup,
-                budget: $budget,
+                budget: budget,
                 date: $date
             )
+            .environmentObject(BudgetViewModel())
+            .environmentObject(CategoryViewModel())
         }
     }
 }

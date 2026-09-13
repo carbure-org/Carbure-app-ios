@@ -6,6 +6,7 @@
 //
 
 import XCTest
+@testable import carbure
 
 @MainActor
 final class LoginViewModelTests: XCTestCase {
@@ -13,17 +14,47 @@ final class LoginViewModelTests: XCTestCase {
     // MARK: - Properties
     
     var sut: LoginViewModel!
-    
+
+    /// Values persisted by the app before the test ran, restored in tearDown.
+    private var savedServerURL: String?
+    private var savedUsername: String?
+
+    private enum Fixtures {
+        static let defaultServerURL = "http://192.168.2.2:3002/api/"
+        static let stagingServerURL = "https://staging.example.com/api/"
+        static let productionServerURL = "https://api.example.com/"
+        static let serverURLKey = "serverURL"
+        static let usernameKey = "savedUsername"
+    }
+
     // MARK: - Setup & Teardown
-    
+
     override func setUp() {
         super.setUp()
+        // `init` restores both of these from UserDefaults, so clear them to start from a
+        // clean slate: a previous run that reached `login()` persists them otherwise.
+        savedServerURL = UserDefaults.standard.string(forKey: Fixtures.serverURLKey)
+        savedUsername = UserDefaults.standard.string(forKey: Fixtures.usernameKey)
+        UserDefaults.standard.removeObject(forKey: Fixtures.serverURLKey)
+        UserDefaults.standard.removeObject(forKey: Fixtures.usernameKey)
         sut = LoginViewModel()
     }
-    
+
     override func tearDown() {
         sut = nil
+        restore(savedServerURL, forKey: Fixtures.serverURLKey)
+        restore(savedUsername, forKey: Fixtures.usernameKey)
+        savedServerURL = nil
+        savedUsername = nil
         super.tearDown()
+    }
+
+    private nonisolated func restore(_ value: String?, forKey key: String) {
+        if let value {
+            UserDefaults.standard.set(value, forKey: key)
+        } else {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
     }
     
     // MARK: - Initialization Tests
@@ -32,7 +63,7 @@ final class LoginViewModelTests: XCTestCase {
         // Then
         XCTAssertEqual(sut.username, "")
         XCTAssertEqual(sut.password, "")
-        XCTAssertEqual(sut.server, "Production")
+        XCTAssertEqual(sut.serverURL, Fixtures.defaultServerURL)
     }
     
     // MARK: - Property Tests
@@ -53,12 +84,12 @@ final class LoginViewModelTests: XCTestCase {
         XCTAssertEqual(sut.password, "SecurePassword123")
     }
     
-    func testServer_CanBeChanged() {
+    func testServerURL_CanBeChanged() {
         // When
-        sut.server = "Staging"
-        
+        sut.serverURL = Fixtures.stagingServerURL
+
         // Then
-        XCTAssertEqual(sut.server, "Staging")
+        XCTAssertEqual(sut.serverURL, Fixtures.stagingServerURL)
     }
     
     // MARK: - Validation Tests
@@ -97,25 +128,25 @@ final class LoginViewModelTests: XCTestCase {
     
     // MARK: - Login Method Tests
     
-    func testLogin_CanBeCalled() {
+    func testLogin_CanBeCalled() async {
         // Given
         sut.username = "test@example.com"
         sut.password = "password123"
         
         // When/Then - Ne devrait pas crasher
-        sut.login()
+        await sut.login()
         
         // Test passed if no crash occurs
         XCTAssertTrue(true)
     }
     
-    func testLogin_WithEmptyCredentials_CanBeCalled() {
+    func testLogin_WithEmptyCredentials_CanBeCalled() async {
         // Given
         sut.username = ""
         sut.password = ""
         
         // When/Then - Ne devrait pas crasher
-        sut.login()
+        await sut.login()
         
         // Test passed if no crash occurs
         XCTAssertTrue(true)
@@ -123,31 +154,34 @@ final class LoginViewModelTests: XCTestCase {
     
     // MARK: - Server Selection Tests
     
-    func testServer_DefaultIsProduction() {
+    func testServerURL_DefaultsToBundledURL() {
         // When
         let vm = LoginViewModel()
-        
+
         // Then
-        XCTAssertEqual(vm.server, "Production")
+        XCTAssertEqual(vm.serverURL, Fixtures.defaultServerURL)
     }
-    
-    func testServer_CanBeSetToStaging() {
-        // When
-        sut.server = "Staging"
-        
-        // Then
-        XCTAssertEqual(sut.server, "Staging")
-    }
-    
-    func testServer_CanBeSetToProduction() {
+
+    func testServerURL_IsRestoredFromUserDefaults() {
         // Given
-        sut.server = "Staging"
-        
+        UserDefaults.standard.set(Fixtures.stagingServerURL, forKey: Fixtures.serverURLKey)
+
         // When
-        sut.server = "Production"
-        
+        let vm = LoginViewModel()
+
         // Then
-        XCTAssertEqual(sut.server, "Production")
+        XCTAssertEqual(vm.serverURL, Fixtures.stagingServerURL)
+    }
+
+    func testServerURL_CanBeSetBackToProduction() {
+        // Given
+        sut.serverURL = Fixtures.stagingServerURL
+
+        // When
+        sut.serverURL = Fixtures.productionServerURL
+
+        // Then
+        XCTAssertEqual(sut.serverURL, Fixtures.productionServerURL)
     }
     
     // MARK: - Edge Cases
@@ -192,12 +226,12 @@ final class LoginViewModelTests: XCTestCase {
         // When
         sut.username = "user@example.com"
         sut.password = "password123"
-        sut.server = "Staging"
-        
+        sut.serverURL = Fixtures.stagingServerURL
+
         // Then
         XCTAssertEqual(sut.username, "user@example.com")
         XCTAssertEqual(sut.password, "password123")
-        XCTAssertEqual(sut.server, "Staging")
+        XCTAssertEqual(sut.serverURL, Fixtures.stagingServerURL)
     }
     
     func testPropertyChanges_CanBeRepeated() {

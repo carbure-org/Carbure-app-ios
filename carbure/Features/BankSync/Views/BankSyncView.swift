@@ -20,6 +20,7 @@ struct BankSyncView: View {
 
     private enum Layout {
         static let logPadding: CGFloat = 12
+        static let buttonIconSize: CGFloat = 18
         static let logCornerRadius: CGFloat = 12
         static let buttonHeight: CGFloat = 50
         static let buttonCornerRadius: CGFloat = 14
@@ -32,6 +33,7 @@ struct BankSyncView: View {
         static let completed = NSLocalizedString("Sync completed", comment: "Sync completed message")
         static let failed = NSLocalizedString("Sync failed", comment: "Sync failed message")
         static let waitingToStart = NSLocalizedString("Press Start to synchronize with your bank", comment: "Waiting message")
+        static let console = NSLocalizedString("Console", comment: "Sync log console header")
     }
 
     // MARK: - Body
@@ -44,6 +46,10 @@ struct BankSyncView: View {
         .padding()
         .navigationTitle(Strings.title)
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear {
+            // Leaving the screen must stop the streaming request, not leave it running.
+            viewModel.cancelSync()
+        }
     }
 
     // MARK: - Log Container
@@ -54,7 +60,7 @@ struct BankSyncView: View {
             HStack {
                 Image(systemName: "terminal.fill")
                     .foregroundColor(.green)
-                Text("Console")
+                Text(Strings.console)
                     .font(.headline)
                     .foregroundColor(.primary)
                 Spacer()
@@ -168,11 +174,11 @@ struct BankSyncView: View {
                         .tint(.white)
                 } else {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.system(size: Layout.buttonIconSize, weight: .semibold))
                 }
 
                 Text(viewModel.isSyncing ? Strings.syncing : Strings.startSync)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(Typography.actionButton)
             }
             .frame(maxWidth: .infinity)
             .frame(height: Layout.buttonHeight)

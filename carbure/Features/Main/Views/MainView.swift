@@ -34,13 +34,38 @@ struct MainView: View {
         static let tabBarHeight: CGFloat = 70
         static let tabBarCornerRadius: CGFloat = 25
         static let tabBarPadding: CGFloat = 16
+        static let tabBarVerticalPadding: CGFloat = 12
+        static let tabBarBottomPadding: CGFloat = 8
         static let tabIconSize: CGFloat = 24
+        static let tabItemSpacing: CGFloat = 4
+        static let tabGlowSize: CGFloat = 30
+        static let tabGlowBlur: CGFloat = 5
+        static let tabGlowOpacity: Double = 0.15
+        static let tabIconHeight: CGFloat = 30
+        static let tabSelectedScale: CGFloat = 1.05
+        static let tabTitleMinimumScale: CGFloat = 0.7
+        static let glassHighlightStrong: Double = 0.2
+        static let glassHighlightSoft: Double = 0.05
+        static let glassBorderStrong: Double = 0.5
+        static let glassBorderSoft: Double = 0.1
+        static let glassBorderTint: Double = 0.2
+        static let glassBorderWidth: CGFloat = 1
+        static let shadowOpacity: Double = 0.15
+        static let shadowRadius: CGFloat = 10
+        static let shadowOffset: CGFloat = 5
+    }
+
+    private enum Timing {
+        static let tabSpringResponse: Double = 0.3
+        static let tabSpringDamping: Double = 0.7
     }
     
     private enum Strings {
         static func transactionsTab(_ count: Int) -> String { String(format: NSLocalizedString("%d Transactions", comment: "Transactions tab title with count"), count) }
         static let budgetTab = NSLocalizedString("Budget", comment: "Budget tab title")
         static let insightsTab = NSLocalizedString("Insights", comment: "Insights tab title")
+        static let filterOn = NSLocalizedString("On", comment: "Toggle enabled accessibility value")
+        static let filterOff = NSLocalizedString("Off", comment: "Toggle disabled accessibility value")
     }
     
     // MARK: - Computed Properties
@@ -64,9 +89,8 @@ struct MainView: View {
 
             customTabBar
         }
-        .task {
-            await loadData()
-        }
+        // No `.task` here: `SplashScreenView` performs the initial load, and repeating
+        // it on appear used to fire a second round of requests for the same month.
         .onChange(of: date) { _, _ in
             Task {
                 await loadData()
@@ -139,7 +163,7 @@ struct MainView: View {
             .labelsHidden()
             .toggleStyle(SwitchToggleStyle(tint: .orange))
             .accessibilityLabel(NSLocalizedString("Filter pointed transactions", comment: "Filter accessibility label"))
-            .accessibilityValue(pointedFilter ? "On" : "Off")
+            .accessibilityValue(pointedFilter ? Strings.filterOn : Strings.filterOff)
             .onChange(of: pointedFilter) { _, newValue in
                 transactionViewModel.filterPointed = newValue
             }
@@ -190,7 +214,7 @@ struct MainView: View {
             )
         }
         .padding(.horizontal, Layout.tabBarPadding)
-        .padding(.vertical, 12)
+        .padding(.vertical, Layout.tabBarVerticalPadding)
         .background(
             ZStack {
                 // Blur effect
@@ -202,8 +226,8 @@ struct MainView: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(0.2),
-                                Color.white.opacity(0.05)
+                                Color.white.opacity(Layout.glassHighlightStrong),
+                                Color.white.opacity(Layout.glassHighlightSoft)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -215,52 +239,57 @@ struct MainView: View {
                     .strokeBorder(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(0.5),
-                                Color.white.opacity(0.1),
-                                Color.pink.opacity(0.2)
+                                Color.white.opacity(Layout.glassBorderStrong),
+                                Color.white.opacity(Layout.glassBorderSoft),
+                                Color.pink.opacity(Layout.glassBorderTint)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
-                        lineWidth: 1
+                        lineWidth: Layout.glassBorderWidth
                     )
             }
         )
-        .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: 5)
+        .shadow(
+            color: Color.black.opacity(Layout.shadowOpacity),
+            radius: Layout.shadowRadius,
+            x: 0,
+            y: Layout.shadowOffset
+        )
         .padding(.horizontal, Layout.tabBarPadding)
-        .padding(.bottom, 8)
+        .padding(.bottom, Layout.tabBarBottomPadding)
     }
 
     private func tabBarItem(icon: String, iconFilled: String, title: String, tag: Int) -> some View {
         let isSelected = selectedTab == tag
 
         return Button(action: {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            withAnimation(.spring(response: Timing.tabSpringResponse, dampingFraction: Timing.tabSpringDamping)) {
                 selectedTab = tag
             }
         }) {
-            VStack(spacing: 4) {
+            VStack(spacing: Layout.tabItemSpacing) {
                 ZStack {
                     // Subtle glow effect for selected tab
                     if isSelected {
                         Circle()
-                            .fill(Color.pink.opacity(0.15))
-                            .frame(width: 30, height: 30)
-                            .blur(radius: 5)
+                            .fill(Color.pink.opacity(Layout.tabGlowOpacity))
+                            .frame(width: Layout.tabGlowSize, height: Layout.tabGlowSize)
+                            .blur(radius: Layout.tabGlowBlur)
                     }
 
                     Image(systemName: isSelected ? iconFilled : icon)
                         .font(.system(size: Layout.tabIconSize, weight: isSelected ? .semibold : .regular))
                         .foregroundColor(isSelected ? .pink : .gray)
-                        .scaleEffect(isSelected ? 1.05 : 1.0)
+                        .scaleEffect(isSelected ? Layout.tabSelectedScale : 1.0)
                 }
-                .frame(height: 30)
+                .frame(height: Layout.tabIconHeight)
 
                 Text(title)
-                    .font(.system(size: 10, weight: isSelected ? .semibold : .regular))
+                    .font(Typography.detail.weight(isSelected ? .semibold : .regular))
                     .foregroundColor(isSelected ? .pink : .gray)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(Layout.tabTitleMinimumScale)
             }
             .frame(maxWidth: .infinity)
         }

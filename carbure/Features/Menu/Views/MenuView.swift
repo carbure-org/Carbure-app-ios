@@ -12,6 +12,7 @@ import SwiftUI
 
 /// Navigation destinations available from the menu.
 enum MenuDestination: String, CaseIterable, Identifiable {
+    case trend
     case bankSync
     case settings
     case about
@@ -21,6 +22,7 @@ enum MenuDestination: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .trend: return SystemImage.trendChart
         case .bankSync: return "arrow.triangle.2.circlepath"
         case .settings: return "gearshape.fill"
         case .about: return "info.circle.fill"
@@ -30,6 +32,7 @@ enum MenuDestination: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .trend: return NSLocalizedString("Trend", comment: "Trend menu item")
         case .bankSync: return NSLocalizedString("Sync", comment: "Bank sync menu item")
         case .settings: return NSLocalizedString("Settings", comment: "Settings menu item")
         case .about: return NSLocalizedString("About", comment: "About menu item")
@@ -39,6 +42,7 @@ enum MenuDestination: String, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
+        case .trend: return .orange
         case .bankSync: return .green
         case .settings: return .blue
         case .about: return .purple
@@ -60,6 +64,7 @@ struct MenuContentView: View {
 
     private enum Layout {
         static let iconContainerSize: CGFloat = 36
+        static let iconSize: CGFloat = 18
         static let appIconSize: CGFloat = 60
     }
 
@@ -155,7 +160,7 @@ struct MenuContentView: View {
                     .frame(width: Layout.iconContainerSize, height: Layout.iconContainerSize)
 
                 Image(systemName: destination.icon)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: Layout.iconSize, weight: .semibold))
                     .foregroundStyle(.white)
             }
 
@@ -168,6 +173,8 @@ struct MenuContentView: View {
     @ViewBuilder
     private func destinationView(for destination: MenuDestination) -> some View {
         switch destination {
+        case .trend:
+            TrendView()
         case .bankSync:
             BankSyncView()
         case .settings:

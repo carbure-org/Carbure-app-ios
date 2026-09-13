@@ -8,30 +8,42 @@
 
 import SwiftUI
 
-// MARK: - Push Test Result
-
-enum PushTestResult {
-    case success
-    case failure(String)
-}
-
 struct SettingView: View {
 
     // MARK: - Properties
 
     @EnvironmentObject private var loginViewModel: LoginViewModel
-    @AppStorage("serverURL") private var serverURL: String = "http://192.168.2.2:3002/api/"
+    @StateObject private var viewModel = SettingViewModel()
+    @AppStorage(ServerConfiguration.userDefaultsKey)
+    private var serverURL: String = ServerConfiguration.defaultBaseURL
     @State private var editedURL: String = ""
     @State private var showSaveConfirmation = false
     @State private var isValidURL = true
-    @State private var isSendingPush = false
-    @State private var pushTestResult: PushTestResult?
     @FocusState private var isURLFieldFocused: Bool
 
     // MARK: - Constants
 
     private enum Layout {
-        static let iconContainerSize: CGFloat = 36
+        static let iconWidth: CGFloat = 24
+        static let rowSpacing: CGFloat = 12
+        static let labelSpacing: CGFloat = 2
+        static let sectionSpacing: CGFloat = 4
+        static let fieldVerticalPadding: CGFloat = 4
+        static let statusDotSize: CGFloat = 10
+        static let toastSpacing: CGFloat = 8
+        static let toastHorizontalPadding: CGFloat = 16
+        static let toastVerticalPadding: CGFloat = 12
+        static let toastBottomPadding: CGFloat = 20
+        static let toastShadowRadius: CGFloat = 8
+        static let toastShadowOpacity: Double = 0.1
+        static let toastShadowOffset: CGFloat = 4
+        static let progressScale: CGFloat = 0.8
+    }
+
+    private enum Timing {
+        static let springResponse: Double = 0.3
+        static let springDamping: Double = 0.7
+        static let toastDuration: Double = 2
     }
 
     private enum Strings {
@@ -58,10 +70,7 @@ struct SettingView: View {
         static let pushFailed = NSLocalizedString("Failed to send notification", comment: "Push failed message")
         static let pushNotAvailable = NSLocalizedString("Push notifications not available", comment: "Push not available message")
         static let pushNotAvailableDescription = NSLocalizedString("Enable notifications in Settings to test push", comment: "Push not available description")
-    }
-
-    private enum DefaultValues {
-        static let serverURL = "http://192.168.2.2:3002/api/"
+        static let saveChanges = NSLocalizedString("Save Changes", comment: "Save server settings button")
     }
 
     // MARK: - Computed Properties
@@ -75,7 +84,7 @@ struct SettingView: View {
     }
 
     private var hasDeviceToken: Bool {
-        DeviceService.shared.deviceToken != nil
+        viewModel.hasDeviceToken
     }
 
     // MARK: - Body
@@ -105,17 +114,17 @@ struct SettingView: View {
 
     private var serverSection: some View {
         Section {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Layout.rowSpacing) {
                 // URL input field
                 HStack {
                     Image(systemName: "server.rack")
-                        .font(.system(size: 20))
+                        .font(Typography.settingBody)
                         .foregroundStyle(.blue)
-                        .frame(width: 24)
+                        .frame(width: Layout.iconWidth)
 
                     TextField(Strings.serverURLPlaceholder, text: $editedURL)
                         .textFieldStyle(.plain)
-                        .autocapitalization(.none)
+                        .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
                         .textContentType(.URL)
@@ -127,7 +136,7 @@ struct SettingView: View {
                             saveIfValid()
                         }
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, Layout.fieldVerticalPadding)
 
                 // Validation error
                 if !isValidURL && !editedURL.isEmpty {
@@ -144,7 +153,7 @@ struct SettingView: View {
                 } label: {
                     HStack {
                         Spacer()
-                        Label("Save Changes", systemImage: "checkmark.circle.fill")
+                        Label(Strings.saveChanges, systemImage: "checkmark.circle.fill")
                             .fontWeight(.semibold)
                         Spacer()
                     }
@@ -161,7 +170,7 @@ struct SettingView: View {
     private var currentServerSection: some View {
         Section {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
                     Text(Strings.currentServer)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -178,7 +187,7 @@ struct SettingView: View {
                 // Connection status indicator
                 Circle()
                     .fill(.green)
-                    .frame(width: 10, height: 10)
+                    .frame(width: Layout.statusDotSize, height: Layout.statusDotSize)
             }
         }
     }
@@ -196,13 +205,13 @@ struct SettingView: View {
                         }
                     }
                 )) {
-                    HStack(spacing: 12) {
+                    HStack(spacing: Layout.rowSpacing) {
                         Image(systemName: loginViewModel.biometricType.iconName)
-                            .font(.system(size: 20))
+                            .font(Typography.settingBody)
                             .foregroundStyle(.blue)
-                            .frame(width: 24)
+                            .frame(width: Layout.iconWidth)
 
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: Layout.labelSpacing) {
                             Text(loginViewModel.biometricType.displayName)
                                 .font(.body)
 
@@ -214,11 +223,11 @@ struct SettingView: View {
                 }
                 .tint(.pink)
             } else {
-                HStack(spacing: 12) {
+                HStack(spacing: Layout.rowSpacing) {
                     Image(systemName: "faceid")
-                        .font(.system(size: 20))
+                        .font(Typography.settingBody)
                         .foregroundStyle(.secondary)
-                        .frame(width: 24)
+                        .frame(width: Layout.iconWidth)
 
                     Text(Strings.biometricNotAvailable)
                         .font(.subheadline)
@@ -239,25 +248,25 @@ struct SettingView: View {
             if hasDeviceToken {
                 Button {
                     Task {
-                        await testPushNotification()
+                        await viewModel.sendTestPushNotification()
                     }
                 } label: {
-                    HStack(spacing: 12) {
+                    HStack(spacing: Layout.rowSpacing) {
                         Image(systemName: "bell.badge.fill")
-                            .font(.system(size: 20))
+                            .font(Typography.settingBody)
                             .foregroundStyle(.orange)
-                            .frame(width: 24)
+                            .frame(width: Layout.iconWidth)
 
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: Layout.labelSpacing) {
                             Text(Strings.testPush)
                                 .font(.body)
                                 .foregroundStyle(.primary)
 
-                            if isSendingPush {
+                            if viewModel.isSendingPush {
                                 Text(Strings.sending)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                            } else if let result = pushTestResult {
+                            } else if let result = viewModel.pushTestResult {
                                 switch result {
                                 case .success:
                                     Text(Strings.pushSent)
@@ -273,19 +282,23 @@ struct SettingView: View {
 
                         Spacer()
 
-                        if isSendingPush {
+                        if viewModel.isSendingPush {
                             ProgressView()
-                                .scaleEffect(0.8)
+                                .scaleEffect(Layout.progressScale)
                         }
                     }
                 }
-                .disabled(isSendingPush)
+                .disabled(viewModel.isSendingPush)
+                .onChange(of: viewModel.pushTestResult) { _, result in
+                    guard result == .success else { return }
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                }
             } else {
-                HStack(spacing: 12) {
+                HStack(spacing: Layout.rowSpacing) {
                     Image(systemName: "bell.slash.fill")
-                        .font(.system(size: 20))
+                        .font(Typography.settingBody)
                         .foregroundStyle(.secondary)
-                        .frame(width: 24)
+                        .frame(width: Layout.iconWidth)
 
                     Text(Strings.pushNotAvailable)
                         .font(.body)
@@ -309,28 +322,33 @@ struct SettingView: View {
                     Text(Strings.resetToDefault)
                 }
             }
-            .disabled(serverURL == DefaultValues.serverURL)
+            .disabled(serverURL == ServerConfiguration.defaultBaseURL)
         } footer: {
             Text(Strings.resetDescription)
         }
     }
 
     private var savedConfirmationView: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Layout.toastSpacing) {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
             Text(Strings.saved)
                 .font(.subheadline)
                 .fontWeight(.medium)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, Layout.toastHorizontalPadding)
+        .padding(.vertical, Layout.toastVerticalPadding)
         .background(
             Capsule()
                 .fill(.ultraThinMaterial)
-                .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
+                .shadow(
+                    color: .black.opacity(Layout.toastShadowOpacity),
+                    radius: Layout.toastShadowRadius,
+                    x: 0,
+                    y: Layout.toastShadowOffset
+                )
         )
-        .padding(.bottom, 20)
+        .padding(.bottom, Layout.toastBottomPadding)
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .onAppear {
             // Haptic feedback
@@ -338,7 +356,7 @@ struct SettingView: View {
             generator.notificationOccurred(.success)
 
             // Auto-hide after delay
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Timing.toastDuration) {
                 withAnimation(.easeOut) {
                     showSaveConfirmation = false
                 }
@@ -374,61 +392,24 @@ struct SettingView: View {
     private func saveSettings() {
         isURLFieldFocused = false
         serverURL = editedURL
+        // The previous result was about the previous server.
+        viewModel.clearPushTestResult()
 
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+        withAnimation(.spring(response: Timing.springResponse, dampingFraction: Timing.springDamping)) {
             showSaveConfirmation = true
         }
     }
 
     private func resetToDefault() {
-        editedURL = DefaultValues.serverURL
-        serverURL = DefaultValues.serverURL
+        editedURL = ServerConfiguration.defaultBaseURL
+        serverURL = ServerConfiguration.defaultBaseURL
         isValidURL = true
 
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+        withAnimation(.spring(response: Timing.springResponse, dampingFraction: Timing.springDamping)) {
             showSaveConfirmation = true
         }
     }
 
-    @MainActor
-    private func testPushNotification() async {
-        guard let token = CarbureNetworkService.shared.currentToken else {
-            pushTestResult = .failure(Strings.pushFailed)
-            return
-        }
-
-        guard let url = URL(string: serverURL + "device/push") else {
-            pushTestResult = .failure(Strings.pushFailed)
-            return
-        }
-
-        isSendingPush = true
-        pushTestResult = nil
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-
-        do {
-            let (_, response) = try await URLSession.shared.data(for: request)
-
-            if let httpResponse = response as? HTTPURLResponse,
-               (200...299).contains(httpResponse.statusCode) {
-                pushTestResult = .success
-
-                // Haptic feedback
-                let generator = UINotificationFeedbackGenerator()
-                generator.notificationOccurred(.success)
-            } else {
-                pushTestResult = .failure(Strings.pushFailed)
-            }
-        } catch {
-            pushTestResult = .failure(Strings.pushFailed)
-        }
-
-        isSendingPush = false
-    }
 }
 
 // MARK: - Preview

@@ -7,6 +7,10 @@
 
 import XCTest
 import SwiftUI
+@testable import carbure
+
+/// `SwiftUI` also exports a `Category` type, so disambiguate in favour of the app model.
+private typealias Category = carbure.Category
 
 @MainActor
 final class CategoryViewModelTests: XCTestCase {

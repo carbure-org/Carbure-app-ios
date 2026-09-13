@@ -26,6 +26,14 @@ struct SystemImage {
     static let chevronUpCircleFill = "chevron.up.circle.fill"
     static let chevronRight = "chevron.right"
 
+    // MARK: - Trend
+    static let trendChart = "chart.xyaxis.line"
+    static let trendUp = "arrow.up.right"
+    static let trendDown = "arrow.down.right"
+    static let trendFlat = "arrow.right"
+    static let refresh = "arrow.clockwise"
+    static let warning = "exclamationmark.triangle"
+
     // MARK: - Settings / Misc
     static let serverRack = "server.rack"
     static let checkmarkCircleFill = "checkmark.circle.fill"

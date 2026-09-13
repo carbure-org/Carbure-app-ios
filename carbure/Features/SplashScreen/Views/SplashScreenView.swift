@@ -22,6 +22,7 @@ struct SplashScreenView: View {
     @State private var animationOpacity = Layout.initialOpacity
     @State private var loadingProgress: Double = 0.0
     @State private var loadingMessage: String = ""
+    @State private var loadFailed = false
     
     // MARK: - Constants
     
@@ -40,6 +41,12 @@ struct SplashScreenView: View {
     
     private enum Strings {
         static var appName: String { NSLocalizedString("Carbure", comment: "App name") }
+        static var loadingCategories: String { NSLocalizedString("Loading categories", comment: "Splash loading step") }
+        static var loadingBudgets: String { NSLocalizedString("Loading budgets", comment: "Splash loading step") }
+        static var loadingTransactions: String { NSLocalizedString("Loading transactions", comment: "Splash loading step") }
+        static var loadingInsights: String { NSLocalizedString("Loading insights", comment: "Splash loading step") }
+        static var loadFailed: String { NSLocalizedString("Unable to load your data", comment: "Splash loading failure message") }
+        static var retry: String { NSLocalizedString("Retry", comment: "Retry button") }
         static var footer: String { NSLocalizedString("Made with ❤️ by Ludo & Sterenn", comment: "Footer credit") }
         static func version(_ v: String) -> String { String(format: NSLocalizedString("Version v%@", comment: "Version format"), v) }
         static func build(_ b: String) -> String { String(format: NSLocalizedString("Build %@", comment: "Build format"), b) }
@@ -47,9 +54,13 @@ struct SplashScreenView: View {
         static func loadingProgress(_ percent: Int) -> String { String(format: NSLocalizedString("Loading progress: %d%%", comment: "Loading progress percent format"), percent) }
     }
     
+    private enum Loading {
+        /// Number of datasets fetched before the main view is shown.
+        static let totalSteps: Double = 4
+    }
+
     private enum Timing {
         static let animationDuration: Double = 1.2
-        static let minimumDisplayTime: Double = 2.0
         static let transitionDuration: Double = 0.4
     }
     
@@ -101,7 +112,11 @@ struct SplashScreenView: View {
             appIconView
             appTitleView
             versionInfoView
-            loaderView
+            if loadFailed {
+                failureView
+            } else {
+                loaderView
+            }
             Spacer()
             footerView
         }
@@ -168,6 +183,24 @@ struct SplashScreenView: View {
         .padding(Layout.loaderPadding)
     }
     
+    private var failureView: some View {
+        VStack(spacing: Layout.titlePadding) {
+            Text(Strings.loadFailed)
+                .font(Typography.splashLoadingMessage)
+                .multilineTextAlignment(.center)
+
+            Button(Strings.retry) {
+                Task { await loadData() }
+            }
+            .font(Typography.splashVersion)
+            .buttonStyle(.borderedProminent)
+            .tint(.white)
+            .foregroundStyle(.pink)
+            .accessibilityHint(NSLocalizedString("Tries loading your data again", comment: "Retry button accessibility hint"))
+        }
+        .padding(Layout.loaderPadding)
+    }
+
     private var footerView: some View {
         VStack(spacing: Layout.versionPadding) {
             Text(Strings.footer)
@@ -194,14 +227,51 @@ struct SplashScreenView: View {
         }
     }
     
+    /// First error reported by any of the loading steps, if any.
+    private var loadError: Error? {
+        categoryViewModel.error
+            ?? budgetViewModel.error
+            ?? transactionViewModel.error
+            ?? insightViewModel.error
+    }
+
+    /// Loads every dataset the app needs, one step at a time so the progress bar and
+    /// the step message actually reflect what is happening.
+    ///
+    /// This is the only place the initial data is fetched: `MainView` reloads on month
+    /// change only, which is why it no longer repeats these requests on appear.
     private func loadData() async {
-        // Parallel structured loads
-        async let categoriesTask: () = categoryViewModel.loadCategories()
-        async let budgetsTask: () = budgetViewModel.loadBudgets(for: Date())
-        async let transactionsTask: () = transactionViewModel.loadTransactions(for: Date())
-        async let insightsTask: () = insightViewModel.loadInsights(for: Date())
-        _ = await (categoriesTask, budgetsTask, transactionsTask, insightsTask)
+        loadFailed = false
+        loadingProgress = 0
+        let referenceDate = Date()
+
+        loadingMessage = Strings.loadingCategories
+        await categoryViewModel.loadCategories()
+        advanceProgress(to: 1)
+
+        loadingMessage = Strings.loadingBudgets
+        await budgetViewModel.loadBudgets(for: referenceDate)
+        advanceProgress(to: 2)
+
+        loadingMessage = Strings.loadingTransactions
+        await transactionViewModel.loadTransactions(for: referenceDate)
+        advanceProgress(to: 3)
+
+        loadingMessage = Strings.loadingInsights
+        await insightViewModel.loadInsights(for: referenceDate)
+        advanceProgress(to: 4)
+
+        guard loadError == nil else {
+            loadingMessage = ""
+            loadFailed = true
+            return
+        }
+
         withAnimation { showMainView = true }
+    }
+
+    private func advanceProgress(to step: Double) {
+        withAnimation { loadingProgress = step / Loading.totalSteps }
     }
 }
 

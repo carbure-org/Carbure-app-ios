@@ -131,28 +131,12 @@
    ============================================ */
 "No data available" = "No data available";
 "Legend" = "Legend";
-"1 square = 100€" = "1 square = 100€";
 "Loading insights..." = "Loading insights...";
 "INSIGHT_FORMAT" = "%@, %@";
 
 /* ============================================
    InsightViewModel.swift - Analysis messages
    ============================================ */
-"You saved %.0f%% of your income this month" = "You saved %.0f%% of your income this month";
-"You overspent by %.2f€ this month" = "You overspent by %.2f€ this month";
-"Your budget is perfectly balanced" = "Your budget is perfectly balanced";
-"%@ is your largest expense (%.0f%% of total)" = "%@ is your largest expense (%.0f%% of total)";
-"%@ represents more than half of your expenses" = "%@ represents more than half of your expenses";
-"Your expenses are well distributed across categories" = "Your expenses are well distributed across categories";
-"You have a single income source" = "You have a single income source";
-"You have %d income sources" = "You have %d income sources";
-"%d transactions this month (%d debits, %d credits)" = "%d transactions this month (%d debits, %d credits)";
-"Savings rate: %.0f%% of income" = "Savings rate: %.0f%% of income";
-"Deficit: %.2f€ more spent than earned" = "Deficit: %.2f€ more spent than earned";
-"Budget perfectly balanced this month" = "Budget perfectly balanced this month";
-"Largest expense: %@ (%.0f%% of debits)" = "Largest expense: %@ (%.0f%% of debits)";
-"Average debit: %.2f€ per transaction" = "Average debit: %.2f€ per transaction";
-"%@ represents %.0f%% of your total debits" = "%@ represents %.0f%% of your total debits";
 
 /* ============================================
    MenuView.swift
@@ -223,5 +207,62 @@
 "Loading data" = "Loading data";
 "Loading progress: %d%%" = "Loading progress: %d%%";
 "Carbure app icon" = "Carbure app icon";
+
+/* Splash screen loading steps */
+"Loading categories" = "Loading categories";
+"Loading budgets" = "Loading budgets";
+"Loading transactions" = "Loading transactions";
+"Loading insights" = "Loading insights";
+"Unable to load your data" = "Unable to load your data";
+"Retry" = "Retry";
+"Tries loading your data again" = "Tries loading your data again";
+"Bank Sync" = "Bank Sync";
+
+/* Bank sync, settings and budget editor */
+"Budgets nearing limit" = "Budgets nearing limit";
+"Connected. Receiving data..." = "Connected. Receiving data...";
+"Connecting to bank service..." = "Connecting to bank service...";
+"Console" = "Console";
+"Current: %@" = "Current: %@";
+"Enter a valid amount to enable" = "Enter a valid amount to enable";
+"OK" = "OK";
+"Off" = "Off";
+"On" = "On";
+"Save Changes" = "Save Changes";
+"Saves the new budget amount" = "Saves the new budget amount";
+"Some budgets are exceeded" = "Some budgets are exceeded";
+"Starting bank synchronization..." = "Starting bank synchronization...";
+"Synchronization cancelled" = "Synchronization cancelled";
+"Synchronization completed successfully!" = "Synchronization completed successfully!";
+"Synchronization failed: %@" = "Synchronization failed: %@";
+
+/* Credit chart */
+"1 square = %@" = "1 square = %@";
+"Credit breakdown chart" = "Credit breakdown chart";
+"%@ spent, %@ planned, %@ earned" = "%@ spent, %@ planned, %@ earned";
+
+/* Trend screen */
+"Trend" = "Trend";
+"Last %d months" = "Last %d months";
+"Income" = "Income";
+"Planned budget" = "Planned budget";
+"Spending" = "Spending";
+"Month" = "Month";
+"Amount" = "Amount";
+"Series" = "Series";
+"Loading your history..." = "Loading your history...";
+"Unable to load your history" = "Unable to load your history";
+"Refresh" = "Refresh";
+"Average spending" = "Average spending";
+"Average income" = "Average income";
+"Cumulated balance" = "Cumulated balance";
+"Months over budget" = "Months over budget";
+"Highest month" = "Highest month";
+"Lowest month" = "Lowest month";
+"%d of %d" = "%d of %d";
+"Spending up by %@ per month" = "Spending up by %@ per month";
+"Spending down by %@ per month" = "Spending down by %@ per month";
+"Spending is stable" = "Spending is stable";
+"%@, %@: %@" = "%@, %@: %@";
 
 /* End of file */

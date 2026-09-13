@@ -20,6 +20,8 @@ struct BudgetListView: View {
 
     private enum Layout {
         static let listSpacing: CGFloat = 10
+        static let emptyIconSize: CGFloat = 50
+        static let emptySpacing: CGFloat = 16
         static let listPadding: CGFloat = 12
     }
 
@@ -50,9 +52,6 @@ struct BudgetListView: View {
         NavigationSplitView {
             budgetList
                 .background(Color(.systemGroupedBackground))
-                .task {
-                    await loadData()
-                }
         } detail: {
             emptyStateView
                 .frame(maxHeight: .infinity, alignment: .top)
@@ -66,7 +65,7 @@ struct BudgetListView: View {
             LazyVStack(spacing: Layout.listSpacing) {
                 ForEach(sortedBudgets) { budget in
                     NavigationLink {
-                        BudgetDetailView(budget: .constant(budget), pointedFilter: $pointedFilter, date: $date)
+                        BudgetDetailView(selectedBudget: budget, pointedFilter: $pointedFilter, date: $date)
                             .environmentObject(budgetViewModel)
                             .environmentObject(categoryViewModel)
                     } label: {
@@ -82,9 +81,9 @@ struct BudgetListView: View {
     }
 
     private var emptyStateView: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: Layout.emptySpacing) {
             Image(systemName: "chart.pie")
-                .font(.system(size: 50))
+                .font(.system(size: Layout.emptyIconSize))
                 .foregroundColor(.secondary)
             Text(Strings.emptyState)
                 .font(.headline)
@@ -93,12 +92,6 @@ struct BudgetListView: View {
         .accessibilityLabel(Strings.emptyState)
     }
 
-    // MARK: - Actions
-
-    private func loadData() async {
-        await categoryViewModel.loadCategories()
-        await budgetViewModel.loadBudgets(for: date)
-    }
 }
 
 // MARK: - Preview

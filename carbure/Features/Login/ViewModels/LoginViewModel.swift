@@ -198,12 +198,12 @@ final class LoginViewModel: ObservableObject {
     // MARK: - Private Methods
 
     private func loadServerURL() {
-        let storedURL = UserDefaults.standard.string(forKey: "serverURL")
-        serverURL = storedURL ?? "http://192.168.2.2:3002/api/"
+        let storedURL = UserDefaults.standard.string(forKey: ServerConfiguration.userDefaultsKey)
+        serverURL = storedURL ?? ServerConfiguration.defaultBaseURL
     }
 
     private func saveServerURL() {
-        UserDefaults.standard.set(serverURL, forKey: "serverURL")
+        UserDefaults.standard.set(serverURL, forKey: ServerConfiguration.userDefaultsKey)
     }
 
     private func loadUsername() {

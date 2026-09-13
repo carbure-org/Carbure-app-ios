@@ -71,16 +71,21 @@ struct BudgetRowView: View {
         return min(budget.consummed / budget.budget, 1.0)
     }
 
+    /// Whole-euro rendering: rounds instead of truncating, which displayed 99 for 99.99.
+    private func wholeNumber(_ value: Double) -> String {
+        String(Int(value.rounded()))
+    }
+
     private var progressPercentage: String {
-        String(Int(budget.progress))
+        wholeNumber(budget.progress)
     }
 
     private var consummedAmount: String {
-        String(Int(budget.consummed))
+        wholeNumber(budget.consummed)
     }
 
     private var budgetAmount: String {
-        String(Int(budget.budget))
+        wholeNumber(budget.budget)
     }
 
     private var accessibilityLabel: String {
@@ -166,13 +171,13 @@ struct BudgetRowView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(category.name)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(Typography.budgetRowName)
                     .foregroundColor(.primary)
 
                 Spacer()
 
-                Text("\(consummedAmount)€")
-                    .font(.system(size: 15, weight: .bold))
+                Text(AmountFormatter.wholeCurrency(budget.consummed))
+                    .font(Typography.budgetRowAmount)
                     .foregroundColor(categoryColor)
             }
 
@@ -226,13 +231,13 @@ struct BudgetRowView: View {
             .frame(height: Layout.progressHeight)
 
             HStack {
-                Text("\(progressPercentage)%")
+                Text(AmountFormatter.percent(budget.progress))
                     .font(.caption2)
                     .foregroundColor(progressColor)
 
                 Spacer()
 
-                Text("\(budgetAmount)€")
+                Text(AmountFormatter.wholeCurrency(budget.budget))
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }

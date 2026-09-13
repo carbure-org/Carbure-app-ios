@@ -19,7 +19,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Groceries",
             budget: 500.0,
             consummed: 250.0,
-            progress: 0.5
+            progress: 50.0
         )
         
         // Then
@@ -27,7 +27,7 @@ final class BudgetModelTests: XCTestCase {
         XCTAssertEqual(budget.name, "Groceries")
         XCTAssertEqual(budget.budget, 500.0)
         XCTAssertEqual(budget.consummed, 250.0)
-        XCTAssertEqual(budget.progress, 0.5)
+        XCTAssertEqual(budget.progress, 50.0)
     }
     
     // MARK: - Computed Properties Tests
@@ -39,7 +39,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Groceries",
             budget: 500.0,
             consummed: 250.0,
-            progress: 0.5
+            progress: 50.0
         )
         
         // When/Then
@@ -53,7 +53,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Groceries",
             budget: 500.0,
             consummed: 500.0,
-            progress: 1.0
+            progress: 100.0
         )
         
         // When/Then
@@ -67,7 +67,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Groceries",
             budget: 500.0,
             consummed: 600.0,
-            progress: 1.2
+            progress: 120.0
         )
         
         // When/Then
@@ -97,7 +97,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Groceries",
             budget: 500.0,
             consummed: 600.0,
-            progress: 1.2
+            progress: 120.0
         )
         
         // When/Then
@@ -111,7 +111,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Groceries",
             budget: 500.0,
             consummed: 250.0,
-            progress: 0.5
+            progress: 50.0
         )
         
         // When/Then
@@ -125,7 +125,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Groceries",
             budget: 500.0,
             consummed: 500.0,
-            progress: 1.0
+            progress: 100.0
         )
         
         // When/Then
@@ -141,7 +141,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Groceries",
             budget: 500.0,
             consummed: 450.0,
-            progress: 0.9
+            progress: 90.0
         )
         
         // When/Then
@@ -155,7 +155,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Groceries",
             budget: 500.0,
             consummed: 300.0,
-            progress: 0.6
+            progress: 60.0
         )
         
         // When/Then
@@ -169,7 +169,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Groceries",
             budget: 500.0,
             consummed: 400.0,
-            progress: 0.8
+            progress: 80.0
         )
         
         // When/Then
@@ -183,7 +183,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Groceries",
             budget: 500.0,
             consummed: 600.0,
-            progress: 1.2
+            progress: 120.0
         )
         
         // When/Then
@@ -194,8 +194,8 @@ final class BudgetModelTests: XCTestCase {
     
     func testBudgetEquality_WithSameValues_ReturnsTrue() {
         // Given
-        let budget1 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 0.5)
-        let budget2 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 0.5)
+        let budget1 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 50.0)
+        let budget2 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 50.0)
         
         // When/Then
         XCTAssertEqual(budget1, budget2)
@@ -203,8 +203,8 @@ final class BudgetModelTests: XCTestCase {
     
     func testBudgetEquality_WithDifferentId_ReturnsFalse() {
         // Given
-        let budget1 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 0.5)
-        let budget2 = Budget(id: 2, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 0.5)
+        let budget1 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 50.0)
+        let budget2 = Budget(id: 2, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 50.0)
         
         // When/Then
         XCTAssertNotEqual(budget1, budget2)
@@ -214,8 +214,8 @@ final class BudgetModelTests: XCTestCase {
     
     func testBudgetHashable_CanBeUsedInSet() {
         // Given
-        let budget1 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 0.5)
-        let budget2 = Budget(id: 2, name: "Transport", budget: 200.0, consummed: 100.0, progress: 0.5)
+        let budget1 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 50.0)
+        let budget2 = Budget(id: 2, name: "Transport", budget: 200.0, consummed: 100.0, progress: 50.0)
         
         // When
         var set = Set<Budget>()
@@ -228,8 +228,8 @@ final class BudgetModelTests: XCTestCase {
     
     func testBudgetHashable_DuplicatesNotAdded() {
         // Given
-        let budget1 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 0.5)
-        let budget2 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 0.5)
+        let budget1 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 50.0)
+        let budget2 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 50.0)
         
         // When
         var set = Set<Budget>()
@@ -244,7 +244,7 @@ final class BudgetModelTests: XCTestCase {
     
     func testBudgetCodable_CanBeEncoded() throws {
         // Given
-        let budget = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 0.5)
+        let budget = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 50.0)
         
         // When
         let encoder = JSONEncoder()
@@ -262,7 +262,7 @@ final class BudgetModelTests: XCTestCase {
             "name": "Groceries",
             "budget": 500.0,
             "consummed": 250.0,
-            "progress": 0.5
+            "progress": 50.0
         }
         """
         let data = json.data(using: .utf8)!
@@ -276,7 +276,7 @@ final class BudgetModelTests: XCTestCase {
         XCTAssertEqual(budget.name, "Groceries")
         XCTAssertEqual(budget.budget, 500.0)
         XCTAssertEqual(budget.consummed, 250.0)
-        XCTAssertEqual(budget.progress, 0.5)
+        XCTAssertEqual(budget.progress, 50.0)
     }
     
     // MARK: - Edge Cases
@@ -309,7 +309,7 @@ final class BudgetModelTests: XCTestCase {
             name: "Large Budget",
             budget: 1000000.0,
             consummed: 500000.0,
-            progress: 0.5
+            progress: 50.0
         )
         
         // Then

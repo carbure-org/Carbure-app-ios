@@ -12,7 +12,16 @@ import Foundation
  * The Insight model - Pure data structure
  */
 struct Insight: Codable, Identifiable, Hashable {
-    
+
+    // MARK: - Aggregate Rows
+
+    /// Names of the aggregate rows the API returns alongside the per-category rows.
+    enum AggregateName {
+        static let credit = "CREDIT"
+        static let plannedBudget = "BUDGET-PLANIFIE"
+        static let debit = "DEBIT"
+    }
+
     // MARK: - Properties
     
     let id: Int
@@ -35,6 +44,16 @@ struct Insight: Codable, Identifiable, Hashable {
     /// Absolute value of amount
     var absoluteAmount: Double {
         abs(amount)
+    }
+}
+
+// MARK: - Aggregate Lookup
+
+extension Collection where Element == Insight {
+
+    /// Absolute amount of the aggregate row with the given name, or zero when absent.
+    func amount(ofAggregate name: String) -> Double {
+        first { $0.name == name }?.absoluteAmount ?? 0
     }
 }
 

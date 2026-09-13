@@ -78,8 +78,7 @@ struct TransactionRowView: View {
     }
     
     private var formattedAmount: String {
-        let sign = transaction.amount < 0 ? "-" : "+"
-        return String(format: "%@%.2f €", sign, abs(transaction.amount))
+        AmountFormatter.signedCurrency(transaction.amount)
     }
     
     private var amountColor: Color {

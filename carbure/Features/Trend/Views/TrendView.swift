@@ -414,34 +414,57 @@ struct TrendView: View {
     }
 }
 
-#Preview("Trend - with data") {
-    // Shaped like real data: mostly balanced months, one exceptional income, and a few
-    // months in deficit so the negative balance bars are visible.
-    let calendar = Calendar.current
-    let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: Date())) ?? Date()
-    let figures: [(credit: Double, budget: Double, debit: Double)] = [
-        (7800, 6500, 6400), (8100, 6500, 5900), (9600, 7500, 8000), (50, 6500, 5900),
-        (7300, 6800, 5950), (7850, 6400, 5970), (7150, 6600, 7140), (21980, 0, 7300),
-        (8960, 0, 9650), (8030, 0, 11590), (8160, 0, 6680), (40, 0, 10070),
-        (5550, 6250, 6110), (7380, 4790, 5240), (8230, 6890, 8530), (10050, 8800, 8360),
-        (7600, 6500, 7470), (8200, 7410, 6900), (7340, 6730, 6550), (24630, 6830, 7900),
-        (7960, 6790, 7080), (12520, 8180, 9240), (40, 0, 8710), (8190, 7260, 4410)
-    ]
+#if DEBUG
 
-    let sample = figures.enumerated().compactMap { index, month -> MonthlyTrend? in
-        let offset = figures.count - 1 - index
-        guard let date = calendar.date(byAdding: .month, value: -offset, to: thisMonth) else { return nil }
-        return MonthlyTrend(
-            month: date,
-            credit: month.credit,
-            plannedBudget: month.budget,
-            debit: month.debit
-        )
+/// Seeds the shared data manager before showing the screen, so the preview body stays
+/// a single view expression (a `ViewBuilder` closure cannot contain `return`).
+private struct TrendPreviewContainer: View {
+
+    // MARK: - Properties
+
+    init() {
+        CarbureDataManager.shared.setPreviewMonthlyTrends(Self.sampleTrends)
     }
 
-    CarbureDataManager.shared.setPreviewMonthlyTrends(sample)
+    // MARK: - Body
 
-    return NavigationStack {
-        TrendView()
+    var body: some View {
+        NavigationStack {
+            TrendView()
+        }
+    }
+
+    // MARK: - Sample Data
+
+    /// Shaped like real data: mostly balanced months, one exceptional income, and a few
+    /// months in deficit so the negative balance bars are visible.
+    private static var sampleTrends: [MonthlyTrend] {
+        let calendar = Calendar.current
+        let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: Date())) ?? Date()
+        let figures: [(credit: Double, budget: Double, debit: Double)] = [
+            (7800, 6500, 6400), (8100, 6500, 5900), (9600, 7500, 8000), (50, 6500, 5900),
+            (7300, 6800, 5950), (7850, 6400, 5970), (7150, 6600, 7140), (21980, 0, 7300),
+            (8960, 0, 9650), (8030, 0, 11590), (8160, 0, 6680), (40, 0, 10070),
+            (5550, 6250, 6110), (7380, 4790, 5240), (8230, 6890, 8530), (10050, 8800, 8360),
+            (7600, 6500, 7470), (8200, 7410, 6900), (7340, 6730, 6550), (24630, 6830, 7900),
+            (7960, 6790, 7080), (12520, 8180, 9240), (40, 0, 8710), (8190, 7260, 4410)
+        ]
+
+        return figures.enumerated().compactMap { index, month -> MonthlyTrend? in
+            let offset = figures.count - 1 - index
+            guard let date = calendar.date(byAdding: .month, value: -offset, to: thisMonth) else { return nil }
+            return MonthlyTrend(
+                month: date,
+                credit: month.credit,
+                plannedBudget: month.budget,
+                debit: month.debit
+            )
+        }
     }
 }
+
+#Preview("Trend - with data") {
+    TrendPreviewContainer()
+}
+
+#endif

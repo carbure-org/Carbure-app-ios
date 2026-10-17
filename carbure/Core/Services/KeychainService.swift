@@ -21,6 +21,8 @@ final class KeychainService: @unchecked Sendable {
         static let service = "com.carbure.app"
         static let usernameAccount = "carbure_username"
         static let passwordAccount = "carbure_password"
+        static let serverAccount = "carbure_server"
+        static let deviceTokenAccount = "carbure_device_token"
     }
 
     // MARK: - Initialization
@@ -29,34 +31,52 @@ final class KeychainService: @unchecked Sendable {
 
     // MARK: - Public Methods
 
-    /// Save credentials to Keychain.
+    /// Save credentials to Keychain, bound to the server they were typed for.
     ///
     /// - Parameters:
     ///   - username: The user's username.
     ///   - password: The user's password.
+    ///   - server: The server URL the credentials belong to.
     /// - Returns: True if saved successfully.
     @discardableResult
-    func saveCredentials(username: String, password: String) -> Bool {
+    func saveCredentials(username: String, password: String, server: String) -> Bool {
         let usernameSaved = save(key: Keys.usernameAccount, value: username)
         let passwordSaved = save(key: Keys.passwordAccount, value: password)
-        return usernameSaved && passwordSaved
+        let serverSaved = save(key: Keys.serverAccount, value: server)
+        return usernameSaved && passwordSaved && serverSaved
     }
 
     /// Retrieve stored credentials from Keychain.
     ///
-    /// - Returns: Tuple of (username, password) or nil if not found.
-    func getCredentials() -> (username: String, password: String)? {
+    /// Credentials saved without their server, by older versions, are not returned: the
+    /// password must never be sent to a server it was not typed for.
+    /// - Returns: The username, password and server, or nil if not found.
+    func getCredentials() -> (username: String, password: String, server: String)? {
         guard let username = retrieve(key: Keys.usernameAccount),
-              let password = retrieve(key: Keys.passwordAccount) else {
+              let password = retrieve(key: Keys.passwordAccount),
+              let server = retrieve(key: Keys.serverAccount) else {
             return nil
         }
-        return (username, password)
+        return (username, password, server)
     }
 
     /// Delete stored credentials from Keychain.
     func deleteCredentials() {
         delete(key: Keys.usernameAccount)
         delete(key: Keys.passwordAccount)
+        delete(key: Keys.serverAccount)
+    }
+
+    /// The push token of this device, kept between launches.
+    var deviceToken: String? {
+        get { retrieve(key: Keys.deviceTokenAccount) }
+        set {
+            if let newValue {
+                save(key: Keys.deviceTokenAccount, value: newValue)
+            } else {
+                delete(key: Keys.deviceTokenAccount)
+            }
+        }
     }
 
     /// Check if credentials are stored in Keychain.
@@ -66,6 +86,7 @@ final class KeychainService: @unchecked Sendable {
 
     // MARK: - Private Methods
 
+    @discardableResult
     private func save(key: String, value: String) -> Bool {
         guard let data = value.data(using: .utf8) else { return false }
 

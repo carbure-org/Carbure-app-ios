@@ -421,3 +421,13 @@
 "The theme is kept on this device but could not be saved on the server." = "Le thème est conservé sur cet appareil mais n'a pas pu être enregistré sur le serveur.";
 
 /* End of file */
+
+/* Server change security */
+"The saved credentials belong to another server. Please login with password." = "Les identifiants enregistrés appartiennent à un autre serveur. Connectez-vous avec votre mot de passe.";
+"Change server?" = "Changer de serveur ?";
+"You will be signed out and the saved password will be forgotten. Your username and password will then be sent to %@." = "Vous serez déconnecté et le mot de passe enregistré sera oublié. Votre identifiant et votre mot de passe seront ensuite envoyés à %@.";
+"Change server" = "Changer de serveur";
+
+/* Login server settings */
+"Server settings" = "Réglages du serveur";
+"Shows or hides the server URL field" = "Affiche ou masque le champ de l'URL du serveur";

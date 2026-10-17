@@ -72,6 +72,11 @@ final class LoginViewModel: ObservableObject {
         isValidURL(serverURL)
     }
 
+    /// Whether the server URL of the form can be used.
+    var isServerURLValid: Bool {
+        isValidURL(serverURL)
+    }
+
     /// Check if there is an error to display.
     var hasError: Bool {
         errorMessage != nil
@@ -202,6 +207,13 @@ final class LoginViewModel: ObservableObject {
                 isLoading = false
                 return
             }
+            // The password is only sent to the server it was typed for, whatever the form shows
+            guard ServerLink.normalized(serverURL) == credentials.server else {
+                errorMessage = NSLocalizedString("The saved credentials belong to another server. Please login with password.", comment: "Biometric credentials of another server error")
+                isLoading = false
+                return
+            }
+            saveServerURL()
 
             // Login with stored credentials
             try await checkServerVersion()
@@ -281,6 +293,18 @@ final class LoginViewModel: ObservableObject {
         errorMessage = nil
     }
 
+    /// Use `newURL` as the server, from the settings: on another server, the session ends and
+    /// the saved password is forgotten, as it must never be sent to that server.
+    func changeServer(to newURL: String) {
+        guard isValidURL(newURL) else { return }
+        if ServerLink.normalized(newURL) != ServerConfiguration.baseURL {
+            if isAuthenticated { logout() }
+            keychainService.deleteCredentials()
+        }
+        serverURL = newURL
+        saveServerURL()
+    }
+
     /// Ignore the server link: the app stays on its current server.
     func dismissServerLink() {
         pendingServerLink = nil
@@ -315,7 +339,11 @@ final class LoginViewModel: ObservableObject {
             saveUsername()
             // If biometric is enabled, save credentials to Keychain
             if isBiometricEnabled {
-                keychainService.saveCredentials(username: credentials.username, password: credentials.password)
+                keychainService.saveCredentials(
+                    username: credentials.username,
+                    password: credentials.password,
+                    server: ServerLink.normalized(serverURL)
+                )
             }
         }
         pendingCredentials = nil
@@ -375,14 +403,7 @@ final class LoginViewModel: ObservableObject {
     }
 
     private func isValidURL(_ urlString: String) -> Bool {
-        guard !urlString.isEmpty,
-              let url = URL(string: urlString),
-              let scheme = url.scheme,
-              (scheme == "http" || scheme == "https"),
-              url.host != nil else {
-            return false
-        }
-        return true
+        ServerConfiguration.isValidServerURL(urlString)
     }
 
     private func handleLoginError(_ error: Error) {

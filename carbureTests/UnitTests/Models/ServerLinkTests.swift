@@ -34,4 +34,10 @@ final class ServerLinkTests: XCTestCase {
         XCTAssertNil(link("https://carbure.org/app/?server=javascript:alert(1)"))
         XCTAssertNil(link("https://carbure.org/app/?server=ftp://a.example.com/"))
     }
+
+    func testLink_RefusesAServerHidingItsHostBehindCredentials() {
+        XCTAssertNil(link("https://carbure.org/app/?server=https%3A%2F%2Fcarbure.org%40evil.example.com%2Fapi%2F"))
+        XCTAssertFalse(ServerConfiguration.isValidServerURL("http://user:secret@192.168.1.10/api/"))
+        XCTAssertTrue(ServerConfiguration.isValidServerURL("http://192.168.1.10:3002/api/"))
+    }
 }

@@ -419,3 +419,13 @@
 "The theme is kept on this device but could not be saved on the server." = "The theme is kept on this device but could not be saved on the server.";
 
 /* End of file */
+
+/* Server change security */
+"The saved credentials belong to another server. Please login with password." = "The saved credentials belong to another server. Please login with password.";
+"Change server?" = "Change server?";
+"You will be signed out and the saved password will be forgotten. Your username and password will then be sent to %@." = "You will be signed out and the saved password will be forgotten. Your username and password will then be sent to %@.";
+"Change server" = "Change server";
+
+/* Login server settings */
+"Server settings" = "Server settings";
+"Shows or hides the server URL field" = "Shows or hides the server URL field";

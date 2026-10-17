@@ -20,19 +20,17 @@ final class DeviceService {
     // MARK: - Constants
 
     private enum Keys {
-        static let deviceToken = "devicePushToken"
+        /// Former `UserDefaults` key of the token, now kept in the Keychain.
+        static let legacyDeviceToken = "devicePushToken"
     }
 
     // MARK: - Properties
 
     /// The device token for push notifications.
-    /// Persisted in UserDefaults to be available immediately on app launch.
+    /// Persisted in the Keychain to be available immediately on app launch.
     private(set) var deviceToken: String? {
         didSet {
-            if let token = deviceToken {
-                UserDefaults.standard.set(token, forKey: Keys.deviceToken)
-                Logger.viewCycle.info("Device token persisted to UserDefaults")
-            }
+            KeychainService.shared.deviceToken = deviceToken
         }
     }
 
@@ -65,10 +63,11 @@ final class DeviceService {
     // MARK: - Initialization
 
     private init() {
-        // Load persisted device token from UserDefaults
-        if let persistedToken = UserDefaults.standard.string(forKey: Keys.deviceToken) {
-            deviceToken = persistedToken
-            Logger.viewCycle.info("Device token loaded from UserDefaults: \(persistedToken.prefix(20))...")
+        if let legacyToken = UserDefaults.standard.string(forKey: Keys.legacyDeviceToken) {
+            UserDefaults.standard.removeObject(forKey: Keys.legacyDeviceToken)
+            deviceToken = legacyToken
+        } else {
+            deviceToken = KeychainService.shared.deviceToken
         }
     }
 
@@ -78,6 +77,6 @@ final class DeviceService {
     func updateDeviceToken(from tokenData: Data) {
         let token = tokenData.map { String(format: "%02.2hhx", $0) }.joined()
         deviceToken = token
-        Logger.viewCycle.info("Device token updated: \(token.prefix(20))...")
+        Logger.viewCycle.info("Device token updated")
     }
 }

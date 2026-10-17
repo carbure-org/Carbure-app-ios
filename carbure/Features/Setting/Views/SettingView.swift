@@ -19,6 +19,8 @@ struct SettingView: View {
     @State private var editedURL: String = ""
     @State private var showSaveConfirmation = false
     @State private var isValidURL = true
+    /// Server waiting for the user to confirm the change.
+    @State private var pendingServerURL: String?
     @FocusState private var isURLFieldFocused: Bool
 
     // MARK: - Constants
@@ -71,6 +73,10 @@ struct SettingView: View {
         static let pushNotAvailable = NSLocalizedString("Push notifications not available", comment: "Push not available message")
         static let pushNotAvailableDescription = NSLocalizedString("Enable notifications in Settings to test push", comment: "Push not available description")
         static let saveChanges = NSLocalizedString("Save Changes", comment: "Save server settings button")
+        static let changeServerTitle = NSLocalizedString("Change server?", comment: "Server change confirmation title")
+        static let changeServerMessage = NSLocalizedString("You will be signed out and the saved password will be forgotten. Your username and password will then be sent to %@.", comment: "Server change confirmation message, with the host of the new server")
+        static let changeServerConfirm = NSLocalizedString("Change server", comment: "Server change confirmation button")
+        static let cancel = NSLocalizedString("Cancel", comment: "Cancel button")
     }
 
     // MARK: - Computed Properties
@@ -109,6 +115,16 @@ struct SettingView: View {
                 savedConfirmationView
             }
         }
+        .alert(Strings.changeServerTitle, isPresented: isConfirmingServer, presenting: pendingServerURL) { url in
+            Button(Strings.changeServerConfirm, role: .destructive) { applyServer(url) }
+            Button(Strings.cancel, role: .cancel) { editedURL = serverURL }
+        } message: { url in
+            Text(String(format: Strings.changeServerMessage, URL(string: url)?.host ?? url))
+        }
+    }
+
+    private var isConfirmingServer: Binding<Bool> {
+        Binding(get: { pendingServerURL != nil }, set: { if !$0 { pendingServerURL = nil } })
     }
 
     // MARK: - View Components
@@ -373,15 +389,7 @@ struct SettingView: View {
             return
         }
 
-        // Basic URL validation
-        if let url = URL(string: urlString),
-           let scheme = url.scheme,
-           (scheme == "http" || scheme == "https"),
-           url.host != nil {
-            isValidURL = true
-        } else {
-            isValidURL = false
-        }
+        isValidURL = ServerConfiguration.isValidServerURL(urlString)
     }
 
     private func saveIfValid() {
@@ -392,19 +400,28 @@ struct SettingView: View {
 
     private func saveSettings() {
         isURLFieldFocused = false
-        serverURL = editedURL
-        // The previous result was about the previous server.
-        viewModel.clearPushTestResult()
-
-        withAnimation(.spring(response: Timing.springResponse, dampingFraction: Timing.springDamping)) {
-            showSaveConfirmation = true
-        }
+        requestServer(editedURL)
     }
 
     private func resetToDefault() {
-        editedURL = ServerConfiguration.defaultBaseURL
-        serverURL = ServerConfiguration.defaultBaseURL
         isValidURL = true
+        requestServer(ServerConfiguration.defaultBaseURL)
+    }
+
+    /// Ask before using another server: the session and the saved password belong to this one.
+    private func requestServer(_ url: String) {
+        if ServerConfiguration.normalized(url) == ServerConfiguration.baseURL {
+            applyServer(url)
+        } else {
+            pendingServerURL = url
+        }
+    }
+
+    private func applyServer(_ url: String) {
+        loginViewModel.changeServer(to: url)
+        editedURL = url
+        // The previous result was about the previous server.
+        viewModel.clearPushTestResult()
 
         withAnimation(.spring(response: Timing.springResponse, dampingFraction: Timing.springDamping)) {
             showSaveConfirmation = true

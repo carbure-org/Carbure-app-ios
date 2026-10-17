@@ -46,20 +46,14 @@ struct ServerLink: Equatable {
         username = value(Format.userParameter).flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// Whether `urlString` can be used as a server: an `http(s)` URL with a host.
+    /// Whether `urlString` can be used as a server, see `ServerConfiguration`.
     static func isValidServerURL(_ urlString: String) -> Bool {
-        guard let url = URL(string: urlString),
-              let scheme = url.scheme?.lowercased(),
-              scheme == "http" || scheme == "https",
-              let host = url.host, !host.isEmpty else {
-            return false
-        }
-        return true
+        ServerConfiguration.isValidServerURL(urlString)
     }
 
     /// `urlString` with a trailing slash, so endpoints can be appended.
     static func normalized(_ urlString: String) -> String {
-        urlString.hasSuffix("/") ? urlString : urlString + "/"
+        ServerConfiguration.normalized(urlString)
     }
 
     private static func trimmingTrailingSlashes(_ path: String) -> String {

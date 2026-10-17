@@ -24,7 +24,24 @@ enum ServerConfiguration {
     /// can simply be appended.
     static var baseURL: String {
         let storedURL = UserDefaults.standard.string(forKey: userDefaultsKey)
-        let url = storedURL ?? defaultBaseURL
-        return url.hasSuffix("/") ? url : url + "/"
+        return normalized(storedURL ?? defaultBaseURL)
+    }
+
+    /// Whether `urlString` can be used as a server: an `http(s)` URL with a host, and
+    /// without credentials, which would hide the real host (`https://carbure.org@evil.com`).
+    static func isValidServerURL(_ urlString: String) -> Bool {
+        guard let components = URLComponents(string: urlString),
+              let scheme = components.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = components.host, !host.isEmpty,
+              components.user == nil, components.password == nil else {
+            return false
+        }
+        return true
+    }
+
+    /// `urlString` with a trailing slash, so endpoints can be appended.
+    static func normalized(_ urlString: String) -> String {
+        urlString.hasSuffix("/") ? urlString : urlString + "/"
     }
 }

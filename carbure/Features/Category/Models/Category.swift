@@ -28,8 +28,25 @@ struct Category: Codable, Identifiable, Hashable {
         parent_category == 0
     }
     
-    /// Return the icon, with fallback to default
+    /// SF Symbol of the icon (Material Icons names of the server mapped), with fallback to default
     var displayIcon: String {
-        icon.isEmpty ? "star" : icon
+        CategoryIcon.symbolName(for: icon)
+    }
+}
+
+// MARK: - Decoding
+
+extension Category {
+
+    /// Tolerant decoding: `parent_category` is nullable in the database, and the server
+    /// turns the numeric-looking texts into JSON numbers.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(Int.self, forKey: .id)
+        name = container.decodeLenientString(forKey: .name)
+        parent_category = (try? container.decodeIfPresent(Int.self, forKey: .parent_category)) ?? 0
+        type = container.decodeLenientString(forKey: .type, default: "DEBIT")
+        icon = container.decodeLenientString(forKey: .icon)
+        color = container.decodeLenientString(forKey: .color, default: "gray")
     }
 }

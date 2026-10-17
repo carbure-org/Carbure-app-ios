@@ -27,6 +27,14 @@ final class LoginViewModel: ObservableObject {
     @Published var isLoading = false
     @Published var errorMessage: String?
     @Published var isAuthenticated = false
+    /// Second step of a two-factor login, while the code is asked.
+    @Published private(set) var mfaChallenge: MfaChallenge?
+    /// Code typed for the second step: 6 digits, or a recovery code.
+    @Published var mfaCode: String = ""
+    /// Recovery codes given once when the authenticator was registered at login.
+    @Published private(set) var recoveryCodes: [String] = []
+    /// Server link opened from a QR code, waiting for the user to confirm it.
+    @Published private(set) var pendingServerLink: ServerLink?
 
     /// Whether biometric authentication is enabled by the user.
     @AppStorage("biometricAuthEnabled") var isBiometricEnabled = false
@@ -47,6 +55,14 @@ final class LoginViewModel: ObservableObject {
         static let savedUsername = "savedUsername"
     }
 
+    private enum Mfa {
+        /// Shortest code accepted: the 6 digits of an authenticator app.
+        static let minimumCodeLength = 6
+    }
+
+    /// Credentials of a login waiting for its second factor, saved once it succeeds.
+    private var pendingCredentials: (username: String, password: String, remember: Bool)?
+
     // MARK: - Computed Properties
 
     /// Check if the form is valid for submission.
@@ -59,6 +75,16 @@ final class LoginViewModel: ObservableObject {
     /// Check if there is an error to display.
     var hasError: Bool {
         errorMessage != nil
+    }
+
+    /// Whether the code of the second factor can be sent.
+    var isMfaCodeValid: Bool {
+        mfaCode.trimmingCharacters(in: .whitespaces).count >= Mfa.minimumCodeLength
+    }
+
+    /// Whether the recovery codes are waiting for the user to keep them.
+    var hasRecoveryCodes: Bool {
+        !recoveryCodes.isEmpty
     }
 
     /// Check if biometric authentication is available on this device.
@@ -100,31 +126,54 @@ final class LoginViewModel: ObservableObject {
         // Save server URL to settings before login
         saveServerURL()
 
+        let trimmedUsername = username.trimmingCharacters(in: .whitespaces)
         do {
-            _ = try await networkService.login(
-                username: username.trimmingCharacters(in: .whitespaces),
-                password: password
-            )
-
-            // Save username for next login
-            saveUsername()
-
-            // If biometric is enabled, save credentials to Keychain
-            if isBiometricEnabled {
-                keychainService.saveCredentials(
-                    username: username.trimmingCharacters(in: .whitespaces),
-                    password: password
-                )
-            }
-
-            isAuthenticated = true
-            // Clear sensitive data from memory
-            password = ""
+            try await checkServerVersion()
+            let result = try await networkService.login(username: trimmedUsername, password: password)
+            handle(result, username: trimmedUsername, password: password, remember: true)
         } catch {
             handleLoginError(error)
         }
 
         isLoading = false
+    }
+
+    /// Send the code of the second factor of the login in progress.
+    func submitMfaCode() async {
+        guard let challenge = mfaChallenge, isMfaCodeValid else { return }
+
+        isLoading = true
+        errorMessage = nil
+
+        do {
+            let codes = try await networkService.verifyMfa(challenge: challenge, code: mfaCode.trimmingCharacters(in: .whitespaces))
+            mfaChallenge = nil
+            mfaCode = ""
+            if codes.isEmpty {
+                completeLogin()
+            } else {
+                // The session opens once the user has kept his recovery codes
+                recoveryCodes = codes
+            }
+        } catch {
+            handleMfaError(error)
+        }
+
+        isLoading = false
+    }
+
+    /// Give up the second factor and go back to the login form.
+    func cancelMfa() {
+        mfaChallenge = nil
+        mfaCode = ""
+        pendingCredentials = nil
+        networkService.logout()
+    }
+
+    /// The user has kept his recovery codes: open the session.
+    func acknowledgeRecoveryCodes() {
+        recoveryCodes = []
+        completeLogin()
     }
 
     /// Attempt to login using biometric authentication.
@@ -155,13 +204,13 @@ final class LoginViewModel: ObservableObject {
             }
 
             // Login with stored credentials
-            _ = try await networkService.login(
+            try await checkServerVersion()
+            let result = try await networkService.login(
                 username: credentials.username,
                 password: credentials.password
             )
-
-            isAuthenticated = true
             username = credentials.username
+            handle(result, username: credentials.username, password: credentials.password, remember: false)
         } catch let biometricError as BiometricAuthService.BiometricError {
             if case .userCancelled = biometricError {
                 // User cancelled, don't show error
@@ -173,6 +222,14 @@ final class LoginViewModel: ObservableObject {
         }
 
         isLoading = false
+    }
+
+    /// Open the demo mode: the app runs on generated sample data, without any server.
+    func startDemo() {
+        errorMessage = nil
+        password = ""
+        networkService.startDemoSession()
+        isAuthenticated = true
     }
 
     /// Enable biometric authentication and save current credentials.
@@ -197,6 +254,38 @@ final class LoginViewModel: ObservableObject {
         errorMessage = nil
     }
 
+    /// Read a link opening the app. A link to another server or account is kept until the
+    /// user confirms it, as it could point to a server pretending to be the user's.
+    /// - Returns: whether `url` was a server link.
+    @discardableResult
+    func open(_ url: URL) -> Bool {
+        guard let link = ServerLink(url: url) else { return false }
+        pendingServerLink = link
+        if !requiresNewSession(for: link) { applyServerLink() }
+        return true
+    }
+
+    /// Use the server of the confirmed link: the current session ends when it was on another
+    /// server or account, and the login form is filled with the link.
+    func applyServerLink() {
+        guard let link = pendingServerLink else { return }
+        pendingServerLink = nil
+        let serverChanged = ServerLink.normalized(serverURL) != link.serverURL
+        if isAuthenticated && requiresNewSession(for: link) { logout() }
+        // The saved password belongs to the previous server: never send it to this one
+        if serverChanged { keychainService.deleteCredentials() }
+        serverURL = link.serverURL
+        saveServerURL()
+        if let linkUsername = link.username { username = linkUsername }
+        if !isAuthenticated { password = "" }
+        errorMessage = nil
+    }
+
+    /// Ignore the server link: the app stays on its current server.
+    func dismissServerLink() {
+        pendingServerLink = nil
+    }
+
     /// Logout and clear session.
     func logout() {
         networkService.logout()
@@ -207,6 +296,60 @@ final class LoginViewModel: ObservableObject {
     }
 
     // MARK: - Private Methods
+
+    /// Open the session, or ask the code of the second factor.
+    private func handle(_ result: LoginResult, username: String, password: String, remember: Bool) {
+        pendingCredentials = (username, password, remember)
+        switch result {
+        case .session:
+            completeLogin()
+        case .challenge(let challenge):
+            mfaCode = ""
+            mfaChallenge = challenge
+        }
+    }
+
+    /// Save what the login needs to remember, then show the app.
+    private func completeLogin() {
+        if let credentials = pendingCredentials, credentials.remember {
+            saveUsername()
+            // If biometric is enabled, save credentials to Keychain
+            if isBiometricEnabled {
+                keychainService.saveCredentials(username: credentials.username, password: credentials.password)
+            }
+        }
+        pendingCredentials = nil
+        isAuthenticated = true
+        // Clear sensitive data from memory
+        password = ""
+    }
+
+    /// Refuse to log in to a server that needs a newer app (`min_mobile_version` of `GET /health`).
+    /// A server that does not answer the health check is left to the login request.
+    private func checkServerVersion() async throws {
+        guard let health = try? await networkService.fetchHealth() else { return }
+        if health.requiresUpdate(of: AppData.version()) {
+            throw LoginError.updateRequired
+        }
+    }
+
+    private func handleMfaError(_ error: Error) {
+        guard let serverError = error as? ServerError else {
+            handleLoginError(error)
+            return
+        }
+        switch serverError.statusCode {
+        case ServerError.Status.unauthorized:
+            errorMessage = NSLocalizedString("Invalid code. Please try again", comment: "Two-factor code error")
+            mfaCode = ""
+        case ServerError.Status.forbidden:
+            errorMessage = NSLocalizedString("The login has expired. Please sign in again", comment: "Two-factor challenge expired")
+            cancelMfa()
+        default:
+            handleLoginError(error)
+            if serverError.statusCode == ServerError.Status.locked { cancelMfa() }
+        }
+    }
 
     private func loadServerURL() {
         let storedURL = defaults.string(forKey: ServerConfiguration.userDefaultsKey)
@@ -225,6 +368,12 @@ final class LoginViewModel: ObservableObject {
         defaults.set(username.trimmingCharacters(in: .whitespaces), forKey: Keys.savedUsername)
     }
 
+    private func requiresNewSession(for link: ServerLink) -> Bool {
+        let otherUser = link.username.map { $0 != username.trimmingCharacters(in: .whitespaces) } ?? false
+        let inDemo = isAuthenticated && networkService.isDemoMode
+        return inDemo || ServerLink.normalized(serverURL) != link.serverURL || otherUser
+    }
+
     private func isValidURL(_ urlString: String) -> Bool {
         guard !urlString.isEmpty,
               let url = URL(string: urlString),
@@ -237,6 +386,14 @@ final class LoginViewModel: ObservableObject {
     }
 
     private func handleLoginError(_ error: Error) {
+        if let loginError = error as? LoginError {
+            errorMessage = loginError.errorDescription
+            return
+        }
+        if let serverError = error as? ServerError {
+            handleServerError(serverError)
+            return
+        }
         if let afError = error.asAFError {
             switch afError {
             case .responseValidationFailed(let reason):
@@ -263,6 +420,39 @@ final class LoginViewModel: ObservableObject {
             }
         } else {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func handleServerError(_ error: ServerError) {
+        switch error.statusCode {
+        case ServerError.Status.unauthorized:
+            errorMessage = NSLocalizedString("Invalid username or password", comment: "Authentication error")
+            // Clear stored credentials if they're invalid
+            if isBiometricEnabled {
+                keychainService.deleteCredentials()
+            }
+        case ServerError.Status.locked:
+            errorMessage = NSLocalizedString("Account locked after too many failed attempts. Ask an administrator to unlock it", comment: "Account locked error")
+        case ServerError.Status.forbidden:
+            errorMessage = error.message ?? NSLocalizedString("Server error. Please try again later", comment: "Server error")
+        case ServerError.Status.notFound:
+            errorMessage = NSLocalizedString("Server not found. Please check the URL", comment: "Server not found error")
+        default:
+            errorMessage = NSLocalizedString("Server error. Please try again later", comment: "Server error")
+        }
+    }
+}
+
+// MARK: - Login Error
+
+enum LoginError: LocalizedError {
+    /// The server needs a newer version of the app.
+    case updateRequired
+
+    var errorDescription: String? {
+        switch self {
+        case .updateRequired:
+            return NSLocalizedString("This server needs a newer version of Carbure. Please update the app", comment: "App update required error")
         }
     }
 }

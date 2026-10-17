@@ -9,12 +9,12 @@
 
 import SwiftUI
 
-/// Vue affichant les insights financiers avec visualisation CREDIT/BUDGET/DEBIT.
+/// Vue affichant les insights du serveur, puis le mois en cases (`budget/trends`).
 ///
 /// Visualisation :
-/// - Toutes les cases représentent le CREDIT (base verte)
-/// - Les premières cases sont bleues pour le BUDGET-PLANIFIE
-/// - Les premières cases sont rouges pour le DEBIT consommé
+/// - Toutes les cases représentent les revenus (base verte)
+/// - Les premières cases sont bleues pour le budget planifié
+/// - Les premières cases sont rouges pour les dépenses
 struct InsightView: View {
     // MARK: - Environment
 
@@ -222,6 +222,7 @@ struct InsightBoxView: View {
 
     private enum Layout {
         static let contentSpacing: CGFloat = 4
+        static let iconSpacing: CGFloat = 6
         static let padding: CGFloat = 12
         static let cornerRadius: CGFloat = 10
         static let baseOpacity: Double = 0.25
@@ -242,11 +243,15 @@ struct InsightBoxView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.contentSpacing) {
-            Text(insight.name)
-                .font(Typography.insightName.bold())
-                .foregroundColor(insightColor)
-                .lineLimit(1)
-                .minimumScaleFactor(Layout.nameMinimumScale)
+            HStack(spacing: Layout.iconSpacing) {
+                Image(systemName: insight.displayIcon)
+                    .accessibilityHidden(true)
+                Text(insight.name)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Layout.nameMinimumScale)
+            }
+            .font(Typography.insightName.bold())
+            .foregroundColor(insightColor)
 
             Text(AmountFormatter.wholeCurrency(insight.amount))
                 .font(Typography.insightAmount)

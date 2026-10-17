@@ -88,7 +88,7 @@ struct TransactionRowView: View {
             return .red
         } else if value >= Thresholds.negativeDanger && value <= 0 {
             // moderate negative up to zero (inclusive)
-            return .black
+            return .primary
         } else {
             // positive amounts
             return .green

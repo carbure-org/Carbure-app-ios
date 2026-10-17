@@ -9,11 +9,39 @@ import SwiftUI
 
 extension UIColor {
     
+    /// Contrast of the named colors on a dark background.
+    private enum DarkMode {
+        /// Colors darker than this luminance are lightened, the darkest the most.
+        static let targetLuminance: CGFloat = 0.5
+        static let maximumBlend: CGFloat = 0.45
+    }
+
     /**
-     * Return the UIColor from the Color String value
+     * Return the UIColor from the Color String value, lightened in dark mode so that it
+     * stays readable on a dark background.
      */
-   static func getCustomColor(color: String) -> UIColor{
-        
+    static func getCustomColor(color: String) -> UIColor {
+        let base = baseColor(color)
+        return UIColor { traits in
+            traits.userInterfaceStyle == .dark ? base.lightenedForDarkMode() : base
+        }
+    }
+
+    /// `self` blended with white in proportion to how dark it is.
+    func lightenedForDarkMode() -> UIColor {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        guard getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return self }
+        let luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+        let blend = min(max(DarkMode.targetLuminance - luminance, 0), DarkMode.maximumBlend)
+        return UIColor(
+            red: red + (1 - red) * blend,
+            green: green + (1 - green) * blend,
+            blue: blue + (1 - blue) * blend,
+            alpha: alpha
+        )
+    }
+
+    private static func baseColor(_ color: String) -> UIColor {
         switch color {
             case "red":
                 return UIColor.red
@@ -41,6 +69,16 @@ extension UIColor {
                 return UIColor.orange
             case "mint":
                 return UIColor.systemMint
+            case "teal":
+                return UIColor.systemTeal
+            case "indigo":
+                return UIColor.systemIndigo
+            case "amber":
+                return UIColor(red: 1, green: 0.76, blue: 0.03, alpha: 1)
+            case "lime":
+                return UIColor(red: 0.55, green: 0.76, blue: 0.29, alpha: 1)
+            case "lightGray":
+                return UIColor.lightGray
             default:
                 return UIColor.gray
         }

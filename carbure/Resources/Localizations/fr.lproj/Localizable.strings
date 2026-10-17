@@ -275,4 +275,149 @@
 /* Trend balance curve */
 "Balance" = "Solde";
 
+/* MARK: - Demo mode */
+
+/* Demo mode button */
+"Try the demo" = "Essayer la démo";
+
+/* Demo mode button description */
+"Explore Carbure with sample data, no server needed" = "Découvrez Carbure avec des données d'exemple, sans serveur";
+
+/* Demo mode button accessibility hint */
+"Opens the app with sample data" = "Ouvre l'application avec des données d'exemple";
+
+/* Badge shown in the header while the demo mode is active */
+"DEMO" = "DÉMO";
+
+/* Demo badge accessibility label */
+"Demo mode, sample data" = "Mode démo, données d'exemple";
+
+/* Demo push notification body */
+"This is a demo notification. With your server, Carbure alerts you about your budgets." = "Ceci est une notification de démonstration. Avec votre serveur, Carbure vous alerte sur vos budgets.";
+
+/* Demo sync log line */
+"Connecting to Demo Bank..." = "Connexion à la Banque Démo...";
+
+/* Demo sync log line */
+"Authentication successful" = "Authentification réussie";
+
+/* Demo sync log line */
+"Fetching current account..." = "Récupération du compte courant...";
+
+/* Demo sync log line */
+"Current account: 3 new transactions" = "Compte courant : 3 nouvelles opérations";
+
+/* Demo sync log line */
+"Fetching savings account..." = "Récupération du livret d'épargne...";
+
+/* Demo sync log line */
+"Savings account: no new transactions" = "Livret d'épargne : aucune nouvelle opération";
+
+/* Demo sync log line */
+"Categorizing transactions automatically..." = "Catégorisation automatique des opérations...";
+
+/* Demo sync log line */
+"Demo mode: no real bank was contacted" = "Mode démo : aucune banque réelle n'a été contactée";
+
+/* MARK: - API 1.5: two-factor login, server version, test push */
+
+/* Push without device message */
+"No device is registered for the notifications. Sign in again with notifications allowed" = "Aucun appareil n'est enregistré pour les notifications. Reconnectez-vous en autorisant les notifications";
+
+/* Push refused by the push service */
+"The notification was not sent: %@" = "La notification n'a pas été envoyée : %@";
+
+/* Two-factor code error */
+"Invalid code. Please try again" = "Code invalide. Veuillez réessayer";
+
+/* Two-factor challenge expired */
+"The login has expired. Please sign in again" = "La connexion a expiré. Veuillez vous reconnecter";
+
+/* Account locked error */
+"Account locked after too many failed attempts. Ask an administrator to unlock it" = "Compte bloqué après trop d'échecs. Demandez à un administrateur de le débloquer";
+
+/* App update required error */
+"This server needs a newer version of Carbure. Please update the app" = "Ce serveur nécessite une version plus récente de Carbure. Veuillez mettre à jour l'application";
+
+/* Two-factor login title */
+"Two-factor authentication" = "Double authentification";
+
+/* Two-factor login message */
+"Enter the code shown by your authenticator app." = "Saisissez le code affiché par votre application d'authentification.";
+
+/* Two-factor registration message */
+"Your server requires two-factor authentication. Add this key to your authenticator app, then enter the code it shows." = "Votre serveur impose la double authentification. Ajoutez cette clé à votre application d'authentification, puis saisissez le code qu'elle affiche.";
+
+/* Open the otpauth link */
+"Add to an authenticator app" = "Ajouter à une application d'authentification";
+
+/* Open the otpauth link accessibility hint */
+"Opens your authenticator app with the key" = "Ouvre votre application d'authentification avec la clé";
+
+/* Copy the two-factor secret */
+"Copy the key" = "Copier la clé";
+
+/* Two-factor code placeholder */
+"Code or recovery code" = "Code ou code de secours";
+
+/* Send the two-factor code */
+"Verify" = "Vérifier";
+
+/* Verify accessibility hint */
+"Sends the code to the server" = "Envoie le code au serveur";
+
+/* Recovery codes title */
+"Recovery codes" = "Codes de secours";
+
+/* Recovery codes message */
+"Keep these codes in a safe place. Each one lets you sign in once if you lose your phone. They will not be shown again." = "Conservez ces codes en lieu sûr. Chacun permet de vous connecter une fois si vous perdez votre téléphone. Ils ne seront plus affichés.";
+
+/* Copy the recovery codes */
+"Copy the codes" = "Copier les codes";
+
+/* Recovery codes kept button */
+"I have kept them" = "Je les ai conservés";
+
+/* Recovery codes kept accessibility hint */
+"Opens the app" = "Ouvre l'application";
+
+/* Server link confirmation title */
+"Connect to this server?" = "Se connecter à ce serveur ?";
+
+/* Server link confirmation button */
+"Use this server" = "Utiliser ce serveur";
+
+/* Server link confirmation accessibility hint */
+"Fills the login form with this server" = "Remplit le formulaire de connexion avec ce serveur";
+
+/* Server link confirmation message; the argument is the server URL */
+"The link opens Carbure on %@. Only continue if it is your server: your password will be sent to it." = "Le lien ouvre Carbure sur %@. Ne continuez que s'il s'agit de votre serveur : votre mot de passe lui sera envoyé.";
+
+/* Server link confirmation, when a session is open */
+"You will be signed out of the current server." = "Vous serez déconnecté du serveur actuel.";
+
+/* Theme following the system appearance */
+"System" = "Système";
+
+/* Light theme */
+"Light" = "Clair";
+
+/* Dark theme */
+"Dark" = "Sombre";
+
+/* Appearance settings section title */
+"Appearance" = "Apparence";
+
+/* Appearance settings section footer */
+"System follows the appearance of your device. The theme is saved in your profile and shared with the web portal." = "Système suit l'apparence de votre appareil. Le thème est enregistré dans votre profil et partagé avec le portail web.";
+
+/* Theme option accessibility hint */
+"Applies this theme to the app" = "Applique ce thème à l'application";
+
+/* Theme not saved, server migration pending */
+"The theme is kept on this device: the server must apply its database migrations to save it." = "Le thème est conservé sur cet appareil : le serveur doit appliquer ses migrations de base de données pour l'enregistrer.";
+
+/* Theme not saved on the server */
+"The theme is kept on this device but could not be saved on the server." = "Le thème est conservé sur cet appareil mais n'a pas pu être enregistré sur le serveur.";
+
 /* End of file */

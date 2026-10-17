@@ -53,6 +53,9 @@ struct MainView: View {
         static let shadowOpacity: Double = 0.15
         static let shadowRadius: CGFloat = 10
         static let shadowOffset: CGFloat = 5
+        static let demoBadgeHorizontalPadding: CGFloat = 8
+        static let demoBadgeVerticalPadding: CGFloat = 2
+        static let dateSpacing: CGFloat = 2
     }
 
     private enum Timing {
@@ -66,6 +69,8 @@ struct MainView: View {
         static let insightsTab = NSLocalizedString("Insights", comment: "Insights tab title")
         static let filterOn = NSLocalizedString("On", comment: "Toggle enabled accessibility value")
         static let filterOff = NSLocalizedString("Off", comment: "Toggle disabled accessibility value")
+        static let demoBadge = NSLocalizedString("DEMO", comment: "Badge shown in the header while the demo mode is active")
+        static let demoBadgeAccessibility = NSLocalizedString("Demo mode, sample data", comment: "Demo badge accessibility label")
     }
     
     // MARK: - Computed Properties
@@ -76,6 +81,10 @@ struct MainView: View {
     
     private var formattedDate: String {
         date.monthName()
+    }
+
+    private var isDemoMode: Bool {
+        CarbureNetworkService.shared.isDemoMode
     }
     
     // MARK: - Body
@@ -144,10 +153,25 @@ struct MainView: View {
     }
     
     private var dateLabel: some View {
-        Text(formattedDate)
-            .bold()
-            .font(Typography.monthName)
-            .accessibilityAddTraits(.isHeader)
+        VStack(spacing: Layout.dateSpacing) {
+            Text(formattedDate)
+                .bold()
+                .font(Typography.monthName)
+                .accessibilityAddTraits(.isHeader)
+            if isDemoMode {
+                demoBadge
+            }
+        }
+    }
+
+    private var demoBadge: some View {
+        Text(Strings.demoBadge)
+            .font(Typography.labelBold)
+            .foregroundStyle(Color.pink)
+            .padding(.horizontal, Layout.demoBadgeHorizontalPadding)
+            .padding(.vertical, Layout.demoBadgeVerticalPadding)
+            .background(Capsule().fill(Color.white))
+            .accessibilityLabel(Strings.demoBadgeAccessibility)
     }
     
     private var nextMonthButton: some View {

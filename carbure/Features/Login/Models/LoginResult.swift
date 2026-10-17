@@ -1,0 +1,140 @@
+//
+//  LoginResult.swift
+//  carbure
+//
+//  Created by Ludovic Toinel on 17/10/2026.
+//
+
+import Foundation
+
+// MARK: - Login Result
+
+/// Outcome of `POST /user/login`: the session, or the second step of a two-factor login.
+enum LoginResult: Equatable {
+    case session(token: String)
+    case challenge(MfaChallenge)
+}
+
+// MARK: - Two-Factor Challenge
+
+/// Challenge returned by `POST /user/login` when the server asks for a code of an
+/// authenticator app (TOTP), to send with the code to `POST /user/login/mfa`.
+struct MfaChallenge: Equatable {
+
+    // MARK: - Types
+
+    enum Kind: String {
+        /// The user has an authenticator app: only the code is asked.
+        case verify
+        /// The user has none yet: he registers `secret` in his app, then gives a code.
+        case enroll
+    }
+
+    // MARK: - Properties
+
+    let kind: Kind
+    let token: String
+    /// Base32 secret to type in the authenticator app (registration only).
+    let secret: String?
+    /// `otpauth://` URI opening the authenticator app (registration only).
+    let otpauthURL: URL?
+}
+
+// MARK: - Login Response
+
+/// Body of `POST /user/login` and `POST /user/login/mfa`.
+struct LoginResponse: Decodable {
+
+    // MARK: - Properties
+
+    let token: String?
+    let mfa: String?
+    let mfaToken: String?
+    let secret: String?
+    let otpauth: String?
+    /// Recovery codes, given once when the authenticator was registered at login.
+    let recoveryCodes: [String]?
+
+    private enum CodingKeys: String, CodingKey {
+        case token, mfa, secret, otpauth
+        case mfaToken = "mfa_token"
+        case recoveryCodes = "recovery_codes"
+    }
+
+    // MARK: - Computed Properties
+
+    /// The session, or the challenge of the second factor; `nil` for an unexpected body.
+    var result: LoginResult? {
+        if let token, !token.isEmpty {
+            return .session(token: token)
+        }
+        guard let mfa, let kind = MfaChallenge.Kind(rawValue: mfa), let mfaToken else {
+            return nil
+        }
+        return .challenge(MfaChallenge(kind: kind, token: mfaToken, secret: secret, otpauthURL: otpauth.flatMap(URL.init(string:))))
+    }
+}
+
+// MARK: - Health
+
+/// Body of `GET /health`, read before logging in.
+struct ServerHealth: Decodable {
+
+    // MARK: - Properties
+
+    let version: String?
+    /// Lowest version of the app the server supports (`nil` for an older server).
+    let minimumAppVersion: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case version
+        case minimumAppVersion = "min_mobile_version"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = container.decodeLenientString(forKey: .version, default: "")
+        let minimum = container.decodeLenientString(forKey: .minimumAppVersion)
+        minimumAppVersion = minimum.isEmpty ? nil : minimum
+    }
+
+    // MARK: - Public Methods
+
+    /// Whether the server needs a newer version of the app than `appVersion`.
+    func requiresUpdate(of appVersion: String) -> Bool {
+        guard let minimumAppVersion else { return false }
+        return Self.compare(appVersion, minimumAppVersion) == .orderedAscending
+    }
+
+    /// Numeric comparison of dotted versions ("1.10" > "1.9", "1.0" == "1").
+    static func compare(_ lhs: String, _ rhs: String) -> ComparisonResult {
+        let left = lhs.split(separator: ".").map { Int($0) ?? 0 }
+        let right = rhs.split(separator: ".").map { Int($0) ?? 0 }
+        for index in 0..<max(left.count, right.count) {
+            let a = index < left.count ? left[index] : 0
+            let b = index < right.count ? right[index] : 0
+            if a != b { return a < b ? .orderedAscending : .orderedDescending }
+        }
+        return .orderedSame
+    }
+}
+
+// MARK: - Test Push Result
+
+/// Result of `POST /device/push` for one device token.
+struct PushDeviceResult: Decodable {
+    let success: Bool
+    let status: String?
+    let error: String?
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        success = (try? container.decodeIfPresent(Bool.self, forKey: .success)) ?? false
+        status = try? container.decodeIfPresent(String.self, forKey: .status)
+        error = try? container.decodeIfPresent(String.self, forKey: .error)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case success, status, error
+    }
+}

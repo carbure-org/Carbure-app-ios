@@ -28,17 +28,31 @@ struct CarbureApp: App {
     @StateObject private var insightViewModel = InsightViewModel()
     @StateObject private var categoryViewModel = CategoryViewModel()
     @StateObject private var loginViewModel = LoginViewModel()
+    @StateObject private var themeViewModel = ThemeViewModel()
 
     // MARK: - Body
 
     var body: some Scene {
         WindowGroup {
             rootView
+                .handlesServerLinks()
+                .onAppear { themeViewModel.applyToWindows() }
+                .task(id: loginViewModel.isAuthenticated) { await refreshTheme() }
                 .environmentObject(transactionViewModel)
                 .environmentObject(budgetViewModel)
                 .environmentObject(insightViewModel)
                 .environmentObject(categoryViewModel)
                 .environmentObject(loginViewModel)
+                .environmentObject(themeViewModel)
+        }
+    }
+
+    /// The theme of the profile applies once signed in.
+    private func refreshTheme() async {
+        if loginViewModel.isAuthenticated {
+            await themeViewModel.refresh()
+        } else {
+            themeViewModel.sessionEnded()
         }
     }
 

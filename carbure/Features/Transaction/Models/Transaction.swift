@@ -50,3 +50,23 @@ struct Transaction: Codable, Identifiable, Hashable {
         category = categoryId
     }
 }
+
+// MARK: - Decoding
+
+extension Transaction {
+
+    /// Tolerant decoding: `card` is null for the transactions without a card, and the
+    /// server turns the numeric-looking texts (a label, a card number) into JSON numbers.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(Int.self, forKey: .id)
+        date = container.decodeLenientString(forKey: .date)
+        rdate = container.decodeLenientString(forKey: .rdate)
+        type = (try? container.decodeIfPresent(Int.self, forKey: .type)) ?? 0
+        label = container.decodeLenientString(forKey: .label)
+        category = (try? container.decodeIfPresent(Int.self, forKey: .category)) ?? 0
+        amount = try container.decode(Double.self, forKey: .amount)
+        card = container.decodeLenientString(forKey: .card)
+        pointed = (try? container.decodeIfPresent(Int.self, forKey: .pointed)) ?? 0
+    }
+}

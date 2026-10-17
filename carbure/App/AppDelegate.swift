@@ -45,8 +45,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let userInfo = response.notification.request.content.userInfo
-        Logger.viewCycle.info("User tapped notification: \(userInfo)")
+        Logger.viewCycle.info("User tapped notification")
 
         // Handle notification tap here if needed
         completionHandler()
@@ -80,10 +79,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         _ application: UIApplication,
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
-        let tokenString = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
-        Logger.viewCycle.info("APNs device token received: \(tokenString.prefix(20))...")
-
-        // Store the device token
+        Logger.viewCycle.info("APNs device token received")
         DeviceService.shared.updateDeviceToken(from: deviceToken)
     }
 

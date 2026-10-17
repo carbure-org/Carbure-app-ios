@@ -14,6 +14,8 @@ struct LoginView: View {
 
     @EnvironmentObject private var viewModel: LoginViewModel
     @FocusState private var focusedField: Field?
+    /// The server URL field is hidden behind the gear button, unless the URL needs fixing.
+    @State private var showsServerField = false
 
     // MARK: - Types
 
@@ -35,6 +37,8 @@ struct LoginView: View {
         static let topPadding: CGFloat = 80
         static let demoTopPadding: CGFloat = 24
         static let demoSpacing: CGFloat = 6
+        static let settingsButtonSize: CGFloat = 44
+        static let settingsButtonPadding: CGFloat = 12
     }
 
     private enum Strings {
@@ -54,9 +58,15 @@ struct LoginView: View {
         static let tryDemo = NSLocalizedString("Try the demo", comment: "Demo mode button")
         static let tryDemoDescription = NSLocalizedString("Explore Carbure with sample data, no server needed", comment: "Demo mode button description")
         static let tryDemoHint = NSLocalizedString("Opens the app with sample data", comment: "Demo mode button accessibility hint")
+        static let serverSettings = NSLocalizedString("Server settings", comment: "Login gear button showing the server URL field")
+        static let serverSettingsHint = NSLocalizedString("Shows or hides the server URL field", comment: "Login gear button accessibility hint")
     }
 
     // MARK: - Computed Properties
+
+    private var isServerFieldVisible: Bool {
+        showsServerField || !viewModel.isServerURLValid
+    }
 
     /// Shows the second step of a two-factor login; swiping it down gives up the login.
     private var mfaPresented: Binding<Bool> {
@@ -97,6 +107,10 @@ struct LoginView: View {
         }
         .background(backgroundGradient)
         .ignoresSafeArea()
+        .overlay(alignment: .topTrailing) {
+            serverSettingsButton
+                .padding(.trailing, Layout.settingsButtonPadding)
+        }
         .sheet(isPresented: mfaPresented) {
             if let challenge = viewModel.mfaChallenge {
                 MfaView(challenge: challenge)
@@ -177,8 +191,11 @@ struct LoginView: View {
             loginButton
                 .padding(.top, 8)
 
-            // Server URL field (smaller, below)
-            serverURLField
+            // Server URL field (smaller, below), shown by the gear button
+            if isServerFieldVisible {
+                serverURLField
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
         }
         .padding(24)
         .background(
@@ -229,6 +246,21 @@ struct LoginView: View {
             RoundedRectangle(cornerRadius: Layout.cornerRadius)
                 .fill(Color(.systemBackground))
         )
+    }
+
+    private var serverSettingsButton: some View {
+        Button {
+            withAnimation(.easeInOut) { showsServerField.toggle() }
+            focusedField = showsServerField ? .serverURL : nil
+        } label: {
+            Image(systemName: "gearshape.fill")
+                .font(Typography.headline)
+                .foregroundStyle(.white)
+                .frame(width: Layout.settingsButtonSize, height: Layout.settingsButtonSize)
+        }
+        .accessibilityLabel(Strings.serverSettings)
+        .accessibilityHint(Strings.serverSettingsHint)
+        .accessibilityAddTraits(isServerFieldVisible ? .isSelected : [])
     }
 
     private var serverURLField: some View {

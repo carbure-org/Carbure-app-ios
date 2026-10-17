@@ -71,7 +71,13 @@ struct LoginResponse: Decodable {
         guard let mfa, let kind = MfaChallenge.Kind(rawValue: mfa), let mfaToken else {
             return nil
         }
-        return .challenge(MfaChallenge(kind: kind, token: mfaToken, secret: secret, otpauthURL: otpauth.flatMap(URL.init(string:))))
+        return .challenge(MfaChallenge(kind: kind, token: mfaToken, secret: secret, otpauthURL: otpauth.flatMap(Self.authenticatorURL)))
+    }
+
+    /// The URI only when it opens an authenticator app: the server chooses it.
+    private static func authenticatorURL(_ uri: String) -> URL? {
+        guard let url = URL(string: uri), url.scheme?.lowercased() == "otpauth" else { return nil }
+        return url
     }
 }
 

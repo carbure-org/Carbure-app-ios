@@ -43,6 +43,16 @@ final class ApiResponseTests: XCTestCase {
         XCTAssertEqual(challenge.otpauthURL?.scheme, "otpauth")
     }
 
+    func testLogin_WithAnotherSchemeThanOtpauth_IgnoresTheLink() throws {
+        let json = #"{"mfa":"enroll","mfa_token":"t","exp":1,"secret":"JBSWY3DP","otpauth":"https://evil.example.com/"}"#
+        guard case .challenge(let challenge) = try decode(LoginResponse.self, json).result else {
+            return XCTFail("A challenge was expected")
+        }
+
+        XCTAssertNil(challenge.otpauthURL)
+        XCTAssertEqual(challenge.secret, "JBSWY3DP")
+    }
+
     func testLoginMfa_WithRecoveryCodes_ReadsThem() throws {
         let response = try decode(LoginResponse.self, #"{"token":"jwt","recovery_codes":["abcde-fghij"]}"#)
 

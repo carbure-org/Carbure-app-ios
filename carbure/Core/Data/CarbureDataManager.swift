@@ -37,6 +37,8 @@ final class CarbureDataManager: ObservableObject {
     @Published private(set) var transactions: [Transaction] = []
     /// Loaded insights. Updated after `loadInsights(for:)` completes.
     @Published private(set) var insights: [Insight] = []
+    /// Totals of the month loaded by `loadInsights(for:)` (income, planned budget, spending).
+    @Published private(set) var monthSummary: MonthlyTrend?
     /// Month-by-month aggregates, oldest first. Updated by `loadMonthlyTrends(monthCount:endingAt:)`.
     @Published private(set) var monthlyTrends: [MonthlyTrend] = []
     /// Progress of the trend load in range 0.0...1.0.
@@ -60,14 +62,6 @@ final class CarbureDataManager: ObservableObject {
     /// In-memory lookup cache for Category by id to avoid repeated scans.
     private var categoryLookup: [Int: Category] = [:]
 
-    // MARK: - Constants
-
-    private enum TrendLoading {
-        /// Requests kept in flight at once. The API is month-scoped, so a trend needs one
-        /// request per month; firing all of them at once would hammer the server.
-        static let concurrency = 4
-    }
-    
     // MARK: - Initialization
     
     private init() {}
@@ -171,7 +165,10 @@ final class CarbureDataManager: ObservableObject {
     func loadInsights(for date: Date) async {
         error = nil
         do {
-            insights = try await networkService.fetchInsights(for: date)
+            async let monthInsights = networkService.fetchInsights(for: date)
+            async let summary = loadMonthSummary(for: date)
+            insights = try await monthInsights
+            monthSummary = try await summary
         } catch {
             self.error = error
             Logger.viewCycle.error("Failed to load insights: \(error.localizedDescription)")
@@ -253,14 +250,7 @@ final class CarbureDataManager: ObservableObject {
         }
     }
     
-    /// Load month-by-month aggregates for the trend screen.
-    ///
-    /// The API only exposes month-scoped endpoints, so this issues one `budget/insights`
-    /// request per month, at most `TrendLoading.concurrency` at a time, and reports
-    /// progress through `trendProgress`.
-    ///
-    /// Months that fail individually are kept with zero values so a single bad response
-    /// does not discard the whole period; `error` is only set when every month failed.
+    /// Load month-by-month aggregates for the trend screen, in one `budget/trends` request.
     ///
     /// - Parameters:
     ///   - monthCount: Number of months to fetch, ending with the month of `date`.
@@ -272,71 +262,34 @@ final class CarbureDataManager: ObservableObject {
         error = nil
         trendProgress = 0
 
-        let months = Self.monthStarts(count: monthCount, endingAt: date)
-        let service = networkService
-        var insightsByMonth: [Date: [Insight]] = [:]
-        var failureCount = 0
-        var completedCount = 0
-        var lastError: Error?
-
-        await withTaskGroup(of: (Date, Result<[Insight], Error>).self) { group in
-            func enqueue(_ month: Date) {
-                group.addTask {
-                    do {
-                        return (month, .success(try await service.fetchInsights(for: month)))
-                    } catch {
-                        return (month, .failure(error))
-                    }
-                }
-            }
-
-            var nextIndex = 0
-            while nextIndex < min(TrendLoading.concurrency, months.count) {
-                enqueue(months[nextIndex])
-                nextIndex += 1
-            }
-
-            for await (month, result) in group {
-                switch result {
-                case .success(let insights):
-                    insightsByMonth[month] = insights
-                case .failure(let failure):
-                    failureCount += 1
-                    lastError = failure
-                    Logger.viewCycle.error("Failed to load trend month: \(failure.localizedDescription)")
-                }
-
-                completedCount += 1
-                trendProgress = Double(completedCount) / Double(months.count)
-
-                if nextIndex < months.count {
-                    enqueue(months[nextIndex])
-                    nextIndex += 1
-                }
-            }
-        }
-
-        if failureCount == months.count, let lastError {
-            self.error = lastError
+        do {
+            let rows = try await networkService.fetchTrends(months: monthCount, offset: max(0, Self.monthsBeforeNow(date)))
+            monthlyTrends = rows.compactMap { MonthlyTrend(row: $0) }
+        } catch {
+            self.error = error
             monthlyTrends = []
-        } else {
-            monthlyTrends = months.map { MonthlyTrend(month: $0, insights: insightsByMonth[$0] ?? []) }
+            Logger.viewCycle.error("Failed to load the trends: \(error.localizedDescription)")
         }
 
+        trendProgress = 1
         isLoading = false
     }
 
     // MARK: - Helper Methods
 
-    /// First days of the `count` months ending with the month of `date`, oldest first.
-    private static func monthStarts(count: Int, endingAt date: Date) -> [Date] {
-        let calendar = Calendar.current
-        let components = calendar.dateComponents([.year, .month], from: date)
-        guard let currentMonth = calendar.date(from: components) else { return [] }
+    /// Totals of the month of `date`; `nil` for a month after the current one, which
+    /// `budget/trends` (counted back from the current month) cannot return.
+    private func loadMonthSummary(for date: Date) async throws -> MonthlyTrend? {
+        let offset = Self.monthsBeforeNow(date)
+        guard offset >= 0 else { return nil }
+        return try await networkService.fetchTrends(months: 1, offset: offset).first.flatMap { MonthlyTrend(row: $0) }
+    }
 
-        return (0..<count)
-            .compactMap { calendar.date(byAdding: .month, value: -$0, to: currentMonth) }
-            .reversed()
+    /// Number of months between the month of `date` and the current month (negative in the future).
+    static func monthsBeforeNow(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> Int {
+        let target = calendar.dateComponents([.year, .month], from: date)
+        let current = calendar.dateComponents([.year, .month], from: now)
+        return ((current.year ?? 0) - (target.year ?? 0)) * 12 + (current.month ?? 0) - (target.month ?? 0)
     }
 
     /// Retrieve a `Category` for a given id. Returns a fallback `Category` when not found.
@@ -393,6 +346,8 @@ final class CarbureDataManager: ObservableObject {
     func setPreviewBudgets(_ sample: [Budget]) { budgets = sample }
     /// Inject sample monthly trends for previews and tests (no network)
     func setPreviewMonthlyTrends(_ sample: [MonthlyTrend]) { monthlyTrends = sample }
+
+    func setPreviewMonthSummary(_ sample: MonthlyTrend?) { monthSummary = sample }
     /// Inject sample categories for previews
     func setPreviewCategories(_ sample: [Category]) {
         categories = sample

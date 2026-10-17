@@ -18,6 +18,8 @@ final class InsightViewModel: ObservableObject {
     // MARK: - Published Properties
 
     @Published private(set) var insights: [Insight] = []
+    /// Income, planned budget and spending of the month, drawn by the squares chart.
+    @Published private(set) var monthSummary: MonthlyTrend?
     @Published private(set) var isLoading = false
     @Published private(set) var error: Error?
 
@@ -28,19 +30,19 @@ final class InsightViewModel: ObservableObject {
 
     // MARK: - Computed Properties
 
-    /// Total credit reported by the `CREDIT` aggregate row.
+    /// Income of the month.
     var totalCredit: Double {
-        insights.amount(ofAggregate: Insight.AggregateName.credit)
+        monthSummary?.credit ?? 0
     }
 
-    /// Planned budget reported by the `BUDGET-PLANIFIE` aggregate row.
+    /// Sum of the budgets of the month.
     var totalPlannedBudget: Double {
-        insights.amount(ofAggregate: Insight.AggregateName.plannedBudget)
+        monthSummary?.plannedBudget ?? 0
     }
 
-    /// Consumed debit reported by the `DEBIT` aggregate row.
+    /// Spending of the month.
     var totalDebit: Double {
-        insights.amount(ofAggregate: Insight.AggregateName.debit)
+        monthSummary?.debit ?? 0
     }
 
     /// Total of all insights
@@ -107,6 +109,7 @@ final class InsightViewModel: ObservableObject {
         error = nil
         await dataManager.loadInsights(for: date)
         insights = dataManager.insights
+        monthSummary = dataManager.monthSummary
         error = dataManager.error
         isLoading = false
     }
@@ -126,6 +129,13 @@ final class InsightViewModel: ObservableObject {
         dataManager.$insights
             .sink { [weak self] newInsights in
                 self?.insights = newInsights
+            }
+            .store(in: &cancellables)
+
+        monthSummary = dataManager.monthSummary
+        dataManager.$monthSummary
+            .sink { [weak self] summary in
+                self?.monthSummary = summary
             }
             .store(in: &cancellables)
     }

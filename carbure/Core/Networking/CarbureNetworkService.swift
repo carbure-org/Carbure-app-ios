@@ -34,14 +34,22 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// This is intentionally NOT persisted for security reasons.
     private var sessionToken: String?
 
+    /// Whether the session runs against the in-memory demo backend instead of a server.
+    private var demoSession = false
+
     /// Lock for thread-safe token access.
     private let tokenLock = NSLock()
+
+    /// Fake server answering every request while the demo mode is active.
+    private let demoBackend = DemoBackend.shared
 
     // MARK: - Constants
 
     private enum Configuration {
         /// Valid HTTP status codes for successful responses.
         static let validStatusCodes = 200..<300
+        /// Placeholder token identifying a demo session.
+        static let demoToken = "demo"
     }
 
     /// The base URL for API requests, normalized with a trailing slash.
@@ -51,6 +59,9 @@ final class CarbureNetworkService: @unchecked Sendable {
 
     private enum Endpoints {
         static let login = "user/login"
+        static let loginMfa = "user/login/mfa"
+        static let health = "health"
+        static let trends = "budget/trends"
         static let transactions = "transaction"
         static let categories = "category"
         static let budgets = "budget"
@@ -58,6 +69,8 @@ final class CarbureNetworkService: @unchecked Sendable {
         static let pointTransaction = "transaction/pointed"
         static let updateCategory = "transaction/category"
         static let testPush = "device/push"
+        static let user = "user"
+        static let profile = "user/me"
     }
 
     /// The authentication token for API requests (thread-safe access).
@@ -94,23 +107,36 @@ final class CarbureNetworkService: @unchecked Sendable {
 
     // MARK: - Authentication
 
-    /// Response model for login API.
-    struct LoginResponse: Codable {
-        let token: String
-    }
-
     /// Request body for login API.
     ///
-    /// Sent as a JSON body: credentials plus the device info object (for push notifications).
+    /// Sent as a JSON body: credentials, the device info object (for push notifications) and
+    /// `mfa`, telling the server that the app can answer a two-factor challenge.
     private struct LoginRequest: Encodable {
         let username: String
         let password: String
         let device: DeviceInfo
+        let mfa = true
+    }
 
-        struct DeviceInfo: Encodable {
-            let name: String
-            let token: String
-        }
+    /// Request body of the second step of a two-factor login.
+    private struct MfaLoginRequest: Encodable {
+        let mfa_token: String
+        let code: String
+        let device: DeviceInfo
+    }
+
+    /// Device registered at login for the push notifications.
+    private struct DeviceInfo: Encodable {
+        let name: String
+        let token: String
+        let platform = "ios"
+    }
+
+    /// Device of this app, sent with each login.
+    @MainActor
+    private var currentDevice: DeviceInfo {
+        let deviceService = DeviceService.shared
+        return DeviceInfo(name: deviceService.deviceModelIdentifier, token: deviceService.deviceToken ?? "")
     }
 
     /// Authenticate user with username and password.
@@ -118,43 +144,78 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// - Parameters:
     ///   - username: The user's username.
     ///   - password: The user's password.
-    /// - Returns: The authentication token.
+    /// - Returns: The session, or the challenge of the second factor to answer with `verifyMfa`.
     /// - Throws: Network or authentication errors.
     @MainActor
-    func login(username: String, password: String) async throws -> String {
+    func login(username: String, password: String) async throws -> LoginResult {
         Logger.viewCycle.info("Attempting login for user: \(username)")
+        let request = LoginRequest(username: username, password: password, device: currentDevice)
+        return try await authenticate(Endpoints.login, body: request)
+    }
 
-        let deviceService = DeviceService.shared
-        let loginRequest = LoginRequest(
-            username: username,
-            password: password,
-            device: LoginRequest.DeviceInfo(
-                name: deviceService.deviceModelIdentifier,
-                token: deviceService.deviceToken ?? ""
-            )
-        )
+    /// Second step of a two-factor login: the code of the authenticator app, or a recovery code.
+    ///
+    /// - Parameters:
+    ///   - challenge: The challenge returned by `login`.
+    ///   - code: The 6-digit code, or a recovery code (`xxxxx-xxxxx`).
+    /// - Returns: The recovery codes to show once when the authenticator was just registered.
+    /// - Throws: Network or authentication errors (401 wrong code, 403 expired, 423 locked).
+    @MainActor
+    func verifyMfa(challenge: MfaChallenge, code: String) async throws -> [String] {
+        let request = MfaLoginRequest(mfa_token: challenge.token, code: code, device: currentDevice)
+        let response: LoginResponse = try await post(Endpoints.loginMfa, body: request)
+        guard case .session(let token) = response.result else {
+            throw AFError.responseValidationFailed(reason: .dataFileNil)
+        }
+        authToken = token
+        return response.recoveryCodes ?? []
+    }
 
-        Logger.viewCycle.info("Device info - name: \(deviceService.deviceModelIdentifier), token: \(deviceService.deviceToken ?? "none")")
+    /// Health of the server, read before logging in (public route).
+    func fetchHealth() async throws -> ServerHealth {
+        try await withCheckedThrowingContinuation { continuation in
+            AF.request(baseURL + Endpoints.health, method: .get)
+                .validate(statusCode: Configuration.validStatusCodes)
+                .responseDecodable(of: ServerHealth.self) { response in
+                    continuation.resume(with: response.result.mapError { $0 as Error })
+                }
+        }
+    }
 
-        return try await withCheckedThrowingContinuation { continuation in
+    /// Post a login body and open the session when the server returns one.
+    @MainActor
+    private func authenticate<Body: Encodable & Sendable>(_ endpoint: String, body: Body) async throws -> LoginResult {
+        let response: LoginResponse = try await post(endpoint, body: body)
+        guard let result = response.result else {
+            Logger.viewCycle.error("Login failed: unexpected response")
+            throw AFError.responseValidationFailed(reason: .dataFileNil)
+        }
+        if case .session(let token) = result {
+            Logger.viewCycle.info("Login successful")
+            authToken = token
+        } else {
+            Logger.viewCycle.info("Login needs a second factor")
+        }
+        return result
+    }
+
+    /// POST a JSON body to a public route and decode the answer.
+    private func post<Body: Encodable & Sendable, Response: Decodable & Sendable>(_ endpoint: String, body: Body) async throws -> Response {
+        try await withCheckedThrowingContinuation { continuation in
             AF.request(
-                baseURL + Endpoints.login,
+                baseURL + endpoint,
                 method: .post,
-                parameters: loginRequest,
+                parameters: body,
                 encoder: JSONParameterEncoder.default
             )
             .validate(statusCode: Configuration.validStatusCodes)
-            .responseDecodable(of: LoginResponse.self) { response in
-                switch response.result {
-                case .success(let loginResponse):
-                    Logger.viewCycle.info("Login successful")
-                    // Store token in memory for session
-                    self.authToken = loginResponse.token
-                    continuation.resume(returning: loginResponse.token)
-                case .failure(let error):
-                    Logger.viewCycle.error("Login failed: \(error.localizedDescription)")
-                    continuation.resume(throwing: error)
+            .responseDecodable(of: Response.self) { response in
+                if case .failure(let error) = response.result {
+                    Logger.viewCycle.error("Request \(endpoint) failed: \(error.localizedDescription)")
+                    continuation.resume(throwing: ServerError(response: response.response, data: response.data) ?? error)
+                    return
                 }
+                continuation.resume(with: response.result.mapError { $0 as Error })
             }
         }
     }
@@ -162,6 +223,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// Clear the session token.
     func logout() {
         authToken = nil
+        isDemoMode = false
         Logger.viewCycle.info("User logged out, session token cleared")
     }
 
@@ -178,7 +240,32 @@ final class CarbureNetworkService: @unchecked Sendable {
 
     /// Set the session token (used for biometric login).
     func setSessionToken(_ token: String) {
+        isDemoMode = false
         authToken = token
+    }
+
+    // MARK: - Demo Mode
+
+    /// Whether requests are answered by the demo backend (thread-safe access).
+    private(set) var isDemoMode: Bool {
+        get {
+            tokenLock.lock()
+            defer { tokenLock.unlock() }
+            return demoSession
+        }
+        set {
+            tokenLock.lock()
+            defer { tokenLock.unlock() }
+            demoSession = newValue
+        }
+    }
+
+    /// Open a demo session: sample data generated locally, no server needed.
+    func startDemoSession() {
+        demoBackend.reset()
+        isDemoMode = true
+        authToken = Configuration.demoToken
+        Logger.viewCycle.info("Demo session started")
     }
     
     // MARK: - Public API Methods
@@ -189,6 +276,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// - Returns: An array of `Transaction` objects from the server.
     /// - Throws: Rethrows networking/parsing errors generated by Alamofire.
     func fetchTransactions(for date: Date) async throws -> [Transaction] {
+        if isDemoMode { return demoBackend.transactions(for: date) }
         let parameters = dateParameters(from: date)
         Logger.viewCycle.info("Fetching transactions from server")
         
@@ -218,6 +306,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// - Returns: List of categories from the server.
     /// - Throws: Network or decoding errors.
     func fetchCategories() async throws -> [Category] {
+        if isDemoMode { return demoBackend.categories() }
         Logger.viewCycle.info("Fetching categories from server")
         
         return try await withCheckedThrowingContinuation { continuation in
@@ -247,6 +336,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// - Returns: Array of `Budget` objects.
     /// - Throws: Networking or decoding errors.
     func fetchBudgets(for date: Date, category: Int? = 0) async throws -> [Budget] {
+        if isDemoMode { return demoBackend.budgets(for: date, parent: category ?? 0) }
         var parameters = dateParameters(from: date)
         
         if let categoryId = category {
@@ -280,12 +370,38 @@ final class CarbureNetworkService: @unchecked Sendable {
         }
     }
     
+    /// Fetch the monthly totals of `months` months, the last one `offset` months before the current one.
+    ///
+    /// - Returns: One row per month, oldest first, empty months included.
+    func fetchTrends(months: Int, offset: Int = 0) async throws -> [TrendRow] {
+        if isDemoMode { return demoBackend.trends(months: months, offset: offset) }
+        let parameters: Parameters = ["months": months, "offset": offset]
+
+        return try await withCheckedThrowingContinuation { continuation in
+            AF.request(
+                baseURL + Endpoints.trends,
+                method: .get,
+                parameters: parameters,
+                encoding: URLEncoding.queryString,
+                headers: authHeaders
+            )
+            .validate(statusCode: Configuration.validStatusCodes)
+            .responseDecodable(of: [TrendRow].self) { response in
+                if case .failure(let error) = response.result {
+                    Logger.viewCycle.error("Error fetching trends: \(error.localizedDescription)")
+                }
+                continuation.resume(with: response.result.mapError { $0 as Error })
+            }
+        }
+    }
+
     /// Fetch insights for a given date.
     ///
     /// - Parameter date: Reference date used to scope insight results.
     /// - Returns: Array of `Insight` items.
     /// - Throws: Networking or decoding errors.
     func fetchInsights(for date: Date) async throws -> [Insight] {
+        if isDemoMode { return demoBackend.insights(for: date) }
         let parameters = dateParameters(from: date)
         
         Logger.viewCycle.info("Fetching insights from server")
@@ -316,6 +432,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// - Parameter id: Transaction identifier to point.
     /// - Throws: Networking errors reported by Alamofire.
     func pointTransaction(id: Int) async throws {
+        if isDemoMode { return demoBackend.pointTransaction(id: id) }
         Logger.viewCycle.info("Pointing transaction on server")
         
         let parameters: Parameters = ["id": id]
@@ -349,6 +466,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     ///   - categoryId: New category identifier to assign.
     /// - Throws: Networking errors.
     func updateTransactionCategory(id: Int, categoryId: Int) async throws {
+        if isDemoMode { return demoBackend.updateCategory(id: id, categoryId: categoryId) }
         Logger.viewCycle.info("Updating transaction category on server")
         
         let parameters: Parameters = [
@@ -386,6 +504,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     ///   - date: Reference date used to compute month/year payload.
     /// - Throws: Networking errors.
     func createBudget(categoryId: Int, amount: Double, date: Date) async throws {
+        if isDemoMode { return demoBackend.setBudget(for: date, categoryId: categoryId, amount: amount) }
         Logger.viewCycle.info("Creating budget on server")
         
         let dateComponents = Calendar.current.dateComponents([.month, .year], from: date)
@@ -419,10 +538,11 @@ final class CarbureNetworkService: @unchecked Sendable {
         }
     }
 
-    /// Ask the server to send a test push notification to this device.
+    /// Ask the server to send a test push notification to the devices of the user.
     ///
+    /// - Returns: The result of each device (none when no device is registered).
     /// - Throws: Networking errors reported by Alamofire.
-    func sendTestPushNotification() async throws {
+    func sendTestPushNotification() async throws -> [PushDeviceResult] {
         Logger.viewCycle.info("Requesting a test push notification")
 
         return try await withCheckedThrowingContinuation { continuation in
@@ -432,15 +552,58 @@ final class CarbureNetworkService: @unchecked Sendable {
                 headers: authHeaders
             )
             .validate(statusCode: Configuration.validStatusCodes)
-            .response { response in
+            .responseData(emptyResponseCodes: [200, 204]) { response in
                 switch response.result {
-                case .success:
+                case .success(let data):
                     Logger.viewCycle.info("Test push notification requested successfully")
-                    continuation.resume()
+                    // By device token; an empty PHP array (no device) is encoded as a JSON list
+                    let results = (try? JSONDecoder().decode([String: PushDeviceResult].self, from: data)) ?? [:]
+                    continuation.resume(returning: Array(results.values))
                 case .failure(let error):
                     Logger.viewCycle.error("Error requesting a test push notification: \(error.localizedDescription)")
                     continuation.resume(throwing: error)
                 }
+            }
+        }
+    }
+
+    // MARK: - Profile
+
+    /// Profile of the signed-in user, with the display theme chosen in the app or the portal.
+    func fetchProfile() async throws -> UserProfile {
+        try await withCheckedThrowingContinuation { continuation in
+            AF.request(baseURL + Endpoints.profile, method: .get, headers: authHeaders)
+                .validate(statusCode: Configuration.validStatusCodes)
+                .responseDecodable(of: UserProfile.self) { response in
+                    if case .failure(let error) = response.result {
+                        Logger.viewCycle.error("Error fetching the profile: \(error.localizedDescription)")
+                        continuation.resume(throwing: ServerError(response: response.response, data: response.data) ?? error)
+                        return
+                    }
+                    continuation.resume(with: response.result.mapError { $0 as Error })
+                }
+        }
+    }
+
+    /// Save the display theme of the user on the server (409 until its migration is applied).
+    func updateTheme(_ theme: AppTheme, userId: Int) async throws {
+        let parameters: Parameters = ["id": userId, "theme": theme.rawValue]
+        return try await withCheckedThrowingContinuation { continuation in
+            AF.request(
+                baseURL + Endpoints.user,
+                method: .put,
+                parameters: parameters,
+                encoding: URLEncoding.queryString,
+                headers: authHeaders
+            )
+            .validate(statusCode: Configuration.validStatusCodes)
+            .response { response in
+                if case .failure(let error) = response.result {
+                    Logger.viewCycle.error("Error saving the theme: \(error.localizedDescription)")
+                    continuation.resume(throwing: ServerError(response: response.response, data: response.data) ?? error)
+                    return
+                }
+                continuation.resume()
             }
         }
     }

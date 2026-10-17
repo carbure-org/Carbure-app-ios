@@ -33,6 +33,8 @@ struct LoginView: View {
         static let buttonHeight: CGFloat = 50
         static let biometricButtonSize: CGFloat = 60
         static let topPadding: CGFloat = 80
+        static let demoTopPadding: CGFloat = 24
+        static let demoSpacing: CGFloat = 6
     }
 
     private enum Strings {
@@ -49,6 +51,21 @@ struct LoginView: View {
         static let loggingIn = NSLocalizedString("Signing in...", comment: "Loading state")
         static let orUse = NSLocalizedString("or use", comment: "Biometric separator text")
         static let dismissError = NSLocalizedString("OK", comment: "Error alert dismiss button")
+        static let tryDemo = NSLocalizedString("Try the demo", comment: "Demo mode button")
+        static let tryDemoDescription = NSLocalizedString("Explore Carbure with sample data, no server needed", comment: "Demo mode button description")
+        static let tryDemoHint = NSLocalizedString("Opens the app with sample data", comment: "Demo mode button accessibility hint")
+    }
+
+    // MARK: - Computed Properties
+
+    /// Shows the second step of a two-factor login; swiping it down gives up the login.
+    private var mfaPresented: Binding<Bool> {
+        Binding(
+            get: { viewModel.mfaChallenge != nil },
+            set: { isPresented in
+                if !isPresented, viewModel.mfaChallenge != nil { viewModel.cancelMfa() }
+            }
+        )
     }
 
     // MARK: - Body
@@ -68,6 +85,9 @@ struct LoginView: View {
                             .padding(.top, 24)
                     }
 
+                    demoSection
+                        .padding(.top, Layout.demoTopPadding)
+
                     Spacer(minLength: 40)
                 }
                 .padding(.horizontal, 24)
@@ -77,7 +97,15 @@ struct LoginView: View {
         }
         .background(backgroundGradient)
         .ignoresSafeArea()
-        .alert(Strings.appName, isPresented: .constant(viewModel.hasError)) {
+        .sheet(isPresented: mfaPresented) {
+            if let challenge = viewModel.mfaChallenge {
+                MfaView(challenge: challenge)
+            }
+        }
+        .sheet(isPresented: .constant(viewModel.hasRecoveryCodes)) {
+            RecoveryCodesView()
+        }
+        .alert(Strings.appName, isPresented: .constant(viewModel.hasError && viewModel.mfaChallenge == nil)) {
             Button(Strings.dismissError) {
                 viewModel.clearError()
             }
@@ -89,6 +117,8 @@ struct LoginView: View {
             if viewModel.canUseBiometricLogin {
                 Task {
                     try? await Task.sleep(nanoseconds: 500_000_000)
+                    // A server link opened with the app is confirmed first
+                    guard viewModel.pendingServerLink == nil, viewModel.canUseBiometricLogin else { return }
                     await viewModel.loginWithBiometrics()
                 }
             }
@@ -266,6 +296,27 @@ struct LoginView: View {
         }
         .disabled(!viewModel.isFormValid || viewModel.isLoading)
         .animation(.easeInOut(duration: 0.2), value: viewModel.isFormValid)
+    }
+
+    private var demoSection: some View {
+        VStack(spacing: Layout.demoSpacing) {
+            Button {
+                focusedField = nil
+                viewModel.startDemo()
+            } label: {
+                Label(Strings.tryDemo, systemImage: "play.circle.fill")
+                    .font(Typography.headline)
+                    .foregroundStyle(Color.pink)
+            }
+            .disabled(viewModel.isLoading)
+            .accessibilityLabel(Strings.tryDemo)
+            .accessibilityHint(Strings.tryDemoHint)
+
+            Text(Strings.tryDemoDescription)
+                .font(Typography.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
     }
 
     private var biometricSection: some View {

@@ -83,37 +83,27 @@ final class MonthlyTrendTests: XCTestCase {
         XCTAssertFalse(trend.isEmpty)
     }
 
-    // MARK: - Insight Mapping Tests
+    // MARK: - API Mapping Tests
 
-    func testInit_FromInsights_ReadsAggregateRows() {
-        let insights = [
-            Insight(id: 1, name: Insight.AggregateName.credit, amount: 3200, color: "green"),
-            Insight(id: 2, name: Insight.AggregateName.plannedBudget, amount: 2400, color: "blue"),
-            Insight(id: 3, name: Insight.AggregateName.debit, amount: -1800, color: "red"),
-            Insight(id: 4, name: "Groceries", amount: -400, color: "orange")
-        ]
+    func testInit_FromTrendRow_ReadsTheTotals() throws {
+        let row = TrendRow(month: "2026-09", debit: 1800, credit: 3200, offBudget: -500, planned: 2400, savings: 500)
 
-        let trend = MonthlyTrend(month: Date(), insights: insights)
+        let trend = try XCTUnwrap(MonthlyTrend(row: row, calendar: Calendar(identifier: .gregorian)))
 
+        XCTAssertEqual(Calendar(identifier: .gregorian).dateComponents([.year, .month], from: trend.month), DateComponents(year: 2026, month: 9))
         XCTAssertEqual(trend.credit, 3200)
         XCTAssertEqual(trend.plannedBudget, 2400)
-        // Aggregates are read as absolute values: DEBIT comes back negative.
         XCTAssertEqual(trend.debit, 1800)
     }
 
-    func testInit_FromEmptyInsights_ReturnsEmptyMonth() {
-        let trend = MonthlyTrend(month: Date(), insights: [])
-
-        XCTAssertTrue(trend.isEmpty)
+    func testInit_FromTrendRowWithInvalidMonth_ReturnsNil() {
+        XCTAssertNil(MonthlyTrend(row: TrendRow(month: "september", debit: 0, credit: 0, planned: 0)))
     }
 
-    func testInit_FromInsightsMissingAggregates_DefaultsToZero() {
-        let insights = [Insight(id: 4, name: "Groceries", amount: -400, color: "orange")]
+    func testTrendRow_DecodesTheApiResponse() throws {
+        let json = #"[{"month":"2025-05","debit":2130.37,"credit":5114,"offBudget":-500,"planned":2330,"savings":2983.63}]"#
+        let rows = try JSONDecoder().decode([TrendRow].self, from: Data(json.utf8))
 
-        let trend = MonthlyTrend(month: Date(), insights: insights)
-
-        XCTAssertEqual(trend.credit, 0)
-        XCTAssertEqual(trend.plannedBudget, 0)
-        XCTAssertEqual(trend.debit, 0)
+        XCTAssertEqual(rows, [TrendRow(month: "2025-05", debit: 2130.37, credit: 5114, offBudget: -500, planned: 2330, savings: 2983.63)])
     }
 }

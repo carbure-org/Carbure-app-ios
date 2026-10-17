@@ -13,22 +13,20 @@ import Foundation
  */
 struct Insight: Codable, Identifiable, Hashable {
 
-    // MARK: - Aggregate Rows
-
-    /// Names of the aggregate rows the API returns alongside the per-category rows.
-    enum AggregateName {
-        static let credit = "CREDIT"
-        static let plannedBudget = "BUDGET-PLANIFIE"
-        static let debit = "DEBIT"
-    }
-
     // MARK: - Properties
-    
+
     let id: Int
     let name: String
     let amount: Double
     let color: String
-    
+    /// Material Icons name chosen by the administrator (`nil`: none).
+    var icon: String?
+
+    /// SF Symbol of the icon.
+    var displayIcon: String {
+        CategoryIcon.symbolName(for: icon)
+    }
+
     // MARK: - Computed Properties
     
     /// Check if amount is positive (income)
@@ -47,13 +45,18 @@ struct Insight: Codable, Identifiable, Hashable {
     }
 }
 
-// MARK: - Aggregate Lookup
+// MARK: - Decoding
 
-extension Collection where Element == Insight {
+extension Insight {
 
-    /// Absolute amount of the aggregate row with the given name, or zero when absent.
-    func amount(ofAggregate name: String) -> Double {
-        first { $0.name == name }?.absoluteAmount ?? 0
+    /// Tolerant decoding: the name is free text and the amount of a failed query is 0.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(Int.self, forKey: .id)
+        name = container.decodeLenientString(forKey: .name)
+        amount = (try? container.decodeIfPresent(Double.self, forKey: .amount)) ?? 0
+        color = container.decodeLenientString(forKey: .color, default: "gray")
+        icon = try? container.decodeIfPresent(String.self, forKey: .icon)
     }
 }
 

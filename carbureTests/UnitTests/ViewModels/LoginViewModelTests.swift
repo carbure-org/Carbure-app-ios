@@ -230,4 +230,43 @@ final class LoginViewModelTests: XCTestCase {
         // Then
         XCTAssertEqual(sut.username, "third@example.com")
     }
+
+    // MARK: - Server Link Tests
+
+    func testServerLink_ToAnotherServerWaitsForConfirmation() throws {
+        let url = try XCTUnwrap(URL(string: "https://carbure.org/app/?server=https%3A%2F%2Fapi.example.com%2F&user=alice"))
+
+        XCTAssertTrue(sut.open(url))
+        XCTAssertEqual(sut.pendingServerLink?.serverURL, Fixtures.productionServerURL)
+        XCTAssertEqual(sut.serverURL, Fixtures.defaultServerURL)
+
+        sut.applyServerLink()
+
+        XCTAssertNil(sut.pendingServerLink)
+        XCTAssertEqual(sut.serverURL, Fixtures.productionServerURL)
+        XCTAssertEqual(sut.username, "alice")
+        XCTAssertEqual(defaults.string(forKey: Fixtures.serverURLKey), Fixtures.productionServerURL)
+    }
+
+    func testServerLink_CanBeDismissed() throws {
+        let url = try XCTUnwrap(URL(string: "https://carbure.org/app/?server=https://api.example.com/"))
+        sut.open(url)
+        sut.dismissServerLink()
+
+        XCTAssertNil(sut.pendingServerLink)
+        XCTAssertEqual(sut.serverURL, Fixtures.defaultServerURL)
+    }
+
+    func testServerLink_ToTheCurrentServerIsAppliedAtOnce() throws {
+        let url = try XCTUnwrap(URL(string: "https://carbure.org/app/?server=http://192.168.2.2:3002/api"))
+        sut.open(url)
+
+        XCTAssertNil(sut.pendingServerLink)
+        XCTAssertEqual(sut.serverURL, Fixtures.defaultServerURL)
+    }
+
+    func testServerLink_IgnoresOtherLinks() throws {
+        XCTAssertFalse(sut.open(try XCTUnwrap(URL(string: "https://carbure.org/fonctionnalites/"))))
+        XCTAssertNil(sut.pendingServerLink)
+    }
 }

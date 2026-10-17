@@ -1,0 +1,65 @@
+//
+//  AppTheme.swift
+//  carbure
+//
+//  Created by Ludovic Toinel on October 2026.
+//
+
+import SwiftUI
+
+/// Display theme of the user, shared with the web portal (`theme` of the user profile).
+enum AppTheme: String, CaseIterable, Identifiable, Codable, Sendable {
+    /// Follows the light or dark appearance of the system.
+    case system
+    case light
+    case dark
+
+    var id: String { rawValue }
+
+    /// Scheme forced on the interface; `nil` follows the system.
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .system: NSLocalizedString("System", comment: "Theme following the system appearance")
+        case .light: NSLocalizedString("Light", comment: "Light theme")
+        case .dark: NSLocalizedString("Dark", comment: "Dark theme")
+        }
+    }
+
+    var iconName: String {
+        switch self {
+        case .system: "circle.lefthalf.filled"
+        case .light: "sun.max.fill"
+        case .dark: "moon.fill"
+        }
+    }
+}
+
+/// The part of `GET user/me` the app uses.
+struct UserProfile: Decodable, Sendable {
+    let id: Int
+    /// `nil` when the server does not know the themes yet, or sends an unknown one.
+    let theme: AppTheme?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, theme
+    }
+
+    init(id: Int, theme: AppTheme?) {
+        self.id = id
+        self.theme = theme
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = Int(container.decodeLenientString(forKey: .id)) ?? 0
+        theme = (try? container.decodeIfPresent(String.self, forKey: .theme)).flatMap { $0.flatMap(AppTheme.init(rawValue:)) }
+    }
+}

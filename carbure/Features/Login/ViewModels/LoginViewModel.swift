@@ -8,6 +8,7 @@
 
 import Foundation
 import SwiftUI
+import OSLog
 
 /// ViewModel managing the login form state and authentication.
 ///
@@ -236,12 +237,20 @@ final class LoginViewModel: ObservableObject {
         isLoading = false
     }
 
-    /// Open the demo mode: the app runs on generated sample data, without any server.
-    func startDemo() {
+    /// Open the demo mode: the app signs in to the public demo server, whose sample data is
+    /// shared by every visitor. The configured server and the saved credentials are untouched.
+    func startDemo() async {
+        isLoading = true
         errorMessage = nil
         password = ""
-        networkService.startDemoSession()
-        isAuthenticated = true
+        do {
+            try await networkService.startDemoSession()
+            isAuthenticated = true
+        } catch {
+            Logger.viewCycle.error("Demo session failed: \(error.localizedDescription)")
+            errorMessage = NSLocalizedString("The demo server is not available. Please try again later", comment: "Demo server error")
+        }
+        isLoading = false
     }
 
     /// Enable biometric authentication and save current credentials.

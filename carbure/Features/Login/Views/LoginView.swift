@@ -56,7 +56,7 @@ struct LoginView: View {
         static let orUse = NSLocalizedString("or use", comment: "Biometric separator text")
         static let dismissError = NSLocalizedString("OK", comment: "Error alert dismiss button")
         static let tryDemo = NSLocalizedString("Try the demo", comment: "Demo mode button")
-        static let tryDemoDescription = NSLocalizedString("Explore Carbure with sample data, no server needed", comment: "Demo mode button description")
+        static let tryDemoDescription = NSLocalizedString("Explore Carbure with sample data on the demo server", comment: "Demo mode button description")
         static let tryDemoHint = NSLocalizedString("Opens the app with sample data", comment: "Demo mode button accessibility hint")
         static let serverSettings = NSLocalizedString("Server settings", comment: "Login gear button showing the server URL field")
         static let serverSettingsHint = NSLocalizedString("Shows or hides the server URL field", comment: "Login gear button accessibility hint")
@@ -334,7 +334,7 @@ struct LoginView: View {
         VStack(spacing: Layout.demoSpacing) {
             Button {
                 focusedField = nil
-                viewModel.startDemo()
+                Task { await viewModel.startDemo() }
             } label: {
                 Label(Strings.tryDemo, systemImage: "play.circle.fill")
                     .font(Typography.headline)

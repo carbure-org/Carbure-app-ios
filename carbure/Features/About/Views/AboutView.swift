@@ -27,7 +27,7 @@ struct AboutView: View {
     private enum Strings {
         static let title = NSLocalizedString("About", comment: "About screen title")
         static let appName = NSLocalizedString("Carbure", comment: "App name")
-        static let description = NSLocalizedString("Personal finance management app", comment: "About description")
+        static let description = NSLocalizedString("Take back control of your budget", comment: "About description")
         static let credits = NSLocalizedString("Made with ❤️ by Ludo & Sterenn", comment: "Credits")
         static let copyright = NSLocalizedString("© 2023-2026 All rights reserved", comment: "Copyright notice")
     }

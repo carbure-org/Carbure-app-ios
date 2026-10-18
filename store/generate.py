@@ -154,7 +154,7 @@ def feature_graphic():
     tile.paste(icon, (0, 0), mask)
     with_shadow(canvas, tile, (64, 92))
     draw.text((64, 250), "Carbure", font=font("android", True, 76), fill=WHITE)
-    tagline = wrap(draw, "Vos finances personnelles, sur votre serveur", font("android", False, 32), 470)
+    tagline = wrap(draw, "Reprenez le contrôle de votre budget", font("android", False, 32), 470)
     draw_centered_left(draw, tagline, font("android", False, 32), 64, 350)
 
     phone = framed_phone(Image.open(HERE / "raw" / "budget.png"), 330, PLATFORMS["android"]["corner"])

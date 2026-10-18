@@ -51,7 +51,7 @@ final class ThemeViewModel: ObservableObject {
 
     /// Read the theme of the user profile; a profile without theme keeps the current one.
     func refresh() async {
-        guard networkService.isAuthenticated, !networkService.isDemoMode else { return }
+        guard networkService.isAuthenticated else { return }
         do {
             let profile = try await networkService.fetchProfile()
             userId = profile.id
@@ -66,7 +66,7 @@ final class ThemeViewModel: ObservableObject {
         guard newTheme != theme else { return }
         apply(newTheme)
         saveError = nil
-        guard networkService.isAuthenticated, !networkService.isDemoMode else { return }
+        guard networkService.isAuthenticated else { return }
 
         isSaving = true
         defer { isSaving = false }

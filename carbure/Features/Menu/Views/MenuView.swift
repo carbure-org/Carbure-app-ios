@@ -72,7 +72,7 @@ struct MenuContentView: View {
         static var appName: String { NSLocalizedString("Carbure", comment: "App name") }
         static var menuTitle: String { NSLocalizedString("Menu", comment: "Menu title") }
         static var close: String { NSLocalizedString("Close", comment: "Close button") }
-        static var menuDescription: String { NSLocalizedString("Personal Finance", comment: "App description in menu") }
+        static var menuDescription: String { NSLocalizedString("Take back control of your budget", comment: "App slogan in menu") }
     }
 
     // MARK: - Body

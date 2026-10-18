@@ -36,7 +36,11 @@ struct LoginView: View {
         static let biometricButtonSize: CGFloat = 60
         static let topPadding: CGFloat = 80
         static let demoTopPadding: CGFloat = 24
-        static let demoSpacing: CGFloat = 6
+        static let demoSpacing: CGFloat = 4
+        static let demoPadding: CGFloat = 14
+        static let demoShadowOpacity: Double = 0.2
+        static let demoShadowRadius: CGFloat = 5
+        static let demoShadowY: CGFloat = 3
         static let settingsButtonSize: CGFloat = 44
         static let settingsButtonPadding: CGFloat = 12
     }
@@ -330,25 +334,37 @@ struct LoginView: View {
         .animation(.easeInOut(duration: 0.2), value: viewModel.isFormValid)
     }
 
+    /// A filled card: the screen goes from pink to the system background, a bare link
+    /// would be unreadable on one of them.
     private var demoSection: some View {
-        VStack(spacing: Layout.demoSpacing) {
-            Button {
-                focusedField = nil
-                Task { await viewModel.startDemo() }
-            } label: {
+        Button {
+            focusedField = nil
+            Task { await viewModel.startDemo() }
+        } label: {
+            VStack(spacing: Layout.demoSpacing) {
                 Label(Strings.tryDemo, systemImage: "play.circle.fill")
                     .font(Typography.headline)
-                    .foregroundStyle(Color.pink)
-            }
-            .disabled(viewModel.isLoading)
-            .accessibilityLabel(Strings.tryDemo)
-            .accessibilityHint(Strings.tryDemoHint)
+                    .foregroundStyle(.white)
 
-            Text(Strings.tryDemoDescription)
-                .font(Typography.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+                Text(Strings.tryDemoDescription)
+                    .font(Typography.caption)
+                    .foregroundStyle(.white.opacity(0.9))
+                    .multilineTextAlignment(.center)
+            }
+            .padding(Layout.demoPadding)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                    .fill(Color.pink)
+            )
+            .shadow(color: .black.opacity(Layout.demoShadowOpacity), radius: Layout.demoShadowRadius, y: Layout.demoShadowY)
         }
+        .buttonStyle(.plain)
+        .disabled(viewModel.isLoading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Strings.tryDemo)
+        .accessibilityHint(Strings.tryDemoHint)
+        .accessibilityAddTraits(.isButton)
     }
 
     private var biometricSection: some View {

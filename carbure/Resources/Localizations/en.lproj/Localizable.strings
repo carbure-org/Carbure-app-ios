@@ -146,7 +146,7 @@
 "About" = "About";
 "Logout" = "Logout";
 "Close" = "Close";
-"Personal Finance" = "Personal Finance";
+"Take back control of your budget" = "Take back control of your budget";
 
 /* ============================================
    BankSyncView.swift
@@ -188,7 +188,6 @@
    AboutView.swift
    ============================================ */
 "About Carbure" = "About Carbure";
-"Personal finance management app" = "Personal finance management app";
 "Made with ❤️ by Ludo & Sterenn" = "Made with ❤️ by Ludo & Sterenn";
 "© 2023-2026 All rights reserved" = "© 2023-2026 All rights reserved";
 
@@ -279,7 +278,7 @@
 "Try the demo" = "Try the demo";
 
 /* Demo mode button description */
-"Explore Carbure with sample data, no server needed" = "Explore Carbure with sample data, no server needed";
+"Explore Carbure with sample data on the demo server" = "Explore Carbure with sample data on the demo server";
 
 /* Demo mode button accessibility hint */
 "Opens the app with sample data" = "Opens the app with sample data";
@@ -289,33 +288,6 @@
 
 /* Demo badge accessibility label */
 "Demo mode, sample data" = "Demo mode, sample data";
-
-/* Demo push notification body */
-"This is a demo notification. With your server, Carbure alerts you about your budgets." = "This is a demo notification. With your server, Carbure alerts you about your budgets.";
-
-/* Demo sync log line */
-"Connecting to Demo Bank..." = "Connecting to Demo Bank...";
-
-/* Demo sync log line */
-"Authentication successful" = "Authentication successful";
-
-/* Demo sync log line */
-"Fetching current account..." = "Fetching current account...";
-
-/* Demo sync log line */
-"Current account: 3 new transactions" = "Current account: 3 new transactions";
-
-/* Demo sync log line */
-"Fetching savings account..." = "Fetching savings account...";
-
-/* Demo sync log line */
-"Savings account: no new transactions" = "Savings account: no new transactions";
-
-/* Demo sync log line */
-"Categorizing transactions automatically..." = "Categorizing transactions automatically...";
-
-/* Demo sync log line */
-"Demo mode: no real bank was contacted" = "Demo mode: no real bank was contacted";
 
 /* MARK: - API 1.5: two-factor login, server version, test push */
 
@@ -429,3 +401,6 @@
 /* Login server settings */
 "Server settings" = "Server settings";
 "Shows or hides the server URL field" = "Shows or hides the server URL field";
+
+/* Demo server */
+"The demo server is not available. Please try again later" = "The demo server is not available. Please try again later";

@@ -17,6 +17,13 @@ enum ServerConfiguration {
     /// Server URL used when the user has not configured one.
     static let defaultBaseURL = "http://192.168.2.2:3002/api/"
 
+    /// Public demo server, opened by "Try the demo" with its shared account.
+    enum Demo {
+        static let baseURL = "https://demo.carbure.org/api/"
+        static let username = "demo"
+        static let password = "carbure"
+    }
+
     /// `UserDefaults` key holding the configured server URL.
     static let userDefaultsKey = "serverURL"
 

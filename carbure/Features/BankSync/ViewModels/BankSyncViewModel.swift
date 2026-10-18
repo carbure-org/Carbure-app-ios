@@ -37,21 +37,6 @@ final class BankSyncViewModel: ObservableObject {
         }
     }
 
-    /// Scripted log of the simulated synchronization shown in demo mode.
-    private enum DemoLog {
-        static let lineDelay: Duration = .milliseconds(700)
-        static let lines: [(message: String, type: LogLine.LogType)] = [
-            (NSLocalizedString("Connecting to Demo Bank...", comment: "Demo sync log line"), .info),
-            (NSLocalizedString("Authentication successful", comment: "Demo sync log line"), .success),
-            (NSLocalizedString("Fetching current account...", comment: "Demo sync log line"), .info),
-            (NSLocalizedString("Current account: 3 new transactions", comment: "Demo sync log line"), .success),
-            (NSLocalizedString("Fetching savings account...", comment: "Demo sync log line"), .info),
-            (NSLocalizedString("Savings account: no new transactions", comment: "Demo sync log line"), .info),
-            (NSLocalizedString("Categorizing transactions automatically...", comment: "Demo sync log line"), .info),
-            (NSLocalizedString("Demo mode: no real bank was contacted", comment: "Demo sync log line"), .warning)
-        ]
-    }
-
     /// Messages of the `GET bank/sync` event stream.
     private enum StreamFormat {
         static let dataPrefix = "data:"
@@ -87,11 +72,7 @@ final class BankSyncViewModel: ObservableObject {
         let task = Task { [weak self] in
             guard let self else { return }
             do {
-                if CarbureNetworkService.shared.isDemoMode {
-                    try await self.simulateDemoSync()
-                } else {
-                    try await self.streamBankSync()
-                }
+                try await self.streamBankSync()
                 self.syncState = .completed
                 self.addLog(Strings.completed, type: .success)
             } catch {
@@ -123,14 +104,6 @@ final class BankSyncViewModel: ObservableObject {
         logLines.append(LogLine(message: message, type: type))
     }
 
-    /// Play the scripted demo log, one line at a time, without contacting any server.
-    private func simulateDemoSync() async throws {
-        for line in DemoLog.lines {
-            try await Task.sleep(for: DemoLog.lineDelay)
-            addLog(line.message, type: line.type)
-        }
-    }
-
     /// Stream bank sync data using URLSession with async bytes.
     private func streamBankSync() async throws {
         let networkService = CarbureNetworkService.shared
@@ -140,7 +113,7 @@ final class BankSyncViewModel: ObservableObject {
         }
 
         // Build URL
-        guard let url = URL(string: ServerConfiguration.baseURL + Endpoint.bankSync) else {
+        guard let url = URL(string: CarbureNetworkService.shared.baseURL + Endpoint.bankSync) else {
             throw BankSyncError.invalidURL
         }
 

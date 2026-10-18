@@ -8,7 +8,6 @@
 import Foundation
 import SwiftUI
 import OSLog
-import UserNotifications
 
 // MARK: - Push Test Result
 
@@ -49,18 +48,13 @@ final class SettingViewModel: ObservableObject {
         static func pushRefused(_ reason: String) -> String {
             String(format: NSLocalizedString("The notification was not sent: %@", comment: "Push refused by the push service"), reason)
         }
-        static let demoPushTitle = NSLocalizedString("Carbure", comment: "App name")
-        static let demoPushBody = NSLocalizedString(
-            "This is a demo notification. With your server, Carbure alerts you about your budgets.",
-            comment: "Demo push notification body"
-        )
     }
 
     // MARK: - Computed Properties
 
     /// Whether this device has an APNs token, i.e. whether a test push can be requested.
     var hasDeviceToken: Bool {
-        deviceService.deviceToken != nil || networkService.isDemoMode
+        deviceService.deviceToken != nil
     }
 
     // MARK: - Public Methods
@@ -76,12 +70,7 @@ final class SettingViewModel: ObservableObject {
         pushTestResult = nil
 
         do {
-            if networkService.isDemoMode {
-                try await showDemoNotification()
-                pushTestResult = .success
-            } else {
-                pushTestResult = Self.outcome(of: try await networkService.sendTestPushNotification())
-            }
+            pushTestResult = Self.outcome(of: try await networkService.sendTestPushNotification())
         } catch {
             Logger.viewCycle.error("Test push notification failed: \(error.localizedDescription)")
             pushTestResult = .failure(Strings.pushFailed)
@@ -98,27 +87,8 @@ final class SettingViewModel: ObservableObject {
         return .failure(Strings.pushRefused(reason))
     }
 
-    /// Post a local notification standing in for the server push in demo mode.
-    private func showDemoNotification() async throws {
-        let center = UNUserNotificationCenter.current()
-        guard try await center.requestAuthorization(options: [.alert, .sound, .badge]) else {
-            throw DemoPushError.notAuthorized
-        }
-        let content = UNMutableNotificationContent()
-        content.title = Strings.demoPushTitle
-        content.body = Strings.demoPushBody
-        content.sound = .default
-        try await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
-    }
-
     /// Clear the displayed outcome of the last request.
     func clearPushTestResult() {
         pushTestResult = nil
     }
-}
-
-// MARK: - Demo Push Error
-
-private enum DemoPushError: Error {
-    case notAuthorized
 }

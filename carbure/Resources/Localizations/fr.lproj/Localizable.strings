@@ -147,7 +147,7 @@
 "About" = "À propos";
 "Logout" = "Déconnexion";
 "Close" = "Fermer";
-"Personal Finance" = "Finances personnelles";
+"Take back control of your budget" = "Reprenez le contrôle de votre budget";
 
 /* ============================================
    BankSyncView.swift
@@ -190,7 +190,6 @@
    AboutView.swift
    ============================================ */
 "About Carbure" = "À propos de Carbure";
-"Personal finance management app" = "Application de gestion des finances personnelles";
 "Made with ❤️ by Ludo & Sterenn" = "Fait avec ❤️ par Ludo & Sterenn";
 "© 2023-2026 All rights reserved" = "© 2023-2026 Tous droits réservés";
 
@@ -281,7 +280,7 @@
 "Try the demo" = "Essayer la démo";
 
 /* Demo mode button description */
-"Explore Carbure with sample data, no server needed" = "Découvrez Carbure avec des données d'exemple, sans serveur";
+"Explore Carbure with sample data on the demo server" = "Découvrez Carbure avec des données d'exemple sur le serveur de démo";
 
 /* Demo mode button accessibility hint */
 "Opens the app with sample data" = "Ouvre l'application avec des données d'exemple";
@@ -291,33 +290,6 @@
 
 /* Demo badge accessibility label */
 "Demo mode, sample data" = "Mode démo, données d'exemple";
-
-/* Demo push notification body */
-"This is a demo notification. With your server, Carbure alerts you about your budgets." = "Ceci est une notification de démonstration. Avec votre serveur, Carbure vous alerte sur vos budgets.";
-
-/* Demo sync log line */
-"Connecting to Demo Bank..." = "Connexion à la Banque Démo...";
-
-/* Demo sync log line */
-"Authentication successful" = "Authentification réussie";
-
-/* Demo sync log line */
-"Fetching current account..." = "Récupération du compte courant...";
-
-/* Demo sync log line */
-"Current account: 3 new transactions" = "Compte courant : 3 nouvelles opérations";
-
-/* Demo sync log line */
-"Fetching savings account..." = "Récupération du livret d'épargne...";
-
-/* Demo sync log line */
-"Savings account: no new transactions" = "Livret d'épargne : aucune nouvelle opération";
-
-/* Demo sync log line */
-"Categorizing transactions automatically..." = "Catégorisation automatique des opérations...";
-
-/* Demo sync log line */
-"Demo mode: no real bank was contacted" = "Mode démo : aucune banque réelle n'a été contactée";
 
 /* MARK: - API 1.5: two-factor login, server version, test push */
 
@@ -431,3 +403,6 @@
 /* Login server settings */
 "Server settings" = "Réglages du serveur";
 "Shows or hides the server URL field" = "Affiche ou masque le champ de l'URL du serveur";
+
+/* Demo server */
+"The demo server is not available. Please try again later" = "Le serveur de démo n'est pas disponible. Veuillez réessayer plus tard";

@@ -45,6 +45,8 @@ final class CarbureNetworkService: @unchecked Sendable {
     private enum Configuration {
         /// Valid HTTP status codes for successful responses.
         static let validStatusCodes = 200..<300
+        /// Seconds before the user's test of a server gives up.
+        static let healthCheckTimeout: TimeInterval = 10
     }
 
     /// The base URL for API requests, normalized with a trailing slash: the demo server
@@ -168,9 +170,14 @@ final class CarbureNetworkService: @unchecked Sendable {
     }
 
     /// Health of the server, read before logging in (public route).
-    func fetchHealth() async throws -> ServerHealth {
-        try await withCheckedThrowingContinuation { continuation in
-            AF.request(baseURL + Endpoints.health, method: .get)
+    /// - Parameter server: A server URL to check instead of the configured one, e.g. typed
+    ///   on the login screen before being saved.
+    func fetchHealth(of server: String? = nil) async throws -> ServerHealth {
+        let base = server.map(ServerConfiguration.normalized) ?? baseURL
+        return try await withCheckedThrowingContinuation { continuation in
+            AF.request(base + Endpoints.health, method: .get) { request in
+                if server != nil { request.timeoutInterval = Configuration.healthCheckTimeout }
+            }
                 .validate(statusCode: Configuration.validStatusCodes)
                 .responseDecodable(of: ServerHealth.self) { response in
                     continuation.resume(with: response.result.mapError { $0 as Error })

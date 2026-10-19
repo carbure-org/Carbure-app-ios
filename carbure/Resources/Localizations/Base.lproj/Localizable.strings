@@ -400,7 +400,14 @@
 
 /* Login server settings */
 "Server settings" = "Server settings";
-"Shows or hides the server URL field" = "Shows or hides the server URL field";
+"Shows the server URL instead of the username and password" = "Shows the server URL instead of the username and password";
+"Test" = "Test";
+"Checks that the server answers" = "Checks that the server answers";
+"Testing..." = "Testing...";
+"Goes back to the username and password" = "Goes back to the username and password";
+"Server reachable" = "Server reachable";
+"Server reachable (version %@)" = "Server reachable (version %@)";
+"Unable to reach the server. Please check the URL" = "Unable to reach the server. Please check the URL";
 
 /* Demo server */
 "The demo server is not available. Please try again later" = "The demo server is not available. Please try again later";

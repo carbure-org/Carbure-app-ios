@@ -14,8 +14,8 @@ struct LoginView: View {
 
     @EnvironmentObject private var viewModel: LoginViewModel
     @FocusState private var focusedField: Field?
-    /// The server URL field is hidden behind the gear button, unless the URL needs fixing.
-    @State private var showsServerField = false
+    /// The gear button replaces the credentials with the server URL, also shown while the URL needs fixing.
+    @State private var showsServerSettings = false
 
     // MARK: - Types
 
@@ -43,6 +43,8 @@ struct LoginView: View {
         static let demoShadowY: CGFloat = 3
         static let settingsButtonSize: CGFloat = 44
         static let settingsButtonPadding: CGFloat = 12
+        static let serverButtonSpacing: CGFloat = 12
+        static let serverStatusSpacing: CGFloat = 6
     }
 
     private enum Strings {
@@ -63,13 +65,22 @@ struct LoginView: View {
         static let tryDemoDescription = NSLocalizedString("Explore Carbure with sample data on the demo server", comment: "Demo mode button description")
         static let tryDemoHint = NSLocalizedString("Opens the app with sample data", comment: "Demo mode button accessibility hint")
         static let serverSettings = NSLocalizedString("Server settings", comment: "Login gear button showing the server URL field")
-        static let serverSettingsHint = NSLocalizedString("Shows or hides the server URL field", comment: "Login gear button accessibility hint")
+        static let serverSettingsHint = NSLocalizedString("Shows the server URL instead of the username and password", comment: "Login gear button accessibility hint")
+        static let testServer = NSLocalizedString("Test", comment: "Button checking that the server URL answers")
+        static let testServerHint = NSLocalizedString("Checks that the server answers", comment: "Test server button accessibility hint")
+        static let testingServer = NSLocalizedString("Testing...", comment: "Server test in progress")
+        static let serverDone = NSLocalizedString("OK", comment: "Button going back from the server URL to the login form")
+        static let serverDoneHint = NSLocalizedString("Goes back to the username and password", comment: "Server OK button accessibility hint")
+        static let serverReachable = NSLocalizedString("Server reachable", comment: "Server test succeeded")
+        static let serverReachableVersion = NSLocalizedString("Server reachable (version %@)", comment: "Server test succeeded, with the server version")
+        static let serverUnreachable = NSLocalizedString("Unable to reach the server. Please check the URL", comment: "Server test failed")
+        static let serverUpdateRequired = NSLocalizedString("This server needs a newer version of Carbure. Please update the app", comment: "App update required error")
     }
 
     // MARK: - Computed Properties
 
-    private var isServerFieldVisible: Bool {
-        showsServerField || !viewModel.isServerURLValid
+    private var isServerSettingsVisible: Bool {
+        showsServerSettings || !viewModel.isServerURLValid
     }
 
     /// Shows the second step of a two-factor login; swiping it down gives up the login.
@@ -94,7 +105,7 @@ struct LoginView: View {
                     formSection
                         .padding(.top, 40)
 
-                    if viewModel.canUseBiometricLogin {
+                    if viewModel.canUseBiometricLogin && !isServerSettingsVisible {
                         biometricSection
                             .padding(.top, 24)
                     }
@@ -188,17 +199,14 @@ struct LoginView: View {
 
     private var formSection: some View {
         VStack(spacing: Layout.fieldSpacing) {
-            // Username + Password in single block
-            credentialsBlock
+            if isServerSettingsVisible {
+                serverSettingsBlock
+                    .transition(.opacity)
+            } else {
+                credentialsBlock
 
-            // Login button
-            loginButton
-                .padding(.top, 8)
-
-            // Server URL field (smaller, below), shown by the gear button
-            if isServerFieldVisible {
-                serverURLField
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                loginButton
+                    .padding(.top, 8)
             }
         }
         .padding(24)
@@ -254,8 +262,12 @@ struct LoginView: View {
 
     private var serverSettingsButton: some View {
         Button {
-            withAnimation(.easeInOut) { showsServerField.toggle() }
-            focusedField = showsServerField ? .serverURL : nil
+            if isServerSettingsVisible {
+                closeServerSettings()
+            } else {
+                withAnimation(.easeInOut) { showsServerSettings = true }
+                focusedField = .serverURL
+            }
         } label: {
             Image(systemName: "gearshape.fill")
                 .font(Typography.headline)
@@ -264,30 +276,121 @@ struct LoginView: View {
         }
         .accessibilityLabel(Strings.serverSettings)
         .accessibilityHint(Strings.serverSettingsHint)
-        .accessibilityAddTraits(isServerFieldVisible ? .isSelected : [])
+        .accessibilityAddTraits(isServerSettingsVisible ? .isSelected : [])
+    }
+
+    private var serverSettingsBlock: some View {
+        VStack(spacing: Layout.fieldSpacing) {
+            serverURLField
+
+            serverCheckStatus
+
+            HStack(spacing: Layout.serverButtonSpacing) {
+                testServerButton
+                serverDoneButton
+            }
+            .padding(.top, 8)
+        }
     }
 
     private var serverURLField: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label(Strings.serverURL, systemImage: "server.rack")
-                .font(.caption2)
-                .fontWeight(.medium)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 6) {
+            fieldLabel(Strings.serverURL, icon: "server.rack")
 
             TextField(Strings.serverPlaceholder, text: $viewModel.serverURL)
-                .font(.caption)
                 .textFieldStyle(.plain)
                 .autocapitalization(.none)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
                 .textContentType(.URL)
                 .focused($focusedField, equals: .serverURL)
+                .submitLabel(.done)
+                .onSubmit { Task { await viewModel.testServer() } }
         }
-        .padding(12)
+        .padding(16)
         .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color(.systemBackground).opacity(0.6))
+            RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                .fill(Color(.systemBackground))
         )
+    }
+
+    @ViewBuilder
+    private var serverCheckStatus: some View {
+        switch viewModel.serverCheck {
+        case .idle, .checking:
+            EmptyView()
+        case .reachable(let version):
+            serverStatusLabel(
+                version.isEmpty ? Strings.serverReachable : String(format: Strings.serverReachableVersion, version),
+                icon: "checkmark.circle.fill",
+                color: .green
+            )
+        case .updateRequired:
+            serverStatusLabel(Strings.serverUpdateRequired, icon: "exclamationmark.triangle.fill", color: .orange)
+        case .unreachable:
+            serverStatusLabel(Strings.serverUnreachable, icon: "xmark.circle.fill", color: .red)
+        }
+    }
+
+    private func serverStatusLabel(_ text: String, icon: String, color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Layout.serverStatusSpacing) {
+            Image(systemName: icon)
+                .foregroundStyle(color)
+            Text(text)
+                .foregroundStyle(.primary)
+            Spacer(minLength: 0)
+        }
+        .font(Typography.caption)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var testServerButton: some View {
+        Button {
+            focusedField = nil
+            Task { await viewModel.testServer() }
+        } label: {
+            HStack(spacing: 8) {
+                if viewModel.serverCheck == .checking {
+                    ProgressView()
+                        .tint(.pink)
+                    Text(Strings.testingServer)
+                } else {
+                    Image(systemName: "network")
+                    Text(Strings.testServer)
+                }
+            }
+            .font(.headline)
+            .foregroundStyle(viewModel.isServerURLValid ? Color.pink : Color.gray)
+            .frame(maxWidth: .infinity)
+            .frame(height: Layout.buttonHeight)
+            .background(
+                RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                    .fill(Color(.systemBackground))
+            )
+        }
+        .disabled(!viewModel.isServerURLValid || viewModel.serverCheck == .checking)
+        .accessibilityHint(Strings.testServerHint)
+    }
+
+    private var serverDoneButton: some View {
+        Button {
+            closeServerSettings()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.circle.fill")
+                Text(Strings.serverDone)
+            }
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: Layout.buttonHeight)
+            .background(
+                RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                    .fill(viewModel.isServerURLValid ? Color.pink : Color.gray)
+            )
+        }
+        .disabled(!viewModel.isServerURLValid)
+        .accessibilityHint(Strings.serverDoneHint)
     }
 
     private func fieldContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
@@ -406,6 +509,15 @@ struct LoginView: View {
             }
             .disabled(viewModel.isLoading)
         }
+    }
+
+    // MARK: - Actions
+
+    /// Back to the credentials; an invalid URL keeps the server settings shown.
+    private func closeServerSettings() {
+        guard viewModel.isServerURLValid else { return }
+        withAnimation(.easeInOut) { showsServerSettings = false }
+        focusedField = viewModel.username.isEmpty ? .username : .password
     }
 }
 

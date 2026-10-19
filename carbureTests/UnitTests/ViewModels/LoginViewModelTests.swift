@@ -269,4 +269,26 @@ final class LoginViewModelTests: XCTestCase {
         XCTAssertFalse(sut.open(try XCTUnwrap(URL(string: "https://carbure.org/fonctionnalites/"))))
         XCTAssertNil(sut.pendingServerLink)
     }
+
+    // MARK: - Server Test Tests
+
+    func testServerCheck_StartsIdle() {
+        XCTAssertEqual(sut.serverCheck, .idle)
+    }
+
+    func testServerCheck_InvalidURLIsNotTested() async {
+        sut.serverURL = "not a url"
+
+        await sut.testServer()
+
+        XCTAssertEqual(sut.serverCheck, .idle)
+    }
+
+    func testServerCheck_UnreachableServerIsReported() async {
+        sut.serverURL = "http://127.0.0.1:1/api/"
+
+        await sut.testServer()
+
+        XCTAssertEqual(sut.serverCheck, .unreachable)
+    }
 }

@@ -24,7 +24,11 @@ final class LoginViewModel: ObservableObject {
 
     @Published var username: String = ""
     @Published var password: String = ""
-    @Published var serverURL: String = ""
+    @Published var serverURL: String = "" {
+        didSet { if serverURL != oldValue { serverCheck = .idle } }
+    }
+    /// Result of the last test of the server URL, reset when the URL changes.
+    @Published private(set) var serverCheck: ServerCheck = .idle
     @Published var isLoading = false
     @Published var errorMessage: String?
     @Published var isAuthenticated = false
@@ -270,6 +274,23 @@ final class LoginViewModel: ObservableObject {
         keychainService.deleteCredentials()
     }
 
+    /// Check that the typed server URL answers `GET /health`, without saving it.
+    func testServer() async {
+        let testedURL = serverURL
+        guard isValidURL(testedURL) else { return }
+        serverCheck = .checking
+        let result: ServerCheck
+        do {
+            let health = try await networkService.fetchHealth(of: testedURL)
+            result = health.requiresUpdate(of: AppData.version()) ? .updateRequired : .reachable(version: health.version ?? "")
+        } catch {
+            Logger.viewCycle.error("Server test failed: \(error.localizedDescription)")
+            result = .unreachable
+        }
+        // The URL may have been edited while the server was answering
+        if serverURL == testedURL { serverCheck = result }
+    }
+
     /// Clear any displayed error.
     func clearError() {
         errorMessage = nil
@@ -471,6 +492,18 @@ final class LoginViewModel: ObservableObject {
             errorMessage = NSLocalizedString("Server error. Please try again later", comment: "Server error")
         }
     }
+}
+
+// MARK: - Server Check
+
+/// Result of the test of a server URL from the login screen.
+enum ServerCheck: Equatable {
+    case idle
+    case checking
+    case reachable(version: String)
+    /// The server answers but needs a newer version of the app.
+    case updateRequired
+    case unreachable
 }
 
 // MARK: - Login Error

@@ -31,9 +31,9 @@ struct Budget: Codable, Identifiable, Hashable {
         budget - consummed
     }
     
-    /// Check if budget is exceeded
+    /// Check if budget is exceeded: only a defined budget can be (none: no overspending)
     var isExceeded: Bool {
-        consummed > budget
+        budget > 0 && consummed > budget
     }
     
     /// Check if budget is warning (>80%)

@@ -37,6 +37,11 @@ struct InsightView: View {
         static let stateSpacing: CGFloat = 16
         static let stateTopPadding: CGFloat = 100
         static let emptyIconSize: CGFloat = 60
+        /// Narrowest insight tile: two per row on iPhone, more on iPad.
+        static let boxMinimumWidth: CGFloat = 150
+        /// Readable width on iPad: keeps the ten squares of a row a sensible size
+        /// rather than growing them with the screen.
+        static let contentMaxWidth: CGFloat = 700
     }
 
     private enum Chart {
@@ -108,7 +113,9 @@ struct InsightView: View {
                     emptyStateView
                 }
             }
+            .frame(maxWidth: Layout.contentMaxWidth)
             .padding()
+            .frame(maxWidth: .infinity)
         }
         // No `.task`: it reloaded the current month and discarded the month selected
         // in `MainView`, which owns the date and reloads when it changes.
@@ -118,8 +125,7 @@ struct InsightView: View {
 
     private var insightBoxesSection: some View {
         LazyVGrid(columns: [
-            GridItem(.flexible(), spacing: Layout.boxSpacing),
-            GridItem(.flexible(), spacing: Layout.boxSpacing)
+            GridItem(.adaptive(minimum: Layout.boxMinimumWidth), spacing: Layout.boxSpacing)
         ], spacing: Layout.boxSpacing) {
             ForEach(insightViewModel.insights) { insight in
                 InsightBoxView(insight: insight)

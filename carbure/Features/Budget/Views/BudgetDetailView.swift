@@ -16,6 +16,9 @@ struct BudgetDetailView: View {
     let selectedBudget: Budget
     @Binding var pointedFilter: Bool
     @Binding var date: Date
+    /// Hidden at the root of the iPad split view's detail column, where `dismiss`
+    /// has nothing to pop.
+    var showsBackButton: Bool = true
 
     @EnvironmentObject private var budgetViewModel: BudgetViewModel
     @EnvironmentObject private var transactionViewModel: TransactionViewModel
@@ -119,7 +122,12 @@ struct BudgetDetailView: View {
 
     private var headerView: some View {
         HStack(alignment: .center) {
-            backButton
+            if showsBackButton {
+                backButton
+            } else {
+                // Keeps its room so the chevron stays centered.
+                backButton.hidden()
+            }
             Spacer()
             if !graphExpanded {
                 toggleChevronInline

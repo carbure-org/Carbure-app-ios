@@ -16,6 +16,8 @@ struct TransactionView: View {
 
     @Binding var pointedFilter: Bool
     let categoryId: Int
+    /// Set when the list is the sidebar of a split view (iPad): see `TransactionListView`.
+    var selection: Binding<Int?>? = nil
     
     // MARK: - Constants
     
@@ -42,7 +44,9 @@ struct TransactionView: View {
             } else {
                 emptyStateView
             }
-            Spacer()
+            // No minimum length: the default 8 pt kept the list off the bottom edge,
+            // so its grey background stopped short and left a band behind the tab bar.
+            Spacer(minLength: 0)
         }
         .onAppear {
             transactionViewModel.selectedCategoryId = categoryId
@@ -60,7 +64,8 @@ struct TransactionView: View {
     private var transactionListView: some View {
         TransactionListView(
             pointedFilter: $pointedFilter,
-            categoryId: categoryId
+            categoryId: categoryId,
+            selection: selection
         )
         .environmentObject(transactionViewModel)
     }

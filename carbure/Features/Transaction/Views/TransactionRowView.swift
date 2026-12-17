@@ -154,6 +154,9 @@ struct TransactionRowView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Strings.accessibilityLabel(transaction.label, formattedAmount, formattedDate))
         .accessibilityHint(isPointed ? Strings.pointedHint : Strings.notPointedHint)
+        // The pointed checkmark badge brings an automatic Selected trait; the hint already
+        // says the transaction is pointed, and Selected marks the row opened on iPad.
+        .accessibilityRemoveTraits(.isSelected)
     }
     
     // MARK: - View Components

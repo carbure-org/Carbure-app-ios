@@ -14,6 +14,9 @@ struct TransactionListView: View {
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
     @Binding var pointedFilter: Bool
     let categoryId: Int
+    /// Set when the list is the sidebar of a split view (iPad): rows then select the
+    /// transaction shown in the detail column instead of pushing it.
+    var selection: Binding<Int?>? = nil
     
     // MARK: - Constants
     private enum Strings {
@@ -23,6 +26,7 @@ struct TransactionListView: View {
     private enum Layout {
         static let listSpacing: CGFloat = 8
         static let listPadding: CGFloat = 12
+        static let rowCornerRadius: CGFloat = 14
     }
     
     // MARK: - Computed
@@ -86,15 +90,34 @@ struct TransactionListView: View {
     }
     
     @ViewBuilder private func transactionRow(for transaction: Transaction) -> some View {
-        NavigationLink {
-            TransactionDetailView(transaction: transaction)
-                .environmentObject(transactionViewModel)
-                .environmentObject(categoryViewModel)
-        } label: {
-            TransactionRowView(transaction: transaction)
-                .environmentObject(categoryViewModel)
+        if let selection {
+            Button { selection.wrappedValue = transaction.id } label: {
+                rowLabel(for: transaction)
+                    .selectionHighlight(selection.wrappedValue == transaction.id, cornerRadius: Layout.rowCornerRadius)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(openDetailsLabel(for: transaction))
+        } else {
+            NavigationLink {
+                TransactionDetailView(transaction: transaction)
+                    .environmentObject(transactionViewModel)
+                    .environmentObject(categoryViewModel)
+            } label: {
+                rowLabel(for: transaction)
+            }
+            .accessibilityLabel(openDetailsLabel(for: transaction))
         }
-        .accessibilityLabel(String(format: NSLocalizedString("Open details for %@", comment: "Open details accessibility format"), transaction.label))
+    }
+
+    private func rowLabel(for transaction: Transaction) -> some View {
+        TransactionRowView(transaction: transaction)
+            .environmentObject(categoryViewModel)
+            // Links and buttons center multi-line labels; a wrapped name stays left-aligned.
+            .multilineTextAlignment(.leading)
+    }
+
+    private func openDetailsLabel(for transaction: Transaction) -> String {
+        String(format: NSLocalizedString("Open details for %@", comment: "Open details accessibility format"), transaction.label)
     }
 }
 

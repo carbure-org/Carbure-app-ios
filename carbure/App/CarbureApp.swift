@@ -47,12 +47,15 @@ struct CarbureApp: App {
         }
     }
 
-    /// The theme of the profile applies once signed in.
+    /// The theme and the role of the profile apply once signed in.
     private func refreshTheme() async {
         if loginViewModel.isAuthenticated {
-            await themeViewModel.refresh()
+            if let profile = await themeViewModel.refresh() {
+                UserAccess.shared.update(role: profile.role)
+            }
         } else {
             themeViewModel.sessionEnded()
+            UserAccess.shared.sessionEnded()
         }
     }
 

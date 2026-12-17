@@ -413,3 +413,8 @@
 
 /* Demo server */
 "The demo server is not available. Please try again later" = "Le serveur de démo n'est pas disponible. Veuillez réessayer plus tard";
+
+/* Read-only member (role viewer) */
+"Read-only account" = "Compte en lecture seule";
+"Read-only account: you can view, not change" = "Compte en lecture seule : consultation uniquement";
+"Your account is read-only: ask an administrator to change your role" = "Votre compte est en lecture seule : demandez à un administrateur de changer votre rôle";

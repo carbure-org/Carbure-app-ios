@@ -138,6 +138,16 @@ final class BankSyncViewModel: ObservableObject {
         }
 
         guard (200..<300).contains(httpResponse.statusCode) else {
+            if httpResponse.statusCode == ServerError.Status.forbidden {
+                // The JSON error of the API, on one line, says whether the account is read-only
+                var body = ""
+                for try await line in bytes.lines { body += line }
+                let error = ServerError(response: httpResponse, data: Data(body.utf8))
+                if let error, error.isReadOnly {
+                    UserAccess.report(error)
+                    throw BankSyncError.readOnly
+                }
+            }
             throw BankSyncError.serverError(statusCode: httpResponse.statusCode)
         }
 
@@ -220,6 +230,7 @@ enum BankSyncError: LocalizedError {
     case invalidURL
     case invalidResponse
     case serverError(statusCode: Int)
+    case readOnly
 
     var errorDescription: String? {
         switch self {
@@ -231,6 +242,8 @@ enum BankSyncError: LocalizedError {
             return NSLocalizedString("Invalid response from server.", comment: "Invalid response error")
         case .serverError(let statusCode):
             return String(format: NSLocalizedString("Server error (code %d)", comment: "Server error"), statusCode)
+        case .readOnly:
+            return NSLocalizedString("Your account is read-only: ask an administrator to change your role", comment: "Bank sync refused to a read-only member")
         }
     }
 }

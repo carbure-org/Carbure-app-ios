@@ -30,6 +30,8 @@ struct MainView: View {
     @State private var selectedBudgetId: Int?
     /// Measured height of the floating tab bar, bottom padding included.
     @State private var tabBarHeight: CGFloat = 0
+    /// Lets the selection pill slide from one tab to the other.
+    @Namespace private var tabSelection
 
     // MARK: - Constants
 
@@ -45,9 +47,9 @@ struct MainView: View {
         static let tabBarBottomPadding: CGFloat = 8
         static let tabIconSize: CGFloat = 24
         static let tabItemSpacing: CGFloat = 4
-        static let tabGlowSize: CGFloat = 30
-        static let tabGlowBlur: CGFloat = 5
-        static let tabGlowOpacity: Double = 0.15
+        /// Inset of the selection pill from the bar's edge; its corners follow the bar's.
+        static let tabPillInset: CGFloat = 6
+        static let tabPillOpacity: Double = 0.12
         static let tabIconHeight: CGFloat = 30
         static let tabSelectedScale: CGFloat = 1.05
         static let tabTitleMinimumScale: CGFloat = 0.7
@@ -301,8 +303,7 @@ struct MainView: View {
                 tag: 2
             )
         }
-        .padding(.horizontal, Layout.tabBarPadding)
-        .padding(.vertical, Layout.tabBarVerticalPadding)
+        .padding(Layout.tabPillInset)
         .background(
             ZStack {
                 // Blur effect
@@ -358,24 +359,14 @@ struct MainView: View {
             }
         }) {
             VStack(spacing: Layout.tabItemSpacing) {
-                ZStack {
-                    // Subtle glow effect for selected tab
-                    if isSelected {
-                        Circle()
-                            .fill(Color.pink.opacity(Layout.tabGlowOpacity))
-                            .frame(width: Layout.tabGlowSize, height: Layout.tabGlowSize)
-                            .blur(radius: Layout.tabGlowBlur)
-                    }
-
-                    Image(systemName: isSelected ? iconFilled : icon)
-                        .font(.system(size: Layout.tabIconSize, weight: isSelected ? .semibold : .regular))
-                        .foregroundColor(isSelected ? .pink : .gray)
-                        .scaleEffect(isSelected ? Layout.tabSelectedScale : 1.0)
-                        // The checkmark symbol of the Transactions icon carries an automatic
-                        // Selected trait that VoiceOver announced on every tab.
-                        .accessibilityRemoveTraits(.isSelected)
-                }
-                .frame(height: Layout.tabIconHeight)
+                Image(systemName: isSelected ? iconFilled : icon)
+                    .font(.system(size: Layout.tabIconSize, weight: isSelected ? .semibold : .regular))
+                    .foregroundColor(isSelected ? .pink : .gray)
+                    .scaleEffect(isSelected ? Layout.tabSelectedScale : 1.0)
+                    .frame(height: Layout.tabIconHeight)
+                    // The checkmark symbol of the Transactions icon carries an automatic
+                    // Selected trait that VoiceOver announced on every tab.
+                    .accessibilityRemoveTraits(.isSelected)
 
                 Text(title)
                     .font(Typography.detail.weight(isSelected ? .semibold : .regular))
@@ -384,6 +375,16 @@ struct MainView: View {
                     .minimumScaleFactor(Layout.tabTitleMinimumScale)
             }
             .frame(maxWidth: .infinity)
+            .padding(.vertical, Layout.tabBarVerticalPadding - Layout.tabPillInset)
+            .background {
+                if isSelected {
+                    // Concentric with the bar: its radius minus the inset.
+                    RoundedRectangle(cornerRadius: Layout.tabBarCornerRadius - Layout.tabPillInset, style: .continuous)
+                        .fill(Color.pink.opacity(Layout.tabPillOpacity))
+                        .matchedGeometryEffect(id: "selectedTab", in: tabSelection)
+                }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])

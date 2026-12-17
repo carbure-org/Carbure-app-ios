@@ -40,6 +40,14 @@ enum MenuDestination: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Whether the destination writes, so is hidden from a read-only member.
+    var writes: Bool { self == .bankSync }
+
+    /// The destinations shown to the user, without the ones that write for a read-only member.
+    static func visible(readOnly: Bool) -> [MenuDestination] {
+        allCases.filter { !readOnly || !$0.writes }
+    }
+
     var color: Color {
         switch self {
         case .trend: return .orange
@@ -59,6 +67,7 @@ struct MenuContentView: View {
     // MARK: - Properties
 
     @Binding var isShowing: Bool
+    @ObservedObject private var userAccess = UserAccess.shared
 
     // MARK: - Constants
 
@@ -73,6 +82,7 @@ struct MenuContentView: View {
         static var menuTitle: String { NSLocalizedString("Menu", comment: "Menu title") }
         static var close: String { NSLocalizedString("Close", comment: "Close button") }
         static var menuDescription: String { NSLocalizedString("Take back control of your budget", comment: "App slogan in menu") }
+        static var readOnlyAccount: String { NSLocalizedString("Read-only account", comment: "Menu header, role viewer") }
     }
 
     // MARK: - Body
@@ -116,6 +126,12 @@ struct MenuContentView: View {
                     Text("v\(AppData.version()) (\(AppData.buildVersion()))")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
+
+                    if userAccess.isReadOnly {
+                        Label(Strings.readOnlyAccount, systemImage: "lock.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Spacer()
@@ -142,7 +158,7 @@ struct MenuContentView: View {
 
     private var menuSection: some View {
         Section {
-            ForEach(MenuDestination.allCases) { destination in
+            ForEach(MenuDestination.visible(readOnly: userAccess.isReadOnly)) { destination in
                 NavigationLink {
                     destinationView(for: destination)
                 } label: {

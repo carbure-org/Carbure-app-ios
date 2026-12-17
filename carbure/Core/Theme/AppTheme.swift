@@ -47,19 +47,23 @@ struct UserProfile: Decodable, Sendable {
     let id: Int
     /// `nil` when the server does not know the themes yet, or sends an unknown one.
     let theme: AppTheme?
+    /// `admin`, `member` or `viewer` (read-only); `nil` on servers without roles (before 1.14.0).
+    let role: String?
 
     private enum CodingKeys: String, CodingKey {
-        case id, theme
+        case id, theme, role
     }
 
-    init(id: Int, theme: AppTheme?) {
+    init(id: Int, theme: AppTheme?, role: String? = nil) {
         self.id = id
         self.theme = theme
+        self.role = role
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = Int(container.decodeLenientString(forKey: .id)) ?? 0
         theme = (try? container.decodeIfPresent(String.self, forKey: .theme)).flatMap { $0.flatMap(AppTheme.init(rawValue:)) }
+        role = (try? container.decodeIfPresent(String.self, forKey: .role)) ?? nil
     }
 }

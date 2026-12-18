@@ -57,14 +57,18 @@ final class CarbureDataManager: ObservableObject {
     /// Shared singleton instance used across the app.
     static let shared = CarbureDataManager()
     /// Network abstraction used to perform API calls. Do not call CarbureServer directly.
-    private let networkService = CarbureNetworkService.shared
+    private let networkService: CarbureNetworkService
     
     /// In-memory lookup cache for Category by id to avoid repeated scans.
     private var categoryLookup: [Int: Category] = [:]
 
     // MARK: - Initialization
     
-    private init() {}
+    /// - Parameter networkService: Service performing the API calls; the app uses the
+    ///   shared instance, the tests one talking to a stubbed server.
+    init(networkService: CarbureNetworkService = .shared) {
+        self.networkService = networkService
+    }
     
     // MARK: - Public Methods
     

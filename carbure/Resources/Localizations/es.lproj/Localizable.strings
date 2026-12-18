@@ -1,0 +1,418 @@
+/* Localizable strings - Spanish
+   Updated: February 2026
+*/
+
+/* ============================================
+   BiometricAuthService.swift
+   ============================================ */
+"Biometric authentication is not available on this device" = "La autenticación biométrica no está disponible en este dispositivo";
+"No biometric data is enrolled. Please set up Face ID or Touch ID in Settings" = "No hay datos biométricos registrados. Configura Face ID o Touch ID en Ajustes";
+"Biometric authentication failed" = "La autenticación biométrica ha fallado";
+"Authentication was cancelled" = "Se ha cancelado la autenticación";
+
+/* ============================================
+   LoginView.swift & LoginViewModel.swift
+   ============================================ */
+"Carbure" = "Carbure";
+"Welcome" = "Bienvenido";
+"Sign in to access your finances" = "Inicia sesión para acceder a tus finanzas";
+"Server URL" = "URL del servidor";
+"https://api.example.com/" = "https://api.example.com/";
+"Username" = "Nombre de usuario";
+"Enter your username" = "Introduce tu nombre de usuario";
+"Password" = "Contraseña";
+"Enter your password" = "Introduce tu contraseña";
+"Sign In" = "Iniciar sesión";
+"Signing in..." = "Iniciando sesión...";
+"or use" = "o usa";
+"Please fill in all fields correctly" = "Completa todos los campos correctamente";
+"Biometric login is not available" = "El inicio de sesión biométrico no está disponible";
+"Authenticate to access Carbure" = "Autentícate para acceder a Carbure";
+"No saved credentials found. Please login with password." = "No hay credenciales guardadas. Inicia sesión con tu contraseña.";
+"Invalid username or password" = "Usuario o contraseña incorrectos";
+"Server not found. Please check the URL" = "Servidor no encontrado. Revisa la URL";
+"Server error. Please try again later" = "Error del servidor. Vuelve a intentarlo más tarde";
+"Connection error. Please try again" = "Error de conexión. Vuelve a intentarlo";
+"Unable to connect to server. Please check the URL and your connection" = "No se puede conectar con el servidor. Revisa la URL y tu conexión";
+
+/* ============================================
+   MainView.swift
+   ============================================ */
+"%d Transactions" = "%d transacciones";
+"Budget" = "Presupuesto";
+"Insights" = "Indicadores";
+"Menu" = "Menú";
+"Opens the settings menu" = "Abre el menú de ajustes";
+"Previous month" = "Mes anterior";
+"Next month" = "Mes siguiente";
+"Filter pointed transactions" = "Filtrar las transacciones revisadas";
+
+/* ============================================
+   BudgetListView.swift
+   ============================================ */
+"Select a budget line" = "Selecciona una línea de presupuesto";
+
+/* ============================================
+   BudgetDetailView.swift
+   ============================================ */
+"Back" = "Atrás";
+"Returns to previous screen" = "Vuelve a la pantalla anterior";
+"Edit budget" = "Editar el presupuesto";
+"Budget editor for %@" = "Editor de presupuesto de %@";
+"Hide budget graph" = "Ocultar el gráfico del presupuesto";
+"Show budget graph" = "Mostrar el gráfico del presupuesto";
+"Collapses the budget chart to show more transactions" = "Contrae el gráfico del presupuesto para mostrar más transacciones";
+"Expands the budget chart" = "Despliega el gráfico del presupuesto";
+
+/* ============================================
+   BudgetEditView.swift
+   ============================================ */
+"Edit Budget" = "Editar el presupuesto";
+"Cancel" = "Cancelar";
+"Apply" = "Aplicar";
+"Please enter a valid whole number" = "Introduce un número entero válido";
+"Budget amount" = "Importe del presupuesto";
+"Enter the budget amount in euros" = "Introduce el importe del presupuesto en euros";
+"Cancel budget editing" = "Cancelar la edición del presupuesto";
+"Apply budget changes" = "Aplicar los cambios del presupuesto";
+
+/* ============================================
+   BudgetRowView.swift
+   ============================================ */
+"BUDGET_LABEL_WITH_PROGRESS" = "%@: %@ %%";
+"BUDGET_LABEL_WITH_AMOUNT" = "%@: %@ €";
+"BUDGET_ACCESSIBILITY_WITH_BUDGET" = "%@, %@ euros gastados de %@ euros, %@ por ciento consumido";
+"BUDGET_ACCESSIBILITY_WITHOUT_BUDGET" = "%@, %@ euros gastados, sin presupuesto definido";
+"AMOUNT_EURO" = "%@ €";
+
+/* ============================================
+   BudgetGraphView.swift
+   ============================================ */
+"Consumed" = "Consumido";
+
+/* ============================================
+   TransactionListView.swift & TransactionView.swift
+   ============================================ */
+"Transaction list" = "Lista de transacciones";
+"Select a transaction" = "Selecciona una transacción";
+"No transactions" = "Ninguna transacción";
+"Open details for %@" = "Abrir el detalle de %@";
+
+/* ============================================
+   TransactionDetailView.swift
+   ============================================ */
+"Categorize" = "Categorizar";
+"Point" = "Revisar";
+"Category: %@" = "Categoría: %@";
+"Amount: %@" = "Importe: %@";
+"Description: %@" = "Descripción: %@";
+"Date: %@" = "Fecha: %@";
+"Card: %@" = "Tarjeta: %@";
+"Change the transaction category" = "Cambiar la categoría de la transacción";
+"Transaction already pointed" = "Transacción ya revisada";
+"Mark transaction as pointed" = "Marcar la transacción como revisada";
+
+/* ============================================
+   TransactionRowView.swift
+   ============================================ */
+"TRANSACTION_ACCESSIBILITY_FORMAT" = "%@, %@, %@";
+"Tap to view details" = "Toca para ver el detalle";
+
+/* ============================================
+   CategoryListView.swift
+   ============================================ */
+"Select a category" = "Selecciona una categoría";
+"No categories" = "Ninguna categoría";
+"Shows subcategories" = "Muestra las subcategorías";
+"Selects this category" = "Selecciona esta categoría";
+
+/* ============================================
+   InsightView.swift
+   ============================================ */
+"No data available" = "No hay datos disponibles";
+"Legend" = "Leyenda";
+"Loading insights..." = "Cargando los indicadores...";
+"INSIGHT_FORMAT" = "%@, %@";
+
+/* ============================================
+   InsightViewModel.swift - Analysis messages
+   ============================================ */
+
+/* ============================================
+   MenuView.swift
+   ============================================ */
+"Sync" = "Sincronización";
+"Settings" = "Ajustes";
+"About" = "Acerca de";
+"Logout" = "Cerrar sesión";
+"Close" = "Cerrar";
+"Take back control of your budget" = "Recupera el control de tu presupuesto";
+
+/* ============================================
+   BankSyncView.swift
+   ============================================ */
+"Start Sync" = "Iniciar la sincronización";
+"Syncing..." = "Sincronizando...";
+"Sync completed" = "Sincronización completada";
+"Sync failed" = "Error de sincronización";
+"Press Start to synchronize with your bank" = "Pulsa Iniciar para sincronizar con tu banco";
+"Not authenticated. Please log in again." = "No autenticado. Vuelve a iniciar sesión.";
+"Invalid server URL." = "URL del servidor no válida.";
+"Invalid response from server." = "Respuesta del servidor no válida.";
+"Server error (code %d)" = "Error del servidor (código %d)";
+
+/* ============================================
+   SettingView.swift
+   ============================================ */
+"Server Configuration" = "Configuración del servidor";
+"Enter the URL of your Carbure API server. Changes are saved automatically." = "Introduce la URL de tu servidor API de Carbure. Los cambios se guardan automáticamente.";
+"Please enter a valid URL" = "Introduce una URL válida";
+"Settings saved" = "Ajustes guardados";
+"Reset" = "Restablecer";
+"Reset to Default" = "Restablecer valores predeterminados";
+"Restore the default server URL" = "Restaura la URL del servidor predeterminada";
+"Current Server" = "Servidor actual";
+"Security" = "Seguridad";
+"Biometric Authentication" = "Autenticación biométrica";
+"Use Face ID or Touch ID to quickly sign in to Carbure" = "Usa Face ID o Touch ID para iniciar sesión rápidamente en Carbure";
+"Notifications" = "Notificaciones";
+"Test Push Notification" = "Probar la notificación push";
+"Send a test notification to this device" = "Envía una notificación de prueba a este dispositivo";
+"Sending..." = "Enviando...";
+"Notification sent!" = "¡Notificación enviada!";
+"Failed to send notification" = "No se ha podido enviar la notificación";
+"Push notifications not available" = "Notificaciones push no disponibles";
+"Enable notifications in Settings to test push" = "Activa las notificaciones en Ajustes para probar el push";
+
+/* ============================================
+   AboutView.swift
+   ============================================ */
+"About Carbure" = "Acerca de Carbure";
+"Made with ❤️ by Ludo & Sterenn" = "Hecho con ❤️ por Ludo & Sterenn";
+"© 2023-2026 All rights reserved" = "© 2023-2026 Todos los derechos reservados";
+
+/* ============================================
+   LogoutView.swift
+   ============================================ */
+"Are you sure you want to logout?" = "¿Seguro que quieres cerrar sesión?";
+"You will need to log in again to access your data." = "Tendrás que volver a iniciar sesión para acceder a tus datos.";
+"Log out" = "Cerrar sesión";
+
+/* ============================================
+   SplashScreenView.swift
+   ============================================ */
+"Version v%@" = "Versión v%@";
+"Build %@" = "Compilación %@";
+"Loading data" = "Cargando los datos";
+"Loading progress: %d%%" = "Progreso de carga: %d %%";
+"Carbure app icon" = "Icono de la app Carbure";
+
+/* Splash screen loading steps */
+"Loading categories" = "Cargando las categorías";
+"Loading budgets" = "Cargando los presupuestos";
+"Loading transactions" = "Cargando las transacciones";
+"Loading insights" = "Cargando los indicadores";
+"Unable to load your data" = "No se pueden cargar tus datos";
+"Retry" = "Reintentar";
+"Tries loading your data again" = "Vuelve a intentar cargar tus datos";
+"Bank Sync" = "Sincronización bancaria";
+
+/* Bank sync, settings and budget editor */
+"Budgets nearing limit" = "Presupuestos cerca del límite";
+"Connected. Receiving data..." = "Conectado. Recibiendo datos...";
+"Connecting to bank service..." = "Conectando con el servicio bancario...";
+"Console" = "Consola";
+"Current: %@" = "Actual: %@";
+"Enter a valid amount to enable" = "Introduce un importe válido para activarlo";
+"OK" = "OK";
+"Off" = "Desactivado";
+"On" = "Activado";
+"Save Changes" = "Guardar los cambios";
+"Saves the new budget amount" = "Guarda el nuevo importe del presupuesto";
+"Some budgets are exceeded" = "Algunos presupuestos están superados";
+"Starting bank synchronization..." = "Iniciando la sincronización bancaria...";
+"Synchronization cancelled" = "Sincronización cancelada";
+"Synchronization completed successfully!" = "¡Sincronización completada correctamente!";
+"Synchronization failed: %@" = "Error de sincronización: %@";
+
+/* Credit chart */
+"1 square = %@" = "1 cuadro = %@";
+"Credit breakdown chart" = "Gráfico de reparto de los créditos";
+"%@ spent, %@ planned, %@ earned" = "%@ gastado, %@ previsto, %@ ingresado";
+
+/* Trend screen */
+"Trend" = "Tendencia";
+"Last %d months" = "Últimos %d meses";
+"Income" = "Ingresos";
+"Spending" = "Gastos";
+"Month" = "Mes";
+"Amount" = "Importe";
+"Series" = "Serie";
+"Loading your history..." = "Cargando tu historial...";
+"Unable to load your history" = "No se puede cargar tu historial";
+"Refresh" = "Actualizar";
+"Average spending" = "Gasto medio";
+"Average income" = "Ingreso medio";
+"Cumulated balance" = "Saldo acumulado";
+"Months over budget" = "Meses por encima del presupuesto";
+"Highest month" = "Mes más alto";
+"Lowest month" = "Mes más bajo";
+"%d of %d" = "%d de %d";
+"Spending up by %@ per month" = "Gastos en aumento de %@ al mes";
+"Spending down by %@ per month" = "Gastos en descenso de %@ al mes";
+"Spending is stable" = "Los gastos se mantienen estables";
+"%@, %@: %@" = "%@, %@: %@";
+
+/* Trend chart */
+
+/* Trend centre readout */
+"Set aside" = "Ahorrado";
+"Overspent" = "Excedido";
+
+/* Trend balance curve */
+"Balance" = "Saldo";
+
+/* MARK: - Demo mode */
+
+/* Demo mode button */
+"Try the demo" = "Probar la demo";
+
+/* Demo mode button description */
+"Explore Carbure with sample data on the demo server" = "Explora Carbure con datos de ejemplo en el servidor de demostración";
+
+/* Demo mode button accessibility hint */
+"Opens the app with sample data" = "Abre la app con datos de ejemplo";
+
+/* Badge shown in the header while the demo mode is active */
+"DEMO" = "DEMO";
+
+/* Demo badge accessibility label */
+"Demo mode, sample data" = "Modo demostración, datos de ejemplo";
+
+/* MARK: - API 1.5: two-factor login, server version, test push */
+
+/* Push without device message */
+"No device is registered for the notifications. Sign in again with notifications allowed" = "No hay ningún dispositivo registrado para las notificaciones. Vuelve a iniciar sesión con las notificaciones permitidas";
+
+/* Push refused by the push service */
+"The notification was not sent: %@" = "No se ha enviado la notificación: %@";
+
+/* Two-factor code error */
+"Invalid code. Please try again" = "Código no válido. Vuelve a intentarlo";
+
+/* Two-factor challenge expired */
+"The login has expired. Please sign in again" = "El inicio de sesión ha caducado. Vuelve a iniciar sesión";
+
+/* Account locked error */
+"Account locked after too many failed attempts. Ask an administrator to unlock it" = "Cuenta bloqueada tras demasiados intentos fallidos. Pide a un administrador que la desbloquee";
+
+/* App update required error */
+"This server needs a newer version of Carbure. Please update the app" = "Este servidor requiere una versión más reciente de Carbure. Actualiza la app";
+
+/* Two-factor login title */
+"Two-factor authentication" = "Autenticación en dos pasos";
+
+/* Two-factor login message */
+"Enter the code shown by your authenticator app." = "Introduce el código que muestra tu app de autenticación.";
+
+/* Two-factor registration message */
+"Your server requires two-factor authentication. Add this key to your authenticator app, then enter the code it shows." = "Tu servidor requiere la autenticación en dos pasos. Añade esta clave a tu app de autenticación y, después, introduce el código que muestra.";
+
+/* Open the otpauth link */
+"Add to an authenticator app" = "Añadir a una app de autenticación";
+
+/* Open the otpauth link accessibility hint */
+"Opens your authenticator app with the key" = "Abre tu app de autenticación con la clave";
+
+/* Copy the two-factor secret */
+"Copy the key" = "Copiar la clave";
+
+/* Two-factor code placeholder */
+"Code or recovery code" = "Código o código de recuperación";
+
+/* Send the two-factor code */
+"Verify" = "Verificar";
+
+/* Verify accessibility hint */
+"Sends the code to the server" = "Envía el código al servidor";
+
+/* Recovery codes title */
+"Recovery codes" = "Códigos de recuperación";
+
+/* Recovery codes message */
+"Keep these codes in a safe place. Each one lets you sign in once if you lose your phone. They will not be shown again." = "Guarda estos códigos en un lugar seguro. Cada uno te permite iniciar sesión una vez si pierdes tu teléfono. No se volverán a mostrar.";
+
+/* Copy the recovery codes */
+"Copy the codes" = "Copiar los códigos";
+
+/* Recovery codes kept button */
+"I have kept them" = "Ya los he guardado";
+
+/* Recovery codes kept accessibility hint */
+"Opens the app" = "Abre la app";
+
+/* Server link confirmation title */
+"Connect to this server?" = "¿Conectarse a este servidor?";
+
+/* Server link confirmation button */
+"Use this server" = "Usar este servidor";
+
+/* Server link confirmation accessibility hint */
+"Fills the login form with this server" = "Rellena el formulario de inicio de sesión con este servidor";
+
+/* Server link confirmation message; the argument is the server URL */
+"The link opens Carbure on %@. Only continue if it is your server: your password will be sent to it." = "El enlace abre Carbure en %@. Continúa solo si es tu servidor: se le enviará tu contraseña.";
+
+/* Server link confirmation, when a session is open */
+"You will be signed out of the current server." = "Se cerrará tu sesión en el servidor actual.";
+
+/* Theme following the system appearance */
+"System" = "Sistema";
+
+/* Light theme */
+"Light" = "Claro";
+
+/* Dark theme */
+"Dark" = "Oscuro";
+
+/* Appearance settings section title */
+"Appearance" = "Apariencia";
+
+/* Appearance settings section footer */
+"System follows the appearance of your device. The theme is saved in your profile and shared with the web portal." = "Sistema sigue la apariencia de tu dispositivo. El tema se guarda en tu perfil y se comparte con el portal web.";
+
+/* Theme option accessibility hint */
+"Applies this theme to the app" = "Aplica este tema a la app";
+
+/* Theme not saved, server migration pending */
+"The theme is kept on this device: the server must apply its database migrations to save it." = "El tema se conserva en este dispositivo: el servidor debe aplicar sus migraciones de base de datos para guardarlo.";
+
+/* Theme not saved on the server */
+"The theme is kept on this device but could not be saved on the server." = "El tema se conserva en este dispositivo, pero no se ha podido guardar en el servidor.";
+
+/* End of file */
+
+/* Server change security */
+"The saved credentials belong to another server. Please login with password." = "Las credenciales guardadas pertenecen a otro servidor. Inicia sesión con tu contraseña.";
+"Change server?" = "¿Cambiar de servidor?";
+"You will be signed out and the saved password will be forgotten. Your username and password will then be sent to %@." = "Se cerrará tu sesión y se olvidará la contraseña guardada. Tu nombre de usuario y tu contraseña se enviarán entonces a %@.";
+"Change server" = "Cambiar de servidor";
+
+/* Login server settings */
+"Server settings" = "Ajustes del servidor";
+"Shows the server URL instead of the username and password" = "Muestra la URL del servidor en lugar del usuario y la contraseña";
+"Test" = "Probar";
+"Checks that the server answers" = "Comprueba que el servidor responde";
+"Testing..." = "Probando...";
+"Goes back to the username and password" = "Vuelve al usuario y la contraseña";
+"Server reachable" = "Servidor accesible";
+"Server reachable (version %@)" = "Servidor accesible (versión %@)";
+"Unable to reach the server. Please check the URL" = "No se puede acceder al servidor. Revisa la URL";
+
+/* Demo server */
+"The demo server is not available. Please try again later" = "El servidor de demostración no está disponible. Vuelve a intentarlo más tarde";
+
+/* Read-only member (role viewer) */
+"Read-only account" = "Cuenta de solo lectura";
+"Read-only account: you can view, not change" = "Cuenta de solo lectura: puedes consultar, no modificar";
+"Your account is read-only: ask an administrator to change your role" = "Tu cuenta es de solo lectura: pide a un administrador que cambie tu rol";

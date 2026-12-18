@@ -234,18 +234,26 @@ Alamofire valide automatiquement les codes de statut HTTP :
 
 ### Logging des erreurs
 
-Les erreurs sont loggées via le système de logging unifié :
+Les erreurs sont loggées via le système de logging unifié, dans trois catégories
+(`Shared/Extensions/Logger.swift`) :
 
 ```swift
-Logger.viewCycle.error("Error Loading Transactions: \(error)")
+Logger.network.error("\(endpoint) failed: \(error.localizedDescription)")  // requêtes, session
+Logger.data.error("Failed to load the \(dataset): ...")                      // CarbureDataManager
+Logger.app.error("Bank sync failed: ...")                                    // cycle de vie, réglages, login, synchro
 ```
 
 ### Gestion des cas d'erreur
 
-En cas d'erreur réseau ou de parsing :
-1. L'erreur est loggée
-2. Le callback n'est pas appelé OU un tableau vide est retourné
-3. L'utilisateur voit les données en cache (si disponibles)
+1. Un refus du serveur devient une `ServerError` (statut, message et code de l'API),
+   une réponse illisible une `NetworkError.unexpectedResponse`, une tâche annulée une
+   `CancellationError`.
+2. Les chargements et écritures de `CarbureDataManager` propagent l'erreur (`throws`) ;
+   un chargement annulé ne modifie rien.
+3. Chaque ViewModel garde l'erreur de ses propres chargements ; les données déjà
+   affichées restent visibles.
+4. Une écriture refusée est montrée à l'utilisateur et l'écran reste ouvert ;
+   un refus `403 read_only` passe l'app en lecture seule.
 
 ---
 

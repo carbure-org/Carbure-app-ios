@@ -70,6 +70,13 @@ xcodebuild test -project carbure.xcodeproj -scheme carbure -configuration Debug
 Dans Xcode : ouvrir `carbure.xcodeproj`, schéma **carbure**, ⌘R pour lancer, ⌘U pour les
 tests. Xcode Cloud est configuré (`carbure.xcodeproj/xcshareddata/xcodecloud/`).
 
+Avant une release, vérifier la compatibilité avec le serveur (vrai serveur Carbure dans
+Docker, voir [e2e/README.md](e2e/README.md)) :
+
+```bash
+e2e/run.sh
+```
+
 ## Organisation du code
 
 Architecture **MVVM** stricte (SwiftUI + Combine) : View passive → ViewModel

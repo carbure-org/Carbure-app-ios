@@ -21,14 +21,22 @@ struct TransactionListView: View {
     private enum Strings {
         static let detailPlaceholder = NSLocalizedString("Select a transaction", comment: "Detail placeholder when no transaction selected")
         static let emptyState = NSLocalizedString("No transactions", comment: "Empty state when there are no transactions")
+        static let listLabel = NSLocalizedString("Transaction list", comment: "Transaction list accessibility label")
+        static let openDetailsHint = NSLocalizedString("Tap to view details", comment: "Not pointed hint")
+        static let pointedHint = NSLocalizedString("Transaction already pointed", comment: "Transaction pointed hint")
+        static func openDetailsLabel(_ label: String) -> String {
+            String(format: NSLocalizedString("Open details for %@", comment: "Open details accessibility format"), label)
+        }
     }
     private enum Layout {
         static let listSpacing: CGFloat = 8
         static let listPadding: CGFloat = 12
         static let rowCornerRadius: CGFloat = 14
+        static let emptyStateSpacing: CGFloat = 12
+        static let emptyStateTopPadding: CGFloat = 32
     }
     
-    // MARK: - Computed
+    // MARK: - Computed Properties
     
     private var filteredTransactions: [Transaction] { transactionViewModel.filteredTransactions }
     private var isEmpty: Bool { filteredTransactions.isEmpty }
@@ -41,7 +49,7 @@ struct TransactionListView: View {
             .onChange(of: categoryId) { _, newValue in transactionViewModel.selectedCategoryId = newValue }
     }
     
-    // MARK: - Master Content
+    // MARK: - View Components
     
     @ViewBuilder private var masterContent: some View {
         if isEmpty {
@@ -50,8 +58,6 @@ struct TransactionListView: View {
             transactionList
         }
     }
-    
-    // MARK: - Components
     
     private var transactionList: some View {
         ScrollView {
@@ -64,7 +70,7 @@ struct TransactionListView: View {
             .padding(.top, Layout.listSpacing)
         }
         .background(Color(.systemGroupedBackground))
-        .accessibilityLabel(NSLocalizedString("Transaction list", comment: "Transaction list accessibility label"))
+        .accessibilityLabel(Strings.listLabel)
     }
     
     private var detailPlaceholder: some View {
@@ -75,17 +81,17 @@ struct TransactionListView: View {
     }
     
     private var emptyStateView: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Layout.emptyStateSpacing) {
             Image(systemName: SystemImage.tray)
-                .font(.largeTitle)
+                .font(Typography.largeTitle)
                 .foregroundColor(.secondary)
             Text(Strings.emptyState)
-                .font(.headline)
+                .font(Typography.headline)
                 .foregroundColor(.secondary)
                 .accessibilityLabel(Strings.emptyState)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.top, 32)
+        .padding(.top, Layout.emptyStateTopPadding)
     }
     
     @ViewBuilder private func transactionRow(for transaction: Transaction) -> some View {
@@ -95,7 +101,8 @@ struct TransactionListView: View {
                     .selectionHighlight(selection.wrappedValue == transaction.id, cornerRadius: Layout.rowCornerRadius)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(openDetailsLabel(for: transaction))
+            .accessibilityLabel(Strings.openDetailsLabel(transaction.label))
+            .accessibilityHint(rowHint(for: transaction))
         } else {
             NavigationLink {
                 TransactionDetailView(transaction: transaction)
@@ -104,7 +111,8 @@ struct TransactionListView: View {
             } label: {
                 rowLabel(for: transaction)
             }
-            .accessibilityLabel(openDetailsLabel(for: transaction))
+            .accessibilityLabel(Strings.openDetailsLabel(transaction.label))
+            .accessibilityHint(rowHint(for: transaction))
         }
     }
 
@@ -115,8 +123,9 @@ struct TransactionListView: View {
             .multilineTextAlignment(.leading)
     }
 
-    private func openDetailsLabel(for transaction: Transaction) -> String {
-        String(format: NSLocalizedString("Open details for %@", comment: "Open details accessibility format"), transaction.label)
+    /// Same hint as the row itself, which the link's own hint replaces.
+    private func rowHint(for transaction: Transaction) -> String {
+        transaction.isPointed ? Strings.pointedHint : Strings.openDetailsHint
     }
 }
 

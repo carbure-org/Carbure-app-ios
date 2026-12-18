@@ -49,6 +49,22 @@ struct TransactionDetailView: View {
         static let iconShadowOpacity: Double = 0.4
         static let iconShadowRadius: CGFloat = 10
         static let iconShadowOffset: CGFloat = 5
+        static let iconCardSpacing: CGFloat = 12
+        static let iconCardVerticalPadding: CGFloat = 4
+        static let amountVerticalPadding: CGFloat = 4
+        static let dividerOpacity: Double = 0.3
+        static let detailRowSpacing: CGFloat = 12
+        static let detailRowIconWidth: CGFloat = 24
+        static let detailRowTextSpacing: CGFloat = 2
+        static let cardHighlightStrongOpacity: Double = 0.3
+        static let cardHighlightSoftOpacity: Double = 0.1
+        static let cardBorderStrongOpacity: Double = 0.5
+        static let cardBorderSoftOpacity: Double = 0.1
+        static let cardBorderTintOpacity: Double = 0.2
+        static let cardBorderWidth: CGFloat = 0.5
+        static let cardShadowOpacity: Double = 0.08
+        static let cardShadowRadius: CGFloat = 10
+        static let cardShadowYOffset: CGFloat = 4
     }
 
     private enum Strings {
@@ -60,6 +76,12 @@ struct TransactionDetailView: View {
         static let categorizeHint = NSLocalizedString("Change the transaction category", comment: "Change transaction category accessibility hint")
         static let pointHint = NSLocalizedString("Mark transaction as pointed", comment: "Mark pointed hint")
         static let alreadyPointedHint = NSLocalizedString("Transaction already pointed", comment: "Already pointed hint")
+        static func categoryLabel(_ name: String) -> String {
+            String(format: NSLocalizedString("Category: %@", comment: "Category accessibility format"), name)
+        }
+        static func amountLabel(_ amount: String) -> String {
+            String(format: NSLocalizedString("Amount: %@", comment: "Amount accessibility format"), amount)
+        }
     }
 
     private enum Feedback {
@@ -125,7 +147,7 @@ struct TransactionDetailView: View {
     // MARK: - Category Icon Card
 
     private var categoryIconCard: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Layout.iconCardSpacing) {
             CategoryIconTile(
                 icon: categoryIcon,
                 color: categoryColor,
@@ -138,12 +160,12 @@ struct TransactionDetailView: View {
 
             // Category name
             Text(category.name)
-                .font(.headline)
+                .font(Typography.headline)
                 .foregroundColor(categoryColor)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Layout.iconCardVerticalPadding)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(format: NSLocalizedString("Category: %@", comment: "Category accessibility format"), category.name))
+        .accessibilityLabel(Strings.categoryLabel(category.name))
     }
 
     // MARK: - Amount Card
@@ -154,9 +176,9 @@ struct TransactionDetailView: View {
                 .font(Typography.detailAmount)
                 .foregroundColor(amountColor)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 4)
+                .padding(.vertical, Layout.amountVerticalPadding)
         }
-        .accessibilityLabel(String(format: NSLocalizedString("Amount: %@", comment: "Amount accessibility format"), formattedAmount))
+        .accessibilityLabel(Strings.amountLabel(formattedAmount))
     }
 
     // MARK: - Details Card
@@ -165,10 +187,10 @@ struct TransactionDetailView: View {
         glassCard {
             VStack(spacing: Layout.cardSpacing) {
                 detailRow(title: Strings.descriptionTitle, value: transaction.label, icon: "text.alignleft")
-                Divider().opacity(0.3)
+                Divider().opacity(Layout.dividerOpacity)
                 detailRow(title: Strings.dateTitle, value: formattedDate, icon: "calendar")
                 if !transaction.card.isEmpty {
-                    Divider().opacity(0.3)
+                    Divider().opacity(Layout.dividerOpacity)
                     detailRow(title: Strings.cardTitle, value: transaction.card, icon: "creditcard")
                 }
             }
@@ -176,18 +198,18 @@ struct TransactionDetailView: View {
     }
 
     private func detailRow(title: String, value: String, icon: String) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Layout.detailRowSpacing) {
             Image(systemName: icon)
                 .font(.system(size: Layout.rowIconSize))
                 .foregroundColor(categoryColor)
-                .frame(width: 24)
+                .frame(width: Layout.detailRowIconWidth)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Layout.detailRowTextSpacing) {
                 Text(title)
-                    .font(.caption)
+                    .font(Typography.caption)
                     .foregroundColor(.secondary)
                 Text(value)
-                    .font(.body)
+                    .font(Typography.body)
                     .foregroundColor(.primary)
             }
 
@@ -211,8 +233,8 @@ struct TransactionDetailView: View {
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    Color.white.opacity(0.3),
-                                    Color.white.opacity(0.1),
+                                    Color.white.opacity(Layout.cardHighlightStrongOpacity),
+                                    Color.white.opacity(Layout.cardHighlightSoftOpacity),
                                     Color.clear
                                 ],
                                 startPoint: .topLeading,
@@ -225,18 +247,18 @@ struct TransactionDetailView: View {
                         .strokeBorder(
                             LinearGradient(
                                 colors: [
-                                    Color.white.opacity(0.5),
-                                    Color.white.opacity(0.1),
-                                    categoryColor.opacity(0.2)
+                                    Color.white.opacity(Layout.cardBorderStrongOpacity),
+                                    Color.white.opacity(Layout.cardBorderSoftOpacity),
+                                    categoryColor.opacity(Layout.cardBorderTintOpacity)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: 0.5
+                            lineWidth: Layout.cardBorderWidth
                         )
                 }
             )
-            .shadow(color: Color.black.opacity(0.08), radius: 10, x: 0, y: 4)
+            .shadow(color: Color.black.opacity(Layout.cardShadowOpacity), radius: Layout.cardShadowRadius, x: 0, y: Layout.cardShadowYOffset)
     }
 
     // MARK: - Action Buttons

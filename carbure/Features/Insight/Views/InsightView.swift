@@ -99,25 +99,31 @@ struct InsightView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Layout.sectionSpacing) {
-                if insightViewModel.hasInsights {
-                    insightBoxesSection
-                    // Without income there is nothing to divide into squares
-                    if creditSquareCount > 0 {
-                        creditVisualization
-                    }
-                } else if insightViewModel.isLoading {
-                    loadingView
-                } else {
-                    emptyStateView
-                }
-            }
-            .frame(maxWidth: Layout.contentMaxWidth)
-            .padding()
-            .frame(maxWidth: .infinity)
+            content
+                .frame(maxWidth: Layout.contentMaxWidth)
+                .padding()
+                .frame(maxWidth: .infinity)
         }
         // No `.task`: it reloaded the current month and discarded the month selected
         // in `MainView`, which owns the date and reloads when it changes.
+    }
+
+    // MARK: - View Components
+
+    private var content: some View {
+        VStack(spacing: Layout.sectionSpacing) {
+            if insightViewModel.hasInsights {
+                insightBoxesSection
+                // Without income there is nothing to divide into squares
+                if creditSquareCount > 0 {
+                    creditVisualization
+                }
+            } else if insightViewModel.isLoading {
+                loadingView
+            } else {
+                emptyStateView
+            }
+        }
     }
 
     // MARK: - Insight Boxes Section
@@ -221,6 +227,8 @@ struct InsightView: View {
 // MARK: - Insight Box View
 
 struct InsightBoxView: View {
+    // MARK: - Properties
+
     let insight: Insight
 
     // MARK: - Constants
@@ -248,37 +256,43 @@ struct InsightBoxView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.contentSpacing) {
-            HStack(spacing: Layout.iconSpacing) {
-                Image(systemName: insight.displayIcon)
-                    .accessibilityHidden(true)
-                Text(insight.name)
-                    .lineLimit(1)
-                    .minimumScaleFactor(Layout.nameMinimumScale)
-            }
-            .font(Typography.insightName.bold())
-            .foregroundColor(insightColor)
-
-            Text(AmountFormatter.wholeCurrency(insight.amount))
-                .font(Typography.insightAmount)
-                .foregroundColor(.primary)
+            nameRow
+            amountText
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Layout.padding)
-        .background(
-            GlassPanel(
-                cornerRadius: Layout.cornerRadius,
-                tint: insightColor,
-                baseOpacity: Layout.baseOpacity,
-                trailingBaseOpacity: Layout.trailingBaseOpacity
-            )
-        )
-        .shadow(
-            color: insightColor.opacity(Layout.shadowOpacity),
-            radius: Layout.shadowRadius,
-            x: 0,
-            y: Layout.shadowOffset
-        )
+        .background(panel)
+        .shadow(color: insightColor.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius, x: 0, y: Layout.shadowOffset)
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - View Components
+
+    private var nameRow: some View {
+        HStack(spacing: Layout.iconSpacing) {
+            Image(systemName: insight.displayIcon)
+                .accessibilityHidden(true)
+            Text(insight.name)
+                .lineLimit(1)
+                .minimumScaleFactor(Layout.nameMinimumScale)
+        }
+        .font(Typography.insightName.bold())
+        .foregroundColor(insightColor)
+    }
+
+    private var amountText: some View {
+        Text(AmountFormatter.wholeCurrency(insight.amount))
+            .font(Typography.insightAmount)
+            .foregroundColor(.primary)
+    }
+
+    private var panel: some View {
+        GlassPanel(
+            cornerRadius: Layout.cornerRadius,
+            tint: insightColor,
+            baseOpacity: Layout.baseOpacity,
+            trailingBaseOpacity: Layout.trailingBaseOpacity
+        )
     }
 }
 

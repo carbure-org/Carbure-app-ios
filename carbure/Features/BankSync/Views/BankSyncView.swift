@@ -11,7 +11,7 @@ import OSLog
 /// View displaying real-time bank synchronization logs.
 struct BankSyncView: View {
 
-    // MARK: - State
+    // MARK: - Properties
 
     @StateObject private var viewModel = BankSyncViewModel()
     @Environment(\.dismiss) private var dismiss
@@ -22,6 +22,21 @@ struct BankSyncView: View {
         static let logPadding: CGFloat = 12
         static let buttonContentSpacing: CGFloat = 10
         static let logCornerRadius: CGFloat = 12
+        static let contentSpacing: CGFloat = 16
+        static let headerVerticalPadding: CGFloat = 10
+        static let logLineSpacing: CGFloat = 4
+        static let logBorderWidth: CGFloat = 1
+        static let logLineContentSpacing: CGFloat = 8
+        static let logIconWidth: CGFloat = 14
+        static let badgeSpacing: CGFloat = 6
+        static let badgeProgressScale: CGFloat = 0.7
+        static let badgeHorizontalPadding: CGFloat = 10
+        static let badgeVerticalPadding: CGFloat = 4
+        static let badgeBackgroundOpacity: Double = 0.15
+    }
+
+    private enum Timing {
+        static let autoScrollDuration: Double = 0.2
     }
 
     private enum Strings {
@@ -36,111 +51,7 @@ struct BankSyncView: View {
         static let startSyncHint = NSLocalizedString("Downloads the new transactions of your bank accounts", comment: "Start sync button accessibility hint")
     }
 
-    // MARK: - Body
-
-    var body: some View {
-        VStack(spacing: 16) {
-            logContainer
-            syncButton
-        }
-        .padding()
-        .navigationTitle(Strings.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .onDisappear {
-            // Leaving the screen must stop the streaming request, not leave it running.
-            viewModel.cancelSync()
-        }
-    }
-
-    // MARK: - Log Container
-
-    private var logContainer: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Header
-            HStack {
-                Image(systemName: "terminal.fill")
-                    .foregroundColor(.green)
-                Text(Strings.console)
-                    .font(.headline)
-                    .foregroundColor(.primary)
-                Spacer()
-                statusBadge
-            }
-            .padding(.horizontal, Layout.logPadding)
-            .padding(.vertical, 10)
-            .background(Color(.systemGray5))
-
-            // Log content
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 4) {
-                        if viewModel.logLines.isEmpty {
-                            Text(Strings.waitingToStart)
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.secondary)
-                                .padding(Layout.logPadding)
-                        } else {
-                            ForEach(Array(viewModel.logLines.enumerated()), id: \.offset) { index, line in
-                                logLineView(line, index: index)
-                            }
-                        }
-                    }
-                    .padding(Layout.logPadding)
-                }
-                .onChange(of: viewModel.logLines.count) { _, _ in
-                    // Auto-scroll to bottom
-                    if let lastIndex = viewModel.logLines.indices.last {
-                        withAnimation(.easeOut(duration: 0.2)) {
-                            proxy.scrollTo(lastIndex, anchor: .bottom)
-                        }
-                    }
-                }
-            }
-            .frame(maxHeight: .infinity)
-            .background(Color(.systemBackground))
-        }
-        .clipShape(RoundedRectangle(cornerRadius: Layout.logCornerRadius))
-        .overlay(
-            RoundedRectangle(cornerRadius: Layout.logCornerRadius)
-                .strokeBorder(Color(.systemGray4), lineWidth: 1)
-        )
-    }
-
-    private func logLineView(_ line: LogLine, index: Int) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Text(line.timestamp)
-                .font(.system(.caption, design: .monospaced))
-                .foregroundColor(.secondary)
-
-            Image(systemName: line.icon)
-                .font(.caption)
-                .foregroundColor(line.color)
-                .frame(width: 14)
-
-            Text(line.message)
-                .font(.system(.body, design: .monospaced))
-                .foregroundColor(line.color)
-        }
-        .id(index)
-    }
-
-    private var statusBadge: some View {
-        HStack(spacing: 6) {
-            if viewModel.isSyncing {
-                ProgressView()
-                    .scaleEffect(0.7)
-            }
-
-            Text(statusText)
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundColor(statusColor)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(statusColor.opacity(0.15))
-        .clipShape(Capsule())
-    }
+    // MARK: - Computed Properties
 
     private var statusText: String {
         switch viewModel.syncState {
@@ -158,6 +69,114 @@ struct BankSyncView: View {
         case .completed: return .green
         case .failed: return .red
         }
+    }
+
+    // MARK: - Body
+
+    var body: some View {
+        VStack(spacing: Layout.contentSpacing) {
+            logContainer
+            syncButton
+        }
+        .padding()
+        .navigationTitle(Strings.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .onDisappear {
+            // Leaving the screen must stop the streaming request, not leave it running.
+            viewModel.cancelSync()
+        }
+    }
+
+    // MARK: - View Components
+
+    // MARK: - Log Container
+
+    private var logContainer: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Header
+            HStack {
+                Image(systemName: "terminal.fill")
+                    .foregroundColor(.green)
+                Text(Strings.console)
+                    .font(Typography.headline)
+                    .foregroundColor(.primary)
+                Spacer()
+                statusBadge
+            }
+            .padding(.horizontal, Layout.logPadding)
+            .padding(.vertical, Layout.headerVerticalPadding)
+            .background(Color(.systemGray5))
+
+            // Log content
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: Layout.logLineSpacing) {
+                        if viewModel.logLines.isEmpty {
+                            Text(Strings.waitingToStart)
+                                .font(Typography.body.monospaced())
+                                .foregroundColor(.secondary)
+                                .padding(Layout.logPadding)
+                        } else {
+                            ForEach(Array(viewModel.logLines.enumerated()), id: \.offset) { index, line in
+                                logLineView(line, index: index)
+                            }
+                        }
+                    }
+                    .padding(Layout.logPadding)
+                }
+                .onChange(of: viewModel.logLines.count) { _, _ in
+                    // Auto-scroll to bottom
+                    if let lastIndex = viewModel.logLines.indices.last {
+                        withAnimation(.easeOut(duration: Timing.autoScrollDuration)) {
+                            proxy.scrollTo(lastIndex, anchor: .bottom)
+                        }
+                    }
+                }
+            }
+            .frame(maxHeight: .infinity)
+            .background(Color(.systemBackground))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Layout.logCornerRadius))
+        .overlay(
+            RoundedRectangle(cornerRadius: Layout.logCornerRadius)
+                .strokeBorder(Color(.systemGray4), lineWidth: Layout.logBorderWidth)
+        )
+    }
+
+    private func logLineView(_ line: LogLine, index: Int) -> some View {
+        HStack(alignment: .top, spacing: Layout.logLineContentSpacing) {
+            Text(line.timestamp)
+                .font(Typography.caption.monospaced())
+                .foregroundColor(.secondary)
+
+            Image(systemName: line.icon)
+                .font(Typography.caption)
+                .foregroundColor(line.color)
+                .frame(width: Layout.logIconWidth)
+
+            Text(line.message)
+                .font(Typography.body.monospaced())
+                .foregroundColor(line.color)
+        }
+        .id(index)
+    }
+
+    private var statusBadge: some View {
+        HStack(spacing: Layout.badgeSpacing) {
+            if viewModel.isSyncing {
+                ProgressView()
+                    .scaleEffect(Layout.badgeProgressScale)
+            }
+
+            Text(statusText)
+                .font(Typography.caption)
+                .fontWeight(.medium)
+                .foregroundColor(statusColor)
+        }
+        .padding(.horizontal, Layout.badgeHorizontalPadding)
+        .padding(.vertical, Layout.badgeVerticalPadding)
+        .background(statusColor.opacity(Layout.badgeBackgroundOpacity))
+        .clipShape(Capsule())
     }
 
     // MARK: - Sync Button
@@ -178,6 +197,7 @@ struct BankSyncView: View {
         }
         .buttonStyle(.glassAction(tint: viewModel.isSyncing ? .gray : .blue))
         .disabled(viewModel.isSyncing)
+        .accessibilityLabel(viewModel.isSyncing ? Strings.syncing : Strings.startSync)
         .accessibilityHint(Strings.startSyncHint)
     }
 }

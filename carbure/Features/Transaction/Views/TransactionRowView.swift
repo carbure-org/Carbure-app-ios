@@ -26,6 +26,18 @@ struct TransactionRowView: View {
         static let rowCornerRadius: CGFloat = 14
         static let checkmarkOpacity: Double = 0.8
         static let infoSpacing: CGFloat = 4
+        static let labelLineLimit = 2
+        static let backgroundTopOpacity: Double = 0.9
+        static let backgroundBottomOpacity: Double = 0.7
+        static let highlightStrongOpacity: Double = 0.3
+        static let highlightSoftOpacity: Double = 0.05
+        static let borderStrongOpacity: Double = 0.5
+        static let borderSoftOpacity: Double = 0.1
+        static let borderTintOpacity: Double = 0.2
+        static let borderWidth: CGFloat = 0.5
+        static let shadowOpacity: Double = 0.1
+        static let shadowRadius: CGFloat = 4
+        static let shadowYOffset: CGFloat = 2
     }
     
     // Thresholds for amount display logic
@@ -96,70 +108,77 @@ struct TransactionRowView: View {
     
     // MARK: - Body
     
+    // The pointed checkmark badge brings an automatic Selected trait; the hint already
+    // says the transaction is pointed, and Selected marks the row opened on iPad: removed.
     var body: some View {
+        rowContent
+            .padding(Layout.rowPadding)
+            .background(rowBackground)
+            .shadow(color: categoryColor.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius, x: 0, y: Layout.shadowYOffset)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Strings.accessibilityLabel(transaction.label, formattedAmount, formattedDate))
+            .accessibilityHint(isPointed ? Strings.pointedHint : Strings.notPointedHint)
+            .accessibilityRemoveTraits(.isSelected)
+    }
+    
+    // MARK: - View Components
+
+    private var rowContent: some View {
         HStack(spacing: Layout.rowSpacing) {
             categoryIconView
             transactionInfoView
             Spacer()
             amountView
         }
-        .padding(Layout.rowPadding)
-        .background(
-            ZStack {
-                // Base glass fill
-                RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(.systemBackground).opacity(0.9),
-                                Color(.systemBackground).opacity(0.7)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-
-                // Glass highlight
-                RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.3),
-                                Color.white.opacity(0.05),
-                                Color.clear
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .center
-                        )
-                    )
-
-                // Glass border
-                RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.5),
-                                Color.white.opacity(0.1),
-                                categoryColor.opacity(0.2)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.5
-                    )
-            }
-        )
-        .shadow(color: categoryColor.opacity(0.1), radius: 4, x: 0, y: 2)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Strings.accessibilityLabel(transaction.label, formattedAmount, formattedDate))
-        .accessibilityHint(isPointed ? Strings.pointedHint : Strings.notPointedHint)
-        // The pointed checkmark badge brings an automatic Selected trait; the hint already
-        // says the transaction is pointed, and Selected marks the row opened on iPad.
-        .accessibilityRemoveTraits(.isSelected)
     }
-    
-    // MARK: - View Components
-    
+
+    /// Glass card behind the row: a translucent base, a highlight and a gradient border.
+    private var rowBackground: some View {
+        ZStack {
+            // Base glass fill
+            RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(.systemBackground).opacity(Layout.backgroundTopOpacity),
+                            Color(.systemBackground).opacity(Layout.backgroundBottomOpacity)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            // Glass highlight
+            RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(Layout.highlightStrongOpacity),
+                            Color.white.opacity(Layout.highlightSoftOpacity),
+                            Color.clear
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .center
+                    )
+                )
+
+            // Glass border
+            RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(Layout.borderStrongOpacity),
+                            Color.white.opacity(Layout.borderSoftOpacity),
+                            categoryColor.opacity(Layout.borderTintOpacity)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: Layout.borderWidth
+                )
+        }
+    }
+
     private var categoryIconView: some View {
         ZStack(alignment: .bottomTrailing) {
             CategoryIconTile(
@@ -191,7 +210,7 @@ struct TransactionRowView: View {
             Text(transaction.label)
                 .font(Typography.rowLabel)
                 .foregroundStyle(.gray)
-                .lineLimit(2)
+                .lineLimit(Layout.labelLineLimit)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
             

@@ -23,6 +23,7 @@ struct TransactionView: View {
     
     private enum Layout {
         static let spacing: CGFloat = 0
+        static let emptyStateTopPadding: CGFloat = 40
     }
     
     private enum Strings {
@@ -38,6 +39,21 @@ struct TransactionView: View {
     // MARK: - Body
 
     var body: some View {
+        content
+            .onAppear {
+                transactionViewModel.selectedCategoryId = categoryId
+            }
+            .onChange(of: pointedFilter) { _, value in
+                transactionViewModel.filterPointed = value
+            }
+            .onChange(of: categoryId) { _, newValue in
+                transactionViewModel.selectedCategoryId = newValue
+            }
+    }
+    
+    // MARK: - View Components
+
+    private var content: some View {
         VStack(spacing: Layout.spacing) {
             if hasTransactions {
                 transactionListView
@@ -48,18 +64,7 @@ struct TransactionView: View {
             // so its grey background stopped short and left a band behind the tab bar.
             Spacer(minLength: 0)
         }
-        .onAppear {
-            transactionViewModel.selectedCategoryId = categoryId
-        }
-        .onChange(of: pointedFilter) { _, value in
-            transactionViewModel.filterPointed = value
-        }
-        .onChange(of: categoryId) { _, newValue in
-            transactionViewModel.selectedCategoryId = newValue
-        }
     }
-    
-    // MARK: - View Components
     
     private var transactionListView: some View {
         TransactionListView(
@@ -75,7 +80,7 @@ struct TransactionView: View {
             .font(Typography.emptyMessage)
             .foregroundColor(.secondary)
             .accessibilityLabel(Strings.emptyMessage)
-            .padding(.top, 40)
+            .padding(.top, Layout.emptyStateTopPadding)
     }
 }
 

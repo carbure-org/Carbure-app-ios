@@ -60,32 +60,38 @@ struct TrendChartView: View {
     // MARK: - Body
 
     var body: some View {
-        Chart {
-            zeroLine
-
-            ForEach(mirroredSeries) { series in
-                area(for: series)
-                envelope(for: series)
-            }
-
-            if visibleSeries.contains(.balance) {
-                balanceGainArea
-                balanceLossArea
-                balanceCurve
-            }
-
-            if let focusedTrend {
-                selectionRule(at: focusedTrend)
-            }
-        }
-        .chartLegend(.hidden)
-        .chartYScale(domain: valueRange)
-        .chartXSelection(value: $selectedMonth)
-        .chartXAxis { monthAxis }
-        .chartYAxis { amountAxis }
+        Chart { chartContent }
+            .chartLegend(.hidden)
+            .chartYScale(domain: valueRange)
+            .chartXSelection(value: $selectedMonth)
+            .chartXAxis { monthAxis }
+            .chartYAxis { amountAxis }
     }
 
-    // MARK: - Chart Content
+    // MARK: - View Components
+
+    /// Every mark of the chart, drawn back to front.
+    @ChartContentBuilder
+    private var chartContent: some ChartContent {
+        zeroLine
+
+        ForEach(mirroredSeries) { series in
+            area(for: series)
+            envelope(for: series)
+        }
+
+        if visibleSeries.contains(.balance) {
+            balanceGainArea
+            balanceLossArea
+            balanceCurve
+        }
+
+        if let focusedTrend {
+            selectionRule(at: focusedTrend)
+        }
+    }
+
+    // MARK: - Chart Marks
 
     /// The two areas face each other across this line, so it has to be visible.
     private var zeroLine: some ChartContent {

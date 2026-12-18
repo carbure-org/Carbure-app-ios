@@ -29,16 +29,47 @@ struct LoginView: View {
     private enum Timing {
         /// Pause before the automatic Face ID prompt, once the screen is shown.
         static let biometricDelay: Duration = .milliseconds(500)
+        /// Colour change of the sign-in button when the form becomes valid.
+        static let validityAnimation: Double = 0.2
     }
 
     private enum Layout {
         static let appIconSize: CGFloat = 80
+        static let appIconCornerRadius: CGFloat = 18
+        static let appIconShadowOpacity: Double = 0.2
+        static let appIconShadowRadius: CGFloat = 10
+        static let appIconShadowY: CGFloat = 5
         static let biometricIconSize: CGFloat = 32
         static let fieldSpacing: CGFloat = 16
+        static let fieldPadding: CGFloat = 16
+        static let fieldLabelSpacing: CGFloat = 6
         static let cornerRadius: CGFloat = 12
         static let buttonHeight: CGFloat = 50
+        static let buttonContentSpacing: CGFloat = 8
+        static let buttonTopPadding: CGFloat = 8
         static let biometricButtonSize: CGFloat = 60
+        static let biometricButtonOpacity: Double = 0.8
+        static let biometricShadowOpacity: Double = 0.2
+        static let biometricShadowRadius: CGFloat = 5
+        static let biometricShadowY: CGFloat = 3
+        static let biometricSectionSpacing: CGFloat = 16
+        static let biometricLabelSpacing: CGFloat = 8
+        static let biometricTopPadding: CGFloat = 24
+        static let separatorOpacity: Double = 0.3
+        static let separatorTextOpacity: Double = 0.7
         static let topPadding: CGFloat = 80
+        static let formTopPadding: CGFloat = 40
+        static let bottomSpacerMinLength: CGFloat = 40
+        static let horizontalPadding: CGFloat = 24
+        static let gradientMiddleOpacity: Double = 0.8
+        static let headerSpacing: CGFloat = 16
+        static let titleSpacing: CGFloat = 8
+        static let subtitleOpacity: Double = 0.9
+        static let formPadding: CGFloat = 24
+        static let formCornerRadius: CGFloat = 24
+        static let formShadowOpacity: Double = 0.1
+        static let formShadowRadius: CGFloat = 20
+        static let formShadowY: CGFloat = 10
         /// The screen ignores the safe area (the reported bottom inset is 0), so this
         /// keeps the button clear of the home indicator on its own.
         static let demoBottomPadding: CGFloat = 48
@@ -57,13 +88,16 @@ struct LoginView: View {
         static let subtitle = NSLocalizedString("Sign in to access your finances", comment: "Login subtitle")
         static let serverURL = NSLocalizedString("Server URL", comment: "Server URL field label")
         static let serverPlaceholder = NSLocalizedString("https://api.example.com/", comment: "Server URL placeholder")
+        static let serverURLHint = NSLocalizedString("Enter the URL of your Carbure API server", comment: "Server URL field accessibility hint")
         static let username = NSLocalizedString("Username", comment: "Username field label")
         static let usernamePlaceholder = NSLocalizedString("Enter your username", comment: "Username placeholder")
         static let password = NSLocalizedString("Password", comment: "Password field label")
         static let passwordPlaceholder = NSLocalizedString("Enter your password", comment: "Password placeholder")
         static let login = NSLocalizedString("Sign In", comment: "Login button")
+        static let loginHint = NSLocalizedString("Signs in with your username and password", comment: "Login button accessibility hint")
         static let loggingIn = NSLocalizedString("Signing in...", comment: "Loading state")
         static let orUse = NSLocalizedString("or use", comment: "Biometric separator text")
+        static let biometricHint = NSLocalizedString("Use Face ID or Touch ID to quickly sign in to Carbure", comment: "Biometric auth description")
         static let dismissError = NSLocalizedString("OK", comment: "Error alert dismiss button")
         static let tryDemo = NSLocalizedString("Try the demo", comment: "Demo mode button")
         static let tryDemoHint = NSLocalizedString("Opens the app with sample data", comment: "Demo mode button accessibility hint")
@@ -96,52 +130,24 @@ struct LoginView: View {
         )
     }
 
+    /// The two-factor sheet shows its own errors.
+    private var errorPresented: Binding<Bool> {
+        .constant(viewModel.hasError && viewModel.mfaChallenge == nil)
+    }
+
     // MARK: - Body
 
     var body: some View {
         GeometryReader { geometry in
-            ScrollView {
-                VStack(spacing: 0) {
-                    headerSection
-                        .padding(.top, geometry.safeAreaInsets.top + Layout.topPadding)
-
-                    formSection
-                        .padding(.top, 40)
-
-                    if viewModel.canUseBiometricLogin && !isServerSettingsVisible {
-                        biometricSection
-                            .padding(.top, 24)
-                    }
-
-                    Spacer(minLength: 40)
-
-                    // Kept at the bottom and small: the sign-in form is the main path.
-                    demoSection
-                        .padding(.bottom, Layout.demoBottomPadding)
-                }
-                .padding(.horizontal, 24)
-                .frame(minHeight: geometry.size.height)
-            }
-            .scrollDismissesKeyboard(.interactively)
+            scrollContent(in: geometry)
         }
         .background(backgroundGradient)
         .ignoresSafeArea()
-        .overlay(alignment: .topTrailing) {
-            serverSettingsButton
-                .padding(.trailing, Layout.settingsButtonPadding)
-        }
-        .sheet(isPresented: mfaPresented) {
-            if let challenge = viewModel.mfaChallenge {
-                MfaView(challenge: challenge)
-            }
-        }
-        .sheet(isPresented: .constant(viewModel.hasRecoveryCodes)) {
-            RecoveryCodesView()
-        }
-        .alert(Strings.appName, isPresented: .constant(viewModel.hasError && viewModel.mfaChallenge == nil)) {
-            Button(Strings.dismissError) {
-                viewModel.clearError()
-            }
+        .overlay(alignment: .topTrailing) { serverSettingsButton.padding(.trailing, Layout.settingsButtonPadding) }
+        .sheet(isPresented: mfaPresented) { mfaSheet }
+        .sheet(isPresented: .constant(viewModel.hasRecoveryCodes)) { RecoveryCodesView() }
+        .alert(Strings.appName, isPresented: errorPresented) {
+            Button(Strings.dismissError) { viewModel.clearError() }
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
@@ -150,27 +156,60 @@ struct LoginView: View {
 
     // MARK: - View Components
 
+    private func scrollContent(in geometry: GeometryProxy) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                headerSection
+                    .padding(.top, geometry.safeAreaInsets.top + Layout.topPadding)
+
+                formSection
+                    .padding(.top, Layout.formTopPadding)
+
+                if viewModel.canUseBiometricLogin && !isServerSettingsVisible {
+                    biometricSection
+                        .padding(.top, Layout.biometricTopPadding)
+                }
+
+                Spacer(minLength: Layout.bottomSpacerMinLength)
+
+                // Kept at the bottom and small: the sign-in form is the main path.
+                demoSection
+                    .padding(.bottom, Layout.demoBottomPadding)
+            }
+            .padding(.horizontal, Layout.horizontalPadding)
+            .frame(minHeight: geometry.size.height)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    @ViewBuilder
+    private var mfaSheet: some View {
+        if let challenge = viewModel.mfaChallenge {
+            MfaView(challenge: challenge)
+        }
+    }
+
     private var backgroundGradient: some View {
         LinearGradient(
-            colors: [Color.pink, Color.pink.opacity(0.8), Color(.systemBackground)],
+            colors: [Color.pink, Color.pink.opacity(Layout.gradientMiddleOpacity), Color(.systemBackground)],
             startPoint: .top,
             endPoint: .bottom
         )
     }
 
     private var headerSection: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: Layout.headerSpacing) {
             appIconView
 
-            VStack(spacing: 8) {
+            VStack(spacing: Layout.titleSpacing) {
                 Text(Strings.welcome)
-                    .font(.largeTitle)
+                    .font(Typography.largeTitle)
                     .fontWeight(.bold)
                     .foregroundStyle(.white)
 
                 Text(Strings.subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.9))
+                    .font(Typography.subheadline)
+                    .foregroundStyle(.white.opacity(Layout.subtitleOpacity))
                     // Longer translations wrap: keep the lines centred under the title
                     .multilineTextAlignment(.center)
             }
@@ -189,8 +228,13 @@ struct LoginView: View {
             }
         }
         .frame(width: Layout.appIconSize, height: Layout.appIconSize)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
+        .clipShape(RoundedRectangle(cornerRadius: Layout.appIconCornerRadius))
+        .shadow(
+            color: .black.opacity(Layout.appIconShadowOpacity),
+            radius: Layout.appIconShadowRadius,
+            x: 0,
+            y: Layout.appIconShadowY
+        )
     }
 
     private var formSection: some View {
@@ -202,58 +246,73 @@ struct LoginView: View {
                 credentialsBlock
 
                 loginButton
-                    .padding(.top, 8)
+                    .padding(.top, Layout.buttonTopPadding)
             }
         }
-        .padding(24)
+        .padding(Layout.formPadding)
         .background(
-            RoundedRectangle(cornerRadius: 24)
+            RoundedRectangle(cornerRadius: Layout.formCornerRadius)
                 .fill(.ultraThinMaterial)
-                .shadow(color: .black.opacity(0.1), radius: 20, x: 0, y: 10)
+                .shadow(
+                    color: .black.opacity(Layout.formShadowOpacity),
+                    radius: Layout.formShadowRadius,
+                    x: 0,
+                    y: Layout.formShadowY
+                )
         )
     }
 
     private var credentialsBlock: some View {
         VStack(spacing: 0) {
-            // Username field
-            VStack(alignment: .leading, spacing: 6) {
-                fieldLabel(Strings.username, icon: "person.fill")
-
-                TextField(Strings.usernamePlaceholder, text: $viewModel.username)
-                    .textFieldStyle(.plain)
-                    .autocapitalization(.none)
-                    .autocorrectionDisabled()
-                    .textContentType(.username)
-                    .focused($focusedField, equals: .username)
-                    .submitLabel(.next)
-                    .onSubmit { focusedField = .password }
-            }
-            .padding(16)
+            usernameField
+                .padding(Layout.fieldPadding)
 
             Divider()
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Layout.fieldPadding)
 
-            // Password field
-            VStack(alignment: .leading, spacing: 6) {
-                fieldLabel(Strings.password, icon: "lock.fill")
-
-                SecureField(Strings.passwordPlaceholder, text: $viewModel.password)
-                    .textFieldStyle(.plain)
-                    .textContentType(.password)
-                    .focused($focusedField, equals: .password)
-                    .submitLabel(.go)
-                    .onSubmit {
-                        if viewModel.isFormValid {
-                            Task { await viewModel.login() }
-                        }
-                    }
-            }
-            .padding(16)
+            passwordField
+                .padding(Layout.fieldPadding)
         }
         .background(
             RoundedRectangle(cornerRadius: Layout.cornerRadius)
                 .fill(Color(.systemBackground))
         )
+    }
+
+    private var usernameField: some View {
+        VStack(alignment: .leading, spacing: Layout.fieldLabelSpacing) {
+            fieldLabel(Strings.username, icon: "person.fill")
+
+            TextField(Strings.usernamePlaceholder, text: $viewModel.username)
+                .textFieldStyle(.plain)
+                .autocapitalization(.none)
+                .autocorrectionDisabled()
+                .textContentType(.username)
+                .focused($focusedField, equals: .username)
+                .submitLabel(.next)
+                .onSubmit { focusedField = .password }
+                .accessibilityLabel(Strings.username)
+                .accessibilityHint(Strings.usernamePlaceholder)
+        }
+    }
+
+    private var passwordField: some View {
+        VStack(alignment: .leading, spacing: Layout.fieldLabelSpacing) {
+            fieldLabel(Strings.password, icon: "lock.fill")
+
+            SecureField(Strings.passwordPlaceholder, text: $viewModel.password)
+                .textFieldStyle(.plain)
+                .textContentType(.password)
+                .focused($focusedField, equals: .password)
+                .submitLabel(.go)
+                .onSubmit {
+                    if viewModel.isFormValid {
+                        Task { await viewModel.login() }
+                    }
+                }
+                .accessibilityLabel(Strings.password)
+                .accessibilityHint(Strings.passwordPlaceholder)
+        }
     }
 
     private var serverSettingsButton: some View {
@@ -285,29 +344,28 @@ struct LoginView: View {
                 testServerButton
                 serverDoneButton
             }
-            .padding(.top, 8)
+            .padding(.top, Layout.buttonTopPadding)
         }
     }
 
     private var serverURLField: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            fieldLabel(Strings.serverURL, icon: "server.rack")
+        fieldContainer {
+            VStack(alignment: .leading, spacing: Layout.fieldLabelSpacing) {
+                fieldLabel(Strings.serverURL, icon: "server.rack")
 
-            TextField(Strings.serverPlaceholder, text: $viewModel.serverURL)
-                .textFieldStyle(.plain)
-                .autocapitalization(.none)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
-                .textContentType(.URL)
-                .focused($focusedField, equals: .serverURL)
-                .submitLabel(.done)
-                .onSubmit { Task { await viewModel.testServer() } }
+                TextField(Strings.serverPlaceholder, text: $viewModel.serverURL)
+                    .textFieldStyle(.plain)
+                    .autocapitalization(.none)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .textContentType(.URL)
+                    .focused($focusedField, equals: .serverURL)
+                    .submitLabel(.done)
+                    .onSubmit { Task { await viewModel.testServer() } }
+                    .accessibilityLabel(Strings.serverURL)
+                    .accessibilityHint(Strings.serverURLHint)
+            }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: Layout.cornerRadius)
-                .fill(Color(.systemBackground))
-        )
     }
 
     @ViewBuilder
@@ -345,7 +403,10 @@ struct LoginView: View {
             focusedField = nil
             Task { await viewModel.testServer() }
         } label: {
-            HStack(spacing: 8) {
+            actionButtonLabel(
+                foreground: viewModel.isServerURLValid ? Color.pink : Color.gray,
+                fill: Color(.systemBackground)
+            ) {
                 if viewModel.serverCheck == .checking {
                     ProgressView()
                         .tint(.pink)
@@ -355,16 +416,9 @@ struct LoginView: View {
                     Text(Strings.testServer)
                 }
             }
-            .font(.headline)
-            .foregroundStyle(viewModel.isServerURLValid ? Color.pink : Color.gray)
-            .frame(maxWidth: .infinity)
-            .frame(height: Layout.buttonHeight)
-            .background(
-                RoundedRectangle(cornerRadius: Layout.cornerRadius)
-                    .fill(Color(.systemBackground))
-            )
         }
         .disabled(!viewModel.isServerURLValid || viewModel.serverCheck == .checking)
+        .accessibilityLabel(viewModel.serverCheck == .checking ? Strings.testingServer : Strings.testServer)
         .accessibilityHint(Strings.testServerHint)
     }
 
@@ -372,37 +426,17 @@ struct LoginView: View {
         Button {
             closeServerSettings()
         } label: {
-            HStack(spacing: 8) {
+            actionButtonLabel(
+                foreground: .white,
+                fill: viewModel.isServerURLValid ? Color.pink : Color.gray
+            ) {
                 Image(systemName: "checkmark.circle.fill")
                 Text(Strings.serverDone)
             }
-            .font(.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: Layout.buttonHeight)
-            .background(
-                RoundedRectangle(cornerRadius: Layout.cornerRadius)
-                    .fill(viewModel.isServerURLValid ? Color.pink : Color.gray)
-            )
         }
         .disabled(!viewModel.isServerURLValid)
+        .accessibilityLabel(Strings.serverDone)
         .accessibilityHint(Strings.serverDoneHint)
-    }
-
-    private func fieldContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content()
-            .padding(16)
-            .background(
-                RoundedRectangle(cornerRadius: Layout.cornerRadius)
-                    .fill(Color(.systemBackground))
-            )
-    }
-
-    private func fieldLabel(_ text: String, icon: String) -> some View {
-        Label(text, systemImage: icon)
-            .font(.caption)
-            .fontWeight(.medium)
-            .foregroundStyle(.secondary)
     }
 
     private var loginButton: some View {
@@ -410,7 +444,10 @@ struct LoginView: View {
             focusedField = nil
             Task { await viewModel.login() }
         } label: {
-            HStack(spacing: 8) {
+            actionButtonLabel(
+                foreground: .white,
+                fill: viewModel.isFormValid ? Color.pink : Color.gray
+            ) {
                 if viewModel.isLoading {
                     ProgressView()
                         .tint(.white)
@@ -420,17 +457,46 @@ struct LoginView: View {
                     Text(Strings.login)
                 }
             }
-            .font(.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: Layout.buttonHeight)
-            .background(
-                RoundedRectangle(cornerRadius: Layout.cornerRadius)
-                    .fill(viewModel.isFormValid ? Color.pink : Color.gray)
-            )
         }
         .disabled(!viewModel.isFormValid || viewModel.isLoading)
-        .animation(.easeInOut(duration: 0.2), value: viewModel.isFormValid)
+        .animation(.easeInOut(duration: Timing.validityAnimation), value: viewModel.isFormValid)
+        .accessibilityLabel(viewModel.isLoading ? Strings.loggingIn : Strings.login)
+        .accessibilityHint(Strings.loginHint)
+    }
+
+    /// Full-width rounded label shared by the sign-in, test and OK buttons.
+    private func actionButtonLabel<Content: View>(
+        foreground: Color,
+        fill: Color,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        HStack(spacing: Layout.buttonContentSpacing) {
+            content()
+        }
+        .font(Typography.headline)
+        .foregroundStyle(foreground)
+        .frame(maxWidth: .infinity)
+        .frame(height: Layout.buttonHeight)
+        .background(
+            RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                .fill(fill)
+        )
+    }
+
+    private func fieldContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .padding(Layout.fieldPadding)
+            .background(
+                RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                    .fill(Color(.systemBackground))
+            )
+    }
+
+    private func fieldLabel(_ text: String, icon: String) -> some View {
+        Label(text, systemImage: icon)
+            .font(Typography.caption)
+            .fontWeight(.medium)
+            .foregroundStyle(.secondary)
     }
 
     /// A small tinted capsule at the bottom of the screen, where the gradient has
@@ -457,44 +523,58 @@ struct LoginView: View {
     }
 
     private var biometricSection: some View {
-        VStack(spacing: 16) {
-            // Separator
-            HStack {
-                Rectangle()
-                    .fill(Color.white.opacity(0.3))
-                    .frame(height: 1)
-
-                Text(Strings.orUse)
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.7))
-
-                Rectangle()
-                    .fill(Color.white.opacity(0.3))
-                    .frame(height: 1)
-            }
-
-            // Biometric button
-            Button {
-                Task { await viewModel.loginWithBiometrics() }
-            } label: {
-                VStack(spacing: 8) {
-                    Image(systemName: viewModel.biometricType.iconName)
-                        .font(.system(size: Layout.biometricIconSize))
-                        .foregroundStyle(.white)
-                        .frame(width: Layout.biometricButtonSize, height: Layout.biometricButtonSize)
-                        .background(
-                            Circle()
-                                .fill(Color.pink.opacity(0.8))
-                        )
-                        .shadow(color: .black.opacity(0.2), radius: 5, x: 0, y: 3)
-
-                    Text(viewModel.biometricType.displayName)
-                        .font(.caption)
-                        .foregroundStyle(.white)
-                }
-            }
-            .disabled(viewModel.isLoading)
+        VStack(spacing: Layout.biometricSectionSpacing) {
+            biometricSeparator
+            biometricButton
         }
+    }
+
+    private var biometricSeparator: some View {
+        HStack {
+            separatorLine
+
+            Text(Strings.orUse)
+                .font(Typography.caption)
+                .foregroundStyle(.white.opacity(Layout.separatorTextOpacity))
+
+            separatorLine
+        }
+    }
+
+    private var separatorLine: some View {
+        Rectangle()
+            .fill(Color.white.opacity(Layout.separatorOpacity))
+            .frame(height: 1)
+    }
+
+    private var biometricButton: some View {
+        Button {
+            Task { await viewModel.loginWithBiometrics() }
+        } label: {
+            VStack(spacing: Layout.biometricLabelSpacing) {
+                Image(systemName: viewModel.biometricType.iconName)
+                    .font(.system(size: Layout.biometricIconSize))
+                    .foregroundStyle(.white)
+                    .frame(width: Layout.biometricButtonSize, height: Layout.biometricButtonSize)
+                    .background(
+                        Circle()
+                            .fill(Color.pink.opacity(Layout.biometricButtonOpacity))
+                    )
+                    .shadow(
+                        color: .black.opacity(Layout.biometricShadowOpacity),
+                        radius: Layout.biometricShadowRadius,
+                        x: 0,
+                        y: Layout.biometricShadowY
+                    )
+
+                Text(viewModel.biometricType.displayName)
+                    .font(Typography.caption)
+                    .foregroundStyle(.white)
+            }
+        }
+        .disabled(viewModel.isLoading)
+        .accessibilityLabel(viewModel.biometricType.displayName)
+        .accessibilityHint(Strings.biometricHint)
     }
 
     // MARK: - Actions

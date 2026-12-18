@@ -42,6 +42,9 @@ struct TrendView: View {
         static let statePadding: CGFloat = 40
         /// Share of a month's slot filled by its bars, the rest being the gap between months.
         static let monthSlotFill: Double = 0.8
+        /// Where the balance swatch switches from the gain to the loss colour.
+        static let swatchSplitLocation: CGFloat = 0.5
+        static let summaryTitleMinimumScale: CGFloat = 0.8
     }
 
     private enum Strings {
@@ -54,6 +57,9 @@ struct TrendView: View {
         static let loading = NSLocalizedString("Loading your history...", comment: "Trend loading message")
         static let loadFailed = NSLocalizedString("Unable to load your history", comment: "Trend failure message")
         static let retry = NSLocalizedString("Retry", comment: "Retry button")
+        static let retryHint = NSLocalizedString("Tries loading your data again", comment: "Retry button accessibility hint")
+        static let refreshHint = NSLocalizedString("Reloads your history", comment: "Trend refresh button accessibility hint")
+        static let legendHint = NSLocalizedString("Shows or hides this series on the chart", comment: "Trend legend item accessibility hint")
         static let noData = NSLocalizedString("No data available", comment: "No data message")
         static let refresh = NSLocalizedString("Refresh", comment: "Refresh button")
         static let averageSpending = NSLocalizedString("Average spending", comment: "Trend summary card")
@@ -77,42 +83,57 @@ struct TrendView: View {
         }
     }
 
+    // MARK: - Computed Properties
+
+    /// Month whose balance is shown above the chart: the one being scrubbed, else the latest.
+    private var focusedTrend: MonthlyTrend? {
+        guard let selectedMonth else { return viewModel.latestTrend }
+        return viewModel.trend(nearest: selectedMonth)
+    }
+
     // MARK: - Body
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                if viewModel.isLoading && !viewModel.hasData {
-                    loadingView
-                } else if viewModel.error != nil && !viewModel.hasData {
-                    failureView
-                } else if viewModel.hasData {
-                    chartSection
-                    driftView
-                    summarySection
-                } else {
-                    emptyStateView
-                }
-            }
-            .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
+            content
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle(Strings.title)
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    Task { await viewModel.refresh() }
-                } label: {
-                    Image(systemName: SystemImage.refresh)
-                }
-                .disabled(viewModel.isLoading)
-                .accessibilityLabel(Strings.refresh)
+            ToolbarItem(placement: .topBarTrailing) { refreshButton }
+        }
+        .task { await viewModel.loadIfNeeded() }
+    }
+
+    // MARK: - View Components
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+            if viewModel.isLoading && !viewModel.hasData {
+                loadingView
+            } else if viewModel.error != nil && !viewModel.hasData {
+                failureView
+            } else if viewModel.hasData {
+                chartSection
+                driftView
+                summarySection
+            } else {
+                emptyStateView
             }
         }
-        .task {
-            await viewModel.loadIfNeeded()
+    }
+
+    private var refreshButton: some View {
+        Button {
+            Task { await viewModel.refresh() }
+        } label: {
+            Image(systemName: SystemImage.refresh)
         }
+        .disabled(viewModel.isLoading)
+        .accessibilityLabel(Strings.refresh)
+        .accessibilityHint(Strings.refreshHint)
     }
 
     // MARK: - Chart
@@ -147,12 +168,6 @@ struct TrendView: View {
     }
 
     // MARK: - Readout
-
-    /// Month whose balance is shown above the chart: the one being scrubbed, else the latest.
-    private var focusedTrend: MonthlyTrend? {
-        guard let selectedMonth else { return viewModel.latestTrend }
-        return viewModel.trend(nearest: selectedMonth)
-    }
 
     /// Sits above the plot rather than inside it, so no part of the chart is covered.
     @ViewBuilder
@@ -197,6 +212,8 @@ struct TrendView: View {
                     .opacity(isVisible ? 1 : Layout.legendInactiveOpacity)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(series.title)
+                .accessibilityHint(Strings.legendHint)
                 .accessibilityAddTraits(isVisible ? [.isSelected, .isButton] : .isButton)
             }
 
@@ -212,8 +229,8 @@ struct TrendView: View {
                 .fill(
                     LinearGradient(
                         stops: [
-                            .init(color: TrendSeries.gainColor, location: 0.5),
-                            .init(color: TrendSeries.lossColor, location: 0.5)
+                            .init(color: TrendSeries.gainColor, location: Layout.swatchSplitLocation),
+                            .init(color: TrendSeries.lossColor, location: Layout.swatchSplitLocation)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
@@ -325,7 +342,7 @@ struct TrendView: View {
                 .font(Typography.insightName)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(Layout.summaryTitleMinimumScale)
 
             Text(value)
                 .font(Typography.insightAmount)
@@ -378,6 +395,8 @@ struct TrendView: View {
                 Task { await viewModel.refresh() }
             }
             .buttonStyle(.borderedProminent)
+            .accessibilityLabel(Strings.retry)
+            .accessibilityHint(Strings.retryHint)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, Layout.statePadding)

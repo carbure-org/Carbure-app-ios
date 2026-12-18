@@ -18,6 +18,9 @@ struct LogoutView: View {
 
     private enum Layout {
         static let iconSize: CGFloat = 60
+        static let contentSpacing: CGFloat = 16
+        static let iconTopPadding: CGFloat = 20
+        static let verticalPadding: CGFloat = 20
     }
 
     private enum Strings {
@@ -26,64 +29,81 @@ struct LogoutView: View {
         static let description = NSLocalizedString("You will need to log in again to access your data.", comment: "Logout description")
         static let confirm = NSLocalizedString("Log out", comment: "Confirm logout button")
         static let cancel = NSLocalizedString("Cancel", comment: "Cancel button")
+        static let cancelHint = NSLocalizedString("Goes back without logging out", comment: "Logout cancel button accessibility hint")
     }
 
     // MARK: - Body
 
     var body: some View {
         List {
-            Section {
-                HStack {
-                    Spacer()
-                    VStack(spacing: 16) {
-                        // Warning icon
-                        Image(systemName: "rectangle.portrait.and.arrow.right")
-                            .font(.system(size: Layout.iconSize))
-                            .foregroundStyle(.red)
-                            .padding(.top, 20)
-
-                        Text(Strings.message)
-                            .font(.headline)
-                            .multilineTextAlignment(.center)
-
-                        Text(Strings.description)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(.vertical, 20)
-                    Spacer()
-                }
-            }
-
-            Section {
-                Button(role: .destructive) {
-                    logout()
-                } label: {
-                    HStack {
-                        Spacer()
-                        Text(Strings.confirm)
-                            .fontWeight(.semibold)
-                        Spacer()
-                    }
-                }
-            }
-
-            Section {
-                Button {
-                    dismiss()
-                } label: {
-                    HStack {
-                        Spacer()
-                        Text(Strings.cancel)
-                        Spacer()
-                    }
-                }
-            }
+            infoSection
+            confirmSection
+            cancelSection
         }
         .listStyle(.insetGrouped)
         .navigationTitle(Strings.title)
         .navigationBarTitleDisplayMode(.large)
+    }
+
+    // MARK: - View Components
+
+    private var infoSection: some View {
+        Section {
+            HStack {
+                Spacer()
+                VStack(spacing: Layout.contentSpacing) {
+                    // Warning icon
+                    Image(systemName: "rectangle.portrait.and.arrow.right")
+                        .font(.system(size: Layout.iconSize))
+                        .foregroundStyle(.red)
+                        .padding(.top, Layout.iconTopPadding)
+
+                    Text(Strings.message)
+                        .font(Typography.headline)
+                        .multilineTextAlignment(.center)
+
+                    Text(Strings.description)
+                        .font(Typography.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.vertical, Layout.verticalPadding)
+                Spacer()
+            }
+        }
+    }
+
+    private var confirmSection: some View {
+        Section {
+            Button(role: .destructive) {
+                logout()
+            } label: {
+                HStack {
+                    Spacer()
+                    Text(Strings.confirm)
+                        .fontWeight(.semibold)
+                    Spacer()
+                }
+            }
+            .accessibilityLabel(Strings.confirm)
+            .accessibilityHint(Strings.description)
+        }
+    }
+
+    private var cancelSection: some View {
+        Section {
+            Button {
+                dismiss()
+            } label: {
+                HStack {
+                    Spacer()
+                    Text(Strings.cancel)
+                    Spacer()
+                }
+            }
+            .accessibilityLabel(Strings.cancel)
+            .accessibilityHint(Strings.cancelHint)
+        }
     }
 
     // MARK: - Actions

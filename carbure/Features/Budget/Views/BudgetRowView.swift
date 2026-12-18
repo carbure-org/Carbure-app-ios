@@ -24,6 +24,24 @@ struct BudgetRowView: View {
         static let progressHeight: CGFloat = 8
         static let progressCornerRadius: CGFloat = 4
         static let spacing: CGFloat = 12
+        static let contentSpacing: CGFloat = 6
+        static let progressSpacing: CGFloat = 4
+        static let progressTrackOpacity: Double = 0.2
+        static let progressTopOpacity: Double = 0.9
+        static let progressBottomOpacity: Double = 0.7
+        static let progressShineStrongOpacity: Double = 0.4
+        static let progressShineSoftOpacity: Double = 0.1
+        static let backgroundTopOpacity: Double = 0.9
+        static let backgroundBottomOpacity: Double = 0.7
+        static let highlightStrongOpacity: Double = 0.3
+        static let highlightSoftOpacity: Double = 0.05
+        static let borderStrongOpacity: Double = 0.5
+        static let borderSoftOpacity: Double = 0.1
+        static let borderTintOpacity: Double = 0.2
+        static let borderWidth: CGFloat = 0.5
+        static let shadowOpacity: Double = 0.1
+        static let shadowRadius: CGFloat = 4
+        static let shadowYOffset: CGFloat = 2
     }
 
     private enum Strings {
@@ -113,10 +131,12 @@ struct BudgetRowView: View {
         }
         .padding(Layout.cardPadding)
         .background(glassBackground)
-        .shadow(color: categoryColor.opacity(0.1), radius: 4, x: 0, y: 2)
+        .shadow(color: categoryColor.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius, x: 0, y: Layout.shadowYOffset)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
     }
+
+    // MARK: - View Components
 
     // MARK: - Category Icon
 
@@ -133,7 +153,7 @@ struct BudgetRowView: View {
     // MARK: - Content View
 
     private var contentView: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Layout.contentSpacing) {
             HStack {
                 Text(category.name)
                     .font(Typography.budgetRowName)
@@ -155,12 +175,12 @@ struct BudgetRowView: View {
     // MARK: - Progress Bar
 
     private var progressBarView: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: Layout.progressSpacing) {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
                     // Background
                     RoundedRectangle(cornerRadius: Layout.progressCornerRadius)
-                        .fill(Color.gray.opacity(0.2))
+                        .fill(Color.gray.opacity(Layout.progressTrackOpacity))
 
                     // Progress with glass effect
                     ZStack {
@@ -168,8 +188,8 @@ struct BudgetRowView: View {
                             .fill(
                                 LinearGradient(
                                     colors: [
-                                        progressColor.opacity(0.9),
-                                        progressColor.opacity(0.7)
+                                        progressColor.opacity(Layout.progressTopOpacity),
+                                        progressColor.opacity(Layout.progressBottomOpacity)
                                     ],
                                     startPoint: .leading,
                                     endPoint: .trailing
@@ -181,8 +201,8 @@ struct BudgetRowView: View {
                             .fill(
                                 LinearGradient(
                                     colors: [
-                                        Color.white.opacity(0.4),
-                                        Color.white.opacity(0.1),
+                                        Color.white.opacity(Layout.progressShineStrongOpacity),
+                                        Color.white.opacity(Layout.progressShineSoftOpacity),
                                         Color.clear
                                     ],
                                     startPoint: .top,
@@ -197,13 +217,13 @@ struct BudgetRowView: View {
 
             HStack {
                 Text(AmountFormatter.percent(budget.progress))
-                    .font(.caption2)
+                    .font(Typography.caption2)
                     .foregroundColor(progressColor)
 
                 Spacer()
 
                 Text(AmountFormatter.wholeCurrency(budget.budget))
-                    .font(.caption2)
+                    .font(Typography.caption2)
                     .foregroundColor(.secondary)
             }
         }
@@ -218,8 +238,8 @@ struct BudgetRowView: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(.systemBackground).opacity(0.9),
-                            Color(.systemBackground).opacity(0.7)
+                            Color(.systemBackground).opacity(Layout.backgroundTopOpacity),
+                            Color(.systemBackground).opacity(Layout.backgroundBottomOpacity)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -231,8 +251,8 @@ struct BudgetRowView: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(0.3),
-                            Color.white.opacity(0.05),
+                            Color.white.opacity(Layout.highlightStrongOpacity),
+                            Color.white.opacity(Layout.highlightSoftOpacity),
                             Color.clear
                         ],
                         startPoint: .topLeading,
@@ -245,14 +265,14 @@ struct BudgetRowView: View {
                 .strokeBorder(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(0.5),
-                            Color.white.opacity(0.1),
-                            categoryColor.opacity(0.2)
+                            Color.white.opacity(Layout.borderStrongOpacity),
+                            Color.white.opacity(Layout.borderSoftOpacity),
+                            categoryColor.opacity(Layout.borderTintOpacity)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: 0.5
+                    lineWidth: Layout.borderWidth
                 )
         }
     }

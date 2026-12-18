@@ -10,7 +10,7 @@ import SwiftUI
 /// The frosted-glass backdrop shared by the insight tiles and the credit chart:
 /// a tinted base, a highlight running off the top-left, and a gradient border.
 ///
-/// It replaces three hand-copied `ZStack`s of nested `RoundedRectangle`s.
+/// Shared by every glass surface of the app: tiles, cards, action buttons.
 struct GlassPanel: View {
 
     // MARK: - Constants
@@ -34,6 +34,8 @@ struct GlassPanel: View {
     let baseOpacity: Double
     /// Opacity of the tint at the bottom-right of the base gradient.
     let trailingBaseOpacity: Double
+    /// Whether the panel has its gradient border.
+    var bordered = true
 
     // MARK: - Body
 
@@ -41,7 +43,9 @@ struct GlassPanel: View {
         ZStack {
             base
             highlight
-            border
+            if bordered {
+                border
+            }
         }
     }
 

@@ -140,16 +140,23 @@ struct ServerCompatibilityTests {
 
     // MARK: - Reading
 
+    /// What the app loads for a month: its categories, budgets, transactions and insights.
+    private func loadMonth() async throws {
+        try await manager.loadCategories()
+        try await manager.loadBudgets(for: Date())
+        try await manager.loadTransactions(for: Date())
+        try await manager.loadInsights(for: Date())
+    }
+
     @Test("Every screen's data of the month is read")
     func monthData() async throws {
         try await signIn()
 
-        await manager.loadAllData(for: Date())
+        try await loadMonth()
 
-        #expect(manager.error == nil)
         #expect(manager.categories.count == DataSet.categoryCount)
         #expect(manager.transactions.count == DataSet.transactionsThisMonth)
-        #expect(manager.budget(for: DataSet.housing)?.budget == DataSet.housingBudget)
+        #expect(manager.budgets.first { $0.id == DataSet.housing }?.budget == DataSet.housingBudget)
         #expect(!manager.insights.isEmpty)
     }
 
@@ -157,9 +164,8 @@ struct ServerCompatibilityTests {
     func subBudgets() async throws {
         try await signIn()
 
-        await manager.loadSubBudgets(for: Date(), category: DataSet.food)
+        try await manager.loadSubBudgets(for: Date(), category: DataSet.food)
 
-        #expect(manager.error == nil)
         let amounts = Dictionary(uniqueKeysWithValues: manager.subBudgets.map { ($0.id, $0.budget) })
         #expect(amounts[DataSet.supermarket] == DataSet.supermarketBudget)
         #expect(amounts[DataSet.restaurant] == DataSet.restaurantBudget)
@@ -169,9 +175,8 @@ struct ServerCompatibilityTests {
     func trends() async throws {
         try await signIn()
 
-        await manager.loadMonthlyTrends(monthCount: Values.trendMonths, endingAt: Date())
+        try await manager.loadMonthlyTrends(monthCount: Values.trendMonths, endingAt: Date())
 
-        #expect(manager.error == nil)
         #expect(manager.monthlyTrends.count == Values.trendMonths)
     }
 
@@ -180,28 +185,26 @@ struct ServerCompatibilityTests {
     @Test("A pointed transaction stays pointed on the server")
     func pointTransaction() async throws {
         try await signIn()
-        await manager.loadTransactions(for: Date())
+        try await manager.loadTransactions(for: Date())
         let unpointed = try transaction(labeled: DataSet.unpointedLabel)
         #expect(!unpointed.isPointed)
 
-        await manager.pointTransaction(unpointed)
-        #expect(manager.error == nil)
+        try await manager.pointTransaction(unpointed)
 
-        await manager.loadTransactions(for: Date())
+        try await manager.loadTransactions(for: Date())
         #expect(try transaction(labeled: DataSet.unpointedLabel).isPointed)
     }
 
     @Test("A recategorized transaction keeps its new category on the server, and is pointed")
     func recategorize() async throws {
         try await signIn()
-        await manager.loadTransactions(for: Date())
+        try await manager.loadTransactions(for: Date())
         let uncategorized = try transaction(labeled: DataSet.uncategorizedLabel)
         #expect(uncategorized.category == DataSet.uncategorized)
 
-        await manager.updateTransactionCategory(uncategorized, categoryId: DataSet.supermarket)
-        #expect(manager.error == nil)
+        try await manager.updateTransactionCategory(uncategorized, categoryId: DataSet.supermarket)
 
-        await manager.loadTransactions(for: Date())
+        try await manager.loadTransactions(for: Date())
         let updated = try transaction(labeled: DataSet.uncategorizedLabel)
         #expect(updated.category == DataSet.supermarket)
         #expect(updated.isPointed)
@@ -211,10 +214,9 @@ struct ServerCompatibilityTests {
     func setBudget() async throws {
         try await signIn()
 
-        await manager.createBudget(categoryId: DataSet.restaurant, amount: Values.newBudget, date: Date())
-        #expect(manager.error == nil)
+        try await manager.createBudget(categoryId: DataSet.restaurant, amount: Values.newBudget, date: Date())
 
-        await manager.loadSubBudgets(for: Date(), category: DataSet.food)
+        try await manager.loadSubBudgets(for: Date(), category: DataSet.food)
         #expect(manager.subBudgets.first { $0.id == DataSet.restaurant }?.budget == Values.newBudget)
     }
 
@@ -238,8 +240,7 @@ struct ServerCompatibilityTests {
         try await TestServer.setRole(Values.viewerRole, of: .marie)
 
         #expect(UserAccess.isReadOnly(role: try await service.fetchProfile().role))
-        await manager.loadAllData(for: Date())
-        #expect(manager.error == nil)
+        try await loadMonth()
         #expect(manager.transactions.count == DataSet.transactionsThisMonth)
 
         let unpointed = try transaction(labeled: DataSet.unpointedLabel)

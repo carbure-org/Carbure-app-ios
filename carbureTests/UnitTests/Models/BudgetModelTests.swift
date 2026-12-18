@@ -227,20 +227,6 @@ final class BudgetModelTests: XCTestCase {
     
     // MARK: - Hashable Tests
     
-    func testBudgetHashable_CanBeUsedInSet() {
-        // Given
-        let budget1 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 50.0)
-        let budget2 = Budget(id: 2, name: "Transport", budget: 200.0, consummed: 100.0, progress: 50.0)
-        
-        // When
-        var set = Set<Budget>()
-        set.insert(budget1)
-        set.insert(budget2)
-        
-        // Then
-        XCTAssertEqual(set.count, 2)
-    }
-    
     func testBudgetHashable_DuplicatesNotAdded() {
         // Given
         let budget1 = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 50.0)
@@ -256,18 +242,6 @@ final class BudgetModelTests: XCTestCase {
     }
     
     // MARK: - Codable Tests
-    
-    func testBudgetCodable_CanBeEncoded() throws {
-        // Given
-        let budget = Budget(id: 1, name: "Groceries", budget: 500.0, consummed: 250.0, progress: 50.0)
-        
-        // When
-        let encoder = JSONEncoder()
-        let data = try encoder.encode(budget)
-        
-        // Then
-        XCTAssertGreaterThan(data.count, 0)
-    }
     
     func testBudgetCodable_CanBeDecoded() throws {
         // Given

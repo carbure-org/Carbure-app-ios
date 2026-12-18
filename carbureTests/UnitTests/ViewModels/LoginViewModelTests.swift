@@ -45,100 +45,81 @@ final class LoginViewModelTests: XCTestCase {
     }
 
     // MARK: - Initialization Tests
-    
+
     func testInit_SetsDefaultValues() {
-        // Then
         XCTAssertEqual(sut.username, "")
         XCTAssertEqual(sut.password, "")
         XCTAssertEqual(sut.serverURL, Fixtures.defaultServerURL)
+        XCTAssertFalse(sut.isAuthenticated)
     }
-    
-    // MARK: - Property Tests
-    
-    func testUsername_CanBeSet() {
-        // When
-        sut.username = "testuser@example.com"
-        
-        // Then
-        XCTAssertEqual(sut.username, "testuser@example.com")
-    }
-    
-    func testPassword_CanBeSet() {
-        // When
-        sut.password = "SecurePassword123"
-        
-        // Then
-        XCTAssertEqual(sut.password, "SecurePassword123")
-    }
-    
-    func testServerURL_CanBeChanged() {
-        // When
-        sut.serverURL = Fixtures.stagingServerURL
 
-        // Then
-        XCTAssertEqual(sut.serverURL, Fixtures.stagingServerURL)
-    }
-    
-    // MARK: - Validation Tests
-    
-    func testUsername_WithEmptyString_IsAllowed() {
-        // When
-        sut.username = ""
-        
-        // Then
-        XCTAssertEqual(sut.username, "")
-    }
-    
-    func testPassword_WithEmptyString_IsAllowed() {
-        // When
-        sut.password = ""
-        
-        // Then
-        XCTAssertEqual(sut.password, "")
-    }
-    
-    func testUsername_WithSpecialCharacters_IsAllowed() {
-        // When
-        sut.username = "user+test@example.com"
-        
-        // Then
-        XCTAssertEqual(sut.username, "user+test@example.com")
-    }
-    
-    func testPassword_WithSpecialCharacters_IsAllowed() {
-        // When
-        sut.password = "P@ssw0rd!2023"
-        
-        // Then
-        XCTAssertEqual(sut.password, "P@ssw0rd!2023")
-    }
-    
-    // MARK: - Login Method Tests
-    
-    func testLogin_CanBeCalled() async {
-        // Given
-        sut.username = "test@example.com"
-        sut.password = "password123"
-        
-        // When/Then - Ne devrait pas crasher
+    // MARK: - Login Tests
+
+    func testLogin_WithAnIncompleteFormIsNotSent() async {
+        let server = StubServer()
+        sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: server.session))
+
         await sut.login()
-        
-        // Test passed if no crash occurs
-        XCTAssertTrue(true)
+
+        XCTAssertTrue(sut.hasError)
+        XCTAssertTrue(server.requests().isEmpty)
     }
-    
-    func testLogin_WithEmptyCredentials_CanBeCalled() async {
-        // Given
-        sut.username = ""
-        sut.password = ""
-        
-        // When/Then - Ne devrait pas crasher
+
+    func testLogin_OpensTheSession() async {
+        let server = StubServer()
+        server.on("GET", ApiFixtures.Path.health, json: "{}")
+        server.on("POST", ApiFixtures.Path.login, json: ApiFixtures.session)
+        sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: server.session))
+        sut.username = "alice"
+        sut.password = "secret"
+
         await sut.login()
-        
-        // Test passed if no crash occurs
-        XCTAssertTrue(true)
+
+        XCTAssertTrue(sut.isAuthenticated)
+        XCTAssertFalse(sut.hasError)
+        XCTAssertEqual(sut.password, "", "The password is not kept in memory")
     }
-    
+
+    func testLogin_WrongPasswordIsReported() async {
+        let server = StubServer()
+        server.on("GET", ApiFixtures.Path.health, json: "{}")
+        server.on("POST", ApiFixtures.Path.login, status: 401, json: ApiFixtures.unauthorized)
+        sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: server.session))
+        sut.username = "alice"
+        sut.password = "wrong"
+
+        await sut.login()
+
+        XCTAssertFalse(sut.isAuthenticated)
+        XCTAssertEqual(sut.errorMessage, NSLocalizedString("Invalid username or password", comment: ""))
+    }
+
+    func testCancelMfa_ClearsTheError() async {
+        let server = StubServer()
+        server.on("GET", ApiFixtures.Path.health, json: "{}")
+        server.on("POST", ApiFixtures.Path.login, json: ApiFixtures.verifyChallenge)
+        server.on("POST", ApiFixtures.Path.loginMfa, status: 401, json: ApiFixtures.unauthorized)
+        sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: server.session))
+        sut.username = "alice"
+        sut.password = "secret"
+        await sut.login()
+        XCTAssertNotNil(sut.mfaChallenge)
+        sut.mfaCode = "123456"
+        await sut.submitMfaCode()
+        XCTAssertTrue(sut.hasError)
+
+        sut.cancelMfa()
+
+        XCTAssertNil(sut.mfaChallenge)
+        XCTAssertFalse(sut.hasError, "No error alert once back on the login form")
+    }
+
+    func testLogout_StopsTheAutomaticBiometricLogin() {
+        sut.logout()
+
+        XCTAssertFalse(sut.shouldStartBiometricLogin)
+    }
+
     // MARK: - Server Selection Tests
     
     func testServerURL_DefaultsToBundledURL() {
@@ -158,77 +139,6 @@ final class LoginViewModelTests: XCTestCase {
 
         // Then
         XCTAssertEqual(vm.serverURL, Fixtures.stagingServerURL)
-    }
-
-    func testServerURL_CanBeSetBackToProduction() {
-        // Given
-        sut.serverURL = Fixtures.stagingServerURL
-
-        // When
-        sut.serverURL = Fixtures.productionServerURL
-
-        // Then
-        XCTAssertEqual(sut.serverURL, Fixtures.productionServerURL)
-    }
-    
-    // MARK: - Edge Cases
-    
-    func testUsername_WithWhitespace_IsPreserved() {
-        // When
-        sut.username = " user@example.com "
-        
-        // Then
-        XCTAssertEqual(sut.username, " user@example.com ")
-    }
-    
-    func testPassword_WithWhitespace_IsPreserved() {
-        // When
-        sut.password = " password123 "
-        
-        // Then
-        XCTAssertEqual(sut.password, " password123 ")
-    }
-    
-    func testUsername_WithVeryLongString_IsAllowed() {
-        // When
-        let longUsername = String(repeating: "a", count: 1000)
-        sut.username = longUsername
-        
-        // Then
-        XCTAssertEqual(sut.username.count, 1000)
-    }
-    
-    func testPassword_WithVeryLongString_IsAllowed() {
-        // When
-        let longPassword = String(repeating: "x", count: 1000)
-        sut.password = longPassword
-        
-        // Then
-        XCTAssertEqual(sut.password.count, 1000)
-    }
-    
-    // MARK: - Multiple Property Changes Tests
-    
-    func testMultiplePropertyChanges_AreAllPreserved() {
-        // When
-        sut.username = "user@example.com"
-        sut.password = "password123"
-        sut.serverURL = Fixtures.stagingServerURL
-
-        // Then
-        XCTAssertEqual(sut.username, "user@example.com")
-        XCTAssertEqual(sut.password, "password123")
-        XCTAssertEqual(sut.serverURL, Fixtures.stagingServerURL)
-    }
-    
-    func testPropertyChanges_CanBeRepeated() {
-        // When
-        sut.username = "first@example.com"
-        sut.username = "second@example.com"
-        sut.username = "third@example.com"
-        
-        // Then
-        XCTAssertEqual(sut.username, "third@example.com")
     }
 
     // MARK: - Server Link Tests
@@ -285,7 +195,9 @@ final class LoginViewModelTests: XCTestCase {
     }
 
     func testServerCheck_UnreachableServerIsReported() async {
-        sut.serverURL = "http://127.0.0.1:1/api/"
+        // The stubbed server answers 404 to any route it was not given
+        sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: StubServer().session))
+        sut.serverURL = Fixtures.productionServerURL
 
         await sut.testServer()
 

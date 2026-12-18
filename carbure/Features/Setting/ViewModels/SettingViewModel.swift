@@ -72,7 +72,7 @@ final class SettingViewModel: ObservableObject {
         do {
             pushTestResult = Self.outcome(of: try await networkService.sendTestPushNotification())
         } catch {
-            Logger.viewCycle.error("Test push notification failed: \(error.localizedDescription)")
+            Logger.app.error("Test push notification failed: \(error.localizedDescription)")
             pushTestResult = .failure(Strings.pushFailed)
         }
 

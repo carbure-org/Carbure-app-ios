@@ -22,6 +22,9 @@ struct BudgetEditView: View {
 
     @State private var textValue: String
     @FocusState private var isTextFieldFocused: Bool
+    @State private var isSaving = false
+    /// Refusal of the last save, shown under the amount.
+    @State private var saveError: Error?
     
     // MARK: - Constants
     
@@ -33,6 +36,10 @@ struct BudgetEditView: View {
         static let modalPadding: CGFloat = 40
         static let shadowRadius: CGFloat = 10
         static let buttonSpacing: CGFloat = 12
+        static let labelSpacing: CGFloat = 4
+        static let buttonHorizontalPadding: CGFloat = 20
+        static let buttonVerticalPadding: CGFloat = 10
+        static let dismissDuration: Double = 0.2
     }
     
     private enum Strings {
@@ -55,7 +62,7 @@ struct BudgetEditView: View {
     }
     
     private var isValidInput: Bool {
-        parsedValue != nil && parsedValue! > 0
+        (parsedValue ?? 0) > 0
     }
     
     private var parsedValue: Int? {
@@ -96,9 +103,10 @@ struct BudgetEditView: View {
             buttonBar
         }
         .padding()
-        .cornerRadius(Layout.modalCornerRadius)
-        .padding(Layout.modalPadding)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Layout.modalCornerRadius))
+        .compositingGroup()
         .shadow(radius: Layout.shadowRadius)
+        .padding(Layout.modalPadding)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(String(format: NSLocalizedString("Budget editor for %@", comment: "Budget editor accessibility label format"), category.name))
     }
@@ -111,12 +119,12 @@ struct BudgetEditView: View {
     
     private var currentBudgetLabel: some View {
         Text(formattedCurrentBudget)
-            .font(.caption)
+            .font(Typography.caption)
             .foregroundColor(.secondary)
     }
     
     private var textFieldView: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Layout.labelSpacing) {
             TextField(Strings.placeholder, text: $textValue)
                 .padding(Layout.textFieldPadding)
                 .background(Color(UIColor.systemGray6))
@@ -127,16 +135,17 @@ struct BudgetEditView: View {
                 .accessibilityHint(NSLocalizedString("Enter the budget amount in euros", comment: "Budget amount input hint"))
             
             if !textValue.isEmpty && !isValidInput {
-                validationErrorLabel
+                errorLabel(Strings.invalidInput)
+            } else if let saveError {
+                errorLabel(saveError.localizedDescription)
             }
         }
     }
     
-    private var validationErrorLabel: some View {
-        Text(Strings.invalidInput)
-            .font(.caption)
+    private func errorLabel(_ message: String) -> some View {
+        Text(message)
+            .font(Typography.caption)
             .foregroundColor(.red)
-            .accessibilityLabel(Strings.invalidInput)
     }
     
     private var buttonBar: some View {
@@ -161,12 +170,12 @@ struct BudgetEditView: View {
             Text(Strings.apply)
                 .font(Typography.editButton)
                 .foregroundColor(.white)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
+                .padding(.horizontal, Layout.buttonHorizontalPadding)
+                .padding(.vertical, Layout.buttonVerticalPadding)
                 .background(isValidInput ? Color.blue : Color.gray)
                 .cornerRadius(Layout.cornerRadius)
         }
-        .disabled(!isValidInput)
+        .disabled(!isValidInput || isSaving)
         .accessibilityLabel(NSLocalizedString("Apply budget changes", comment: "Apply button accessibility label"))
         .accessibilityHint(isValidInput ? Strings.applyHint : Strings.applyDisabledHint)
     }
@@ -175,28 +184,26 @@ struct BudgetEditView: View {
     
     private func dismissModal() {
         isTextFieldFocused = false
-        withAnimation(.easeInOut(duration: 0.2)) {
+        withAnimation(.easeInOut(duration: Layout.dismissDuration)) {
             showPopup = false
         }
     }
     
+    /// Save the new amount, and close once the server accepted it; the month's budgets
+    /// are then reloaded from the server.
     private func applyChanges() {
         guard let value = parsedValue, value > 0 else { return }
-
-        let doubleValue = Double(value)
-        let categoryId = budget.id
-        let currentDate = date
-
+        isSaving = true
+        saveError = nil
         Task {
-            // The ViewModel reloads the budget list from the server once the call
-            // returns, so the new amount reaches the UI through the data manager.
-            await budgetViewModel.createBudget(
-                categoryId: categoryId,
-                amount: doubleValue,
-                date: currentDate
-            )
+            defer { isSaving = false }
+            do {
+                try await budgetViewModel.createBudget(categoryId: budget.id, amount: Double(value), date: date)
+                dismissModal()
+            } catch {
+                saveError = error
+            }
         }
-        dismissModal()
     }
 }
 

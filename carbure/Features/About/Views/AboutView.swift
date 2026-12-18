@@ -10,18 +10,21 @@ import SwiftUI
 
 // MARK: - About View
 
-/// Écran "À propos" affichant les informations d'application.
-///
-/// Responsibilities:
-/// - Montrer le nom, la description et la version de l'application.
-/// - Servir de destination statique depuis le menu.
+/// The About screen of the menu: name, description and version of the app.
 struct AboutView: View {
 
     // MARK: - Constants
 
     private enum Layout {
         static let appIconSize: CGFloat = 100
+        static let appIconCornerRadius: CGFloat = 22
+        static let appIconShadowOpacity: Double = 0.15
+        static let appIconShadowRadius: CGFloat = 8
+        static let appIconShadowY: CGFloat = 4
         static let spacing: CGFloat = 16
+        static let infoVerticalPadding: CGFloat = 20
+        static let creditsSpacing: CGFloat = 8
+        static let creditsVerticalPadding: CGFloat = 8
     }
 
     private enum Strings {
@@ -36,47 +39,8 @@ struct AboutView: View {
 
     var body: some View {
         List {
-            // App info section
-            Section {
-                HStack {
-                    Spacer()
-                    VStack(spacing: Layout.spacing) {
-                        appIconView
-
-                        Text(Strings.appName)
-                            .font(.title)
-                            .fontWeight(.bold)
-
-                        Text("v\(AppData.version()) (\(AppData.buildVersion()))")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-
-                        Text(Strings.description)
-                            .font(.body)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(.vertical, 20)
-                    Spacer()
-                }
-            }
-
-            // Credits section
-            Section {
-                HStack {
-                    Spacer()
-                    VStack(spacing: 8) {
-                        Text(Strings.credits)
-                            .font(.subheadline)
-
-                        Text(Strings.copyright)
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                    }
-                    Spacer()
-                }
-                .padding(.vertical, 8)
-            }
+            appInfoSection
+            creditsSection
         }
         .listStyle(.insetGrouped)
         .navigationTitle(Strings.title)
@@ -84,6 +48,50 @@ struct AboutView: View {
     }
 
     // MARK: - View Components
+
+    private var appInfoSection: some View {
+        Section {
+            HStack {
+                Spacer()
+                VStack(spacing: Layout.spacing) {
+                    appIconView
+
+                    Text(Strings.appName)
+                        .font(Typography.title)
+                        .fontWeight(.bold)
+
+                    Text("v\(AppData.version()) (\(AppData.buildVersion()))")
+                        .font(Typography.subheadline)
+                        .foregroundStyle(.secondary)
+
+                    Text(Strings.description)
+                        .font(Typography.body)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.vertical, Layout.infoVerticalPadding)
+                Spacer()
+            }
+        }
+    }
+
+    private var creditsSection: some View {
+        Section {
+            HStack {
+                Spacer()
+                VStack(spacing: Layout.creditsSpacing) {
+                    Text(Strings.credits)
+                        .font(Typography.subheadline)
+
+                    Text(Strings.copyright)
+                        .font(Typography.caption)
+                        .foregroundStyle(.tertiary)
+                }
+                Spacer()
+            }
+            .padding(.vertical, Layout.creditsVerticalPadding)
+        }
+    }
 
     private var appIconView: some View {
         Group {
@@ -97,7 +105,20 @@ struct AboutView: View {
             }
         }
         .frame(width: Layout.appIconSize, height: Layout.appIconSize)
-        .clipShape(RoundedRectangle(cornerRadius: 22))
-        .shadow(color: .black.opacity(0.15), radius: 8, x: 0, y: 4)
+        .clipShape(RoundedRectangle(cornerRadius: Layout.appIconCornerRadius))
+        .shadow(
+            color: .black.opacity(Layout.appIconShadowOpacity),
+            radius: Layout.appIconShadowRadius,
+            x: 0,
+            y: Layout.appIconShadowY
+        )
+    }
+}
+
+// MARK: - Preview
+
+#Preview {
+    NavigationStack {
+        AboutView()
     }
 }

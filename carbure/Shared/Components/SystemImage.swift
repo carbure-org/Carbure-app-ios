@@ -24,7 +24,6 @@ struct SystemImage {
     static let gear = "gearshape"
     static let chevronDownCircleFill = "chevron.down.circle.fill"
     static let chevronUpCircleFill = "chevron.up.circle.fill"
-    static let chevronRight = "chevron.right"
 
     // MARK: - Trend
     static let trendChart = "chart.xyaxis.line"
@@ -34,15 +33,14 @@ struct SystemImage {
     static let refresh = "arrow.clockwise"
     static let warning = "exclamationmark.triangle"
 
-    // MARK: - Settings / Misc
-    static let serverRack = "server.rack"
-    static let checkmarkCircleFill = "checkmark.circle.fill"
-
     // MARK: - Transactions
     static let tray = "tray"
     static let checkmarkSquareFill = "checkmark.square.fill"
 
-    // MARK: - TransactionDetail actions (kept for clarity)
+    // MARK: - Bank Sync
+    static let sync = "arrow.triangle.2.circlepath"
+
+    // MARK: - Transaction Detail
     static let categorize = "rectangle.stack.fill"
     static let point = "checkmark.square.fill"
 }

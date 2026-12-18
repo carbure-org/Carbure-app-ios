@@ -3,7 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 24/10/2023.
-//  Refactored: February 2026
 //
 
 import SwiftUI
@@ -47,7 +46,8 @@ struct CarbureApp: App {
         }
     }
 
-    /// The theme and the role of the profile apply once signed in.
+    /// The theme and the role of the profile apply once signed in; signed out, the
+    /// session's role and data are forgotten.
     private func refreshTheme() async {
         if loginViewModel.isAuthenticated {
             if let profile = await themeViewModel.refresh() {
@@ -56,6 +56,7 @@ struct CarbureApp: App {
         } else {
             themeViewModel.sessionEnded()
             UserAccess.shared.sessionEnded()
+            CarbureDataManager.shared.reset()
         }
     }
 

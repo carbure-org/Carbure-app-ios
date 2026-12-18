@@ -3,7 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 28/10/2023.
-//  Refactored to MVVM: November 15, 2025
 //
 
 import Foundation
@@ -12,33 +11,19 @@ import Alamofire
 
 // MARK: - Network Service
 
-/// Centralized network service for API communication.
+/// Typed async access to the Carbure API.
 ///
-/// Responsibilities:
-/// - Provide typed async APIs for fetching and mutating remote resources used by the app.
-/// - Centralize endpoint strings and status-code validation.
-///
-/// Implementation notes:
-/// - Uses Alamofire underneath and bridges callbacks to Swift concurrency using continuations.
-/// - Exposes throwing async methods so callers can handle errors explicitly.
-/// - The base URL is configurable via UserDefaults (key: "serverURL").
-/// - JWT token is stored in memory only for the session duration.
+/// - Every request goes through `get`, `write` or `post`, which validate the status, decode
+///   the answer and turn a refusal of the server into a `ServerError`.
+/// - Requests are cancelled with the task awaiting them (Alamofire's async API), which then
+///   throws `CancellationError`.
+/// - The JWT is kept in memory only, for the duration of the session.
 final class CarbureNetworkService: @unchecked Sendable {
 
     // MARK: - Properties
 
     /// Shared singleton instance for application-wide use.
     static let shared = CarbureNetworkService()
-
-    /// JWT token stored in memory for the current session.
-    /// This is intentionally NOT persisted for security reasons.
-    private var sessionToken: String?
-
-    /// Whether the session runs on the public demo server instead of the configured one.
-    private var demoSession = false
-
-    /// Lock for thread-safe token access.
-    private let tokenLock = NSLock()
 
     /// Alamofire session sending the requests: `AF` in the app, one answered by a
     /// stubbed server in the tests.
@@ -48,20 +33,22 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// the service at a test server without touching the user's settings.
     private let fixedBaseURL: String?
 
+    /// Guards `sessionToken` and `demoSession`, read from any thread by the requests.
+    private let stateLock = NSLock()
+    /// JWT of the session; intentionally never persisted.
+    private var sessionToken: String?
+    /// Whether the session runs on the public demo server instead of the configured one.
+    private var demoSession = false
+
     // MARK: - Constants
 
     private enum Configuration {
-        /// Valid HTTP status codes for successful responses.
         static let validStatusCodes = 200..<300
-        /// Seconds before the user's test of a server gives up.
+        /// Answers of the writes, which may have no body.
+        static let emptyResponseCodes: Set<Int> = [200, 201, 204]
+        /// Seconds before a health check gives up: it runs before each login, so an
+        /// unreachable server is reported quickly.
         static let healthCheckTimeout: TimeInterval = 10
-    }
-
-    /// The base URL for API requests, normalized with a trailing slash: the demo server
-    /// during a demo session, so the configured server is left untouched.
-    var baseURL: String {
-        if let fixedBaseURL { return fixedBaseURL }
-        return isDemoMode ? ServerConfiguration.Demo.baseURL : ServerConfiguration.baseURL
     }
 
     private enum Endpoints {
@@ -80,35 +67,6 @@ final class CarbureNetworkService: @unchecked Sendable {
         static let profile = "user/me"
     }
 
-    /// The authentication token for API requests (thread-safe access).
-    private var authToken: String? {
-        get {
-            tokenLock.lock()
-            defer { tokenLock.unlock() }
-            return sessionToken
-        }
-        set {
-            tokenLock.lock()
-            defer { tokenLock.unlock() }
-            sessionToken = newValue
-        }
-    }
-
-    /// Authorization headers for authenticated requests.
-    private var authHeaders: HTTPHeaders {
-        var headers: HTTPHeaders = []
-        if let token = authToken {
-            headers.add(.authorization(bearerToken: token))
-        }
-        return headers
-    }
-    
-    // MARK: - Type Aliases
-    private typealias TransactionsResponse = [Transaction]
-    private typealias CategoriesResponse = [Category]
-    private typealias BudgetsResponse = [Budget]
-    private typealias InsightsResponse = [Insight]
-    
     // MARK: - Initialization
 
     /// - Parameters:
@@ -119,12 +77,51 @@ final class CarbureNetworkService: @unchecked Sendable {
         self.fixedBaseURL = baseURL.map(ServerConfiguration.normalized)
     }
 
+    // MARK: - Session State
+
+    /// The base URL for API requests, normalized with a trailing slash: the demo server
+    /// during a demo session, so the configured server is left untouched.
+    var baseURL: String {
+        if let fixedBaseURL { return fixedBaseURL }
+        return isDemoMode ? ServerConfiguration.Demo.baseURL : ServerConfiguration.baseURL
+    }
+
+    /// Whether requests are answered by the demo backend.
+    private(set) var isDemoMode: Bool {
+        get { stateLock.withLock { demoSession } }
+        set { stateLock.withLock { demoSession = newValue } }
+    }
+
+    /// The JWT of the session, for the streaming request of the bank sync.
+    private(set) var currentToken: String? {
+        get { stateLock.withLock { sessionToken } }
+        set { stateLock.withLock { sessionToken = newValue } }
+    }
+
+    var isAuthenticated: Bool { currentToken?.isEmpty == false }
+
+    private var authHeaders: HTTPHeaders {
+        guard let token = currentToken else { return [] }
+        return [.authorization(bearerToken: token)]
+    }
+
+    /// Open the session with a token kept from a previous login (biometric login).
+    func setSessionToken(_ token: String) {
+        isDemoMode = false
+        currentToken = token
+    }
+
+    /// End the session: the token is forgotten.
+    func logout() {
+        currentToken = nil
+        isDemoMode = false
+        Logger.network.info("Session ended")
+    }
+
     // MARK: - Authentication
 
-    /// Request body for login API.
-    ///
-    /// Sent as a JSON body: credentials, the device info object (for push notifications) and
-    /// `mfa`, telling the server that the app can answer a two-factor challenge.
+    /// Body of `POST /user/login`: the credentials, the device (for the push notifications)
+    /// and `mfa`, telling the server that the app can answer a two-factor challenge.
     private struct LoginRequest: Encodable {
         let username: String
         let password: String
@@ -132,11 +129,16 @@ final class CarbureNetworkService: @unchecked Sendable {
         let mfa = true
     }
 
-    /// Request body of the second step of a two-factor login.
+    /// Body of `POST /user/login/mfa`.
     private struct MfaLoginRequest: Encodable {
-        let mfa_token: String
+        let mfaToken: String
         let code: String
         let device: DeviceInfo
+
+        private enum CodingKeys: String, CodingKey {
+            case mfaToken = "mfa_token"
+            case code, device
+        }
     }
 
     /// Device registered at login for the push notifications.
@@ -146,25 +148,31 @@ final class CarbureNetworkService: @unchecked Sendable {
         let platform = "ios"
     }
 
-    /// Device of this app, sent with each login.
+    /// Device of this app, sent with each login. Its push token is not given to the public
+    /// demo server, whose account is shared by every visitor.
     @MainActor
     private var currentDevice: DeviceInfo {
         let deviceService = DeviceService.shared
-        return DeviceInfo(name: deviceService.deviceModelIdentifier, token: deviceService.deviceToken ?? "")
+        let token = isDemoMode ? "" : deviceService.deviceToken ?? ""
+        return DeviceInfo(name: deviceService.deviceModelIdentifier, token: token)
     }
 
-    /// Authenticate user with username and password.
+    /// Sign in with a username and a password.
     ///
-    /// - Parameters:
-    ///   - username: The user's username.
-    ///   - password: The user's password.
     /// - Returns: The session, or the challenge of the second factor to answer with `verifyMfa`.
-    /// - Throws: Network or authentication errors.
+    /// - Throws: `ServerError` when the server refuses (401 wrong credentials, 423 locked).
     @MainActor
     func login(username: String, password: String) async throws -> LoginResult {
-        Logger.viewCycle.info("Attempting login for user: \(username)")
-        let request = LoginRequest(username: username, password: password, device: currentDevice)
-        return try await authenticate(Endpoints.login, body: request)
+        Logger.network.info("Signing in \(username, privacy: .private)")
+        let response: LoginResponse = try await post(
+            Endpoints.login,
+            body: LoginRequest(username: username, password: password, device: currentDevice)
+        )
+        guard let result = response.result else { throw NetworkError.unexpectedResponse }
+        if case .session(let token) = result {
+            currentToken = token
+        }
+        return result
     }
 
     /// Second step of a two-factor login: the code of the authenticator app, or a recovery code.
@@ -173,110 +181,16 @@ final class CarbureNetworkService: @unchecked Sendable {
     ///   - challenge: The challenge returned by `login`.
     ///   - code: The 6-digit code, or a recovery code (`xxxxx-xxxxx`).
     /// - Returns: The recovery codes to show once when the authenticator was just registered.
-    /// - Throws: Network or authentication errors (401 wrong code, 403 expired, 423 locked).
+    /// - Throws: `ServerError` (401 wrong code, 403 expired, 423 locked).
     @MainActor
     func verifyMfa(challenge: MfaChallenge, code: String) async throws -> [String] {
-        let request = MfaLoginRequest(mfa_token: challenge.token, code: code, device: currentDevice)
-        let response: LoginResponse = try await post(Endpoints.loginMfa, body: request)
-        guard case .session(let token) = response.result else {
-            throw AFError.responseValidationFailed(reason: .dataFileNil)
-        }
-        authToken = token
+        let response: LoginResponse = try await post(
+            Endpoints.loginMfa,
+            body: MfaLoginRequest(mfaToken: challenge.token, code: code, device: currentDevice)
+        )
+        guard case .session(let token) = response.result else { throw NetworkError.unexpectedResponse }
+        currentToken = token
         return response.recoveryCodes ?? []
-    }
-
-    /// Health of the server, read before logging in (public route).
-    /// - Parameter server: A server URL to check instead of the configured one, e.g. typed
-    ///   on the login screen before being saved.
-    func fetchHealth(of server: String? = nil) async throws -> ServerHealth {
-        let base = server.map(ServerConfiguration.normalized) ?? baseURL
-        return try await withCheckedThrowingContinuation { continuation in
-            session.request(base + Endpoints.health, method: .get) { request in
-                if server != nil { request.timeoutInterval = Configuration.healthCheckTimeout }
-            }
-                .validate(statusCode: Configuration.validStatusCodes)
-                .responseDecodable(of: ServerHealth.self) { response in
-                    continuation.resume(with: response.result.mapError { $0 as Error })
-                }
-        }
-    }
-
-    /// Post a login body and open the session when the server returns one.
-    @MainActor
-    private func authenticate<Body: Encodable & Sendable>(_ endpoint: String, body: Body) async throws -> LoginResult {
-        let response: LoginResponse = try await post(endpoint, body: body)
-        guard let result = response.result else {
-            Logger.viewCycle.error("Login failed: unexpected response")
-            throw AFError.responseValidationFailed(reason: .dataFileNil)
-        }
-        if case .session(let token) = result {
-            Logger.viewCycle.info("Login successful")
-            authToken = token
-        } else {
-            Logger.viewCycle.info("Login needs a second factor")
-        }
-        return result
-    }
-
-    /// POST a JSON body to a public route and decode the answer.
-    private func post<Body: Encodable & Sendable, Response: Decodable & Sendable>(_ endpoint: String, body: Body) async throws -> Response {
-        try await withCheckedThrowingContinuation { continuation in
-            session.request(
-                baseURL + endpoint,
-                method: .post,
-                parameters: body,
-                encoder: JSONParameterEncoder.default
-            )
-            .validate(statusCode: Configuration.validStatusCodes)
-            .responseDecodable(of: Response.self) { response in
-                if case .failure(let error) = response.result {
-                    Logger.viewCycle.error("Request \(endpoint) failed: \(error.localizedDescription)")
-                    continuation.resume(throwing: ServerError(response: response.response, data: response.data) ?? error)
-                    return
-                }
-                continuation.resume(with: response.result.mapError { $0 as Error })
-            }
-        }
-    }
-
-    /// Clear the session token.
-    func logout() {
-        authToken = nil
-        isDemoMode = false
-        Logger.viewCycle.info("User logged out, session token cleared")
-    }
-
-    /// Check if user has a valid session token.
-    var isAuthenticated: Bool {
-        guard let token = authToken else { return false }
-        return !token.isEmpty
-    }
-
-    /// Get the current session token for external use (e.g., streaming requests).
-    var currentToken: String? {
-        authToken
-    }
-
-    /// Set the session token (used for biometric login).
-    func setSessionToken(_ token: String) {
-        isDemoMode = false
-        authToken = token
-    }
-
-    // MARK: - Demo Mode
-
-    /// Whether requests are answered by the demo backend (thread-safe access).
-    private(set) var isDemoMode: Bool {
-        get {
-            tokenLock.lock()
-            defer { tokenLock.unlock() }
-            return demoSession
-        }
-        set {
-            tokenLock.lock()
-            defer { tokenLock.unlock() }
-            demoSession = newValue
-        }
     }
 
     /// Open a demo session: sign in to the public demo server with its shared account.
@@ -286,362 +200,185 @@ final class CarbureNetworkService: @unchecked Sendable {
         isDemoMode = true
         do {
             let result = try await login(username: ServerConfiguration.Demo.username, password: ServerConfiguration.Demo.password)
-            guard case .session = result else { throw AFError.responseValidationFailed(reason: .dataFileNil) }
-            Logger.viewCycle.info("Demo session started")
+            guard case .session = result else { throw NetworkError.unexpectedResponse }
         } catch {
             logout()
             throw error
         }
     }
-    
-    // MARK: - Public API Methods
-    
-    /// Fetch transactions for a given date.
-    ///
-    /// - Parameter date: Reference date used to scope transactions (usually month/year semantics).
-    /// - Returns: An array of `Transaction` objects from the server.
-    /// - Throws: Rethrows networking/parsing errors generated by Alamofire.
+
+    /// Health of the server, read before logging in (public route).
+    /// - Parameter server: A server URL to check instead of the configured one, e.g. typed
+    ///   on the login screen before being saved.
+    func fetchHealth(of server: String? = nil) async throws -> ServerHealth {
+        let base = server.map(ServerConfiguration.normalized) ?? baseURL
+        let request = session.request(base + Endpoints.health, method: .get) { request in
+            request.timeoutInterval = Configuration.healthCheckTimeout
+        }
+        return try await decode(request, endpoint: Endpoints.health)
+    }
+
+    // MARK: - Household Data
+
     func fetchTransactions(for date: Date) async throws -> [Transaction] {
-        let parameters = dateParameters(from: date)
-        Logger.viewCycle.info("Fetching transactions from server")
-        
-        return try await withCheckedThrowingContinuation { continuation in
-            session.request(
-                baseURL + Endpoints.transactions,
-                method: .get,
-                parameters: parameters,
-                encoding: URLEncoding.queryString,
-                headers: authHeaders
-            )
-            .validate(statusCode: Configuration.validStatusCodes)
-            .responseDecodable(of: TransactionsResponse.self) { response in
-                switch response.result {
-                case .success(let transactions):
-                    continuation.resume(returning: transactions)
-                case .failure(let error):
-                    Logger.viewCycle.error("Error fetching transactions: \(error.localizedDescription)")
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        try await get(Endpoints.transactions, parameters: Self.monthParameters(of: date))
     }
-    
-    /// Fetch all categories.
-    ///
-    /// - Returns: List of categories from the server.
-    /// - Throws: Network or decoding errors.
+
     func fetchCategories() async throws -> [Category] {
-        Logger.viewCycle.info("Fetching categories from server")
-        
-        return try await withCheckedThrowingContinuation { continuation in
-            session.request(
-                baseURL + Endpoints.categories,
-                method: .get,
-                headers: authHeaders
-            )
-            .validate(statusCode: Configuration.validStatusCodes)
-            .responseDecodable(of: CategoriesResponse.self) { response in
-                switch response.result {
-                case .success(let categories):
-                    continuation.resume(returning: categories)
-                case .failure(let error):
-                    Logger.viewCycle.error("Error fetching categories: \(error.localizedDescription)")
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        try await get(Endpoints.categories)
     }
-    
-    /// Fetch budgets for a given date with optional category filtering.
-    ///
-    /// - Parameters:
-    ///   - date: Reference date (month/year) used by the API.
-    ///   - category: Optional category id to restrict the budgets returned.
-    /// - Returns: Array of `Budget` objects.
-    /// - Throws: Networking or decoding errors.
-    func fetchBudgets(for date: Date, category: Int? = 0) async throws -> [Budget] {
-        var parameters = dateParameters(from: date)
-        
-        if let categoryId = category {
-            parameters["category"] = categoryId
-        }
-        
-        if let categoryId = category {
-            Logger.viewCycle.info("Fetching budgets from server for category \(categoryId)")
-        } else {
-            Logger.viewCycle.info("Fetching budgets from server")
-        }
-        
-        return try await withCheckedThrowingContinuation { continuation in
-            session.request(
-                baseURL + Endpoints.budgets,
-                method: .get,
-                parameters: parameters,
-                encoding: URLEncoding.queryString,
-                headers: authHeaders
-            )
-            .validate(statusCode: Configuration.validStatusCodes)
-            .responseDecodable(of: BudgetsResponse.self) { response in
-                switch response.result {
-                case .success(let budgets):
-                    continuation.resume(returning: budgets)
-                case .failure(let error):
-                    Logger.viewCycle.error("Error fetching budgets: \(error.localizedDescription)")
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+
+    /// Budgets of the month: of the top-level categories, or of the children of `category`.
+    func fetchBudgets(for date: Date, category: Int? = nil) async throws -> [Budget] {
+        var parameters = Self.monthParameters(of: date)
+        parameters["category"] = category
+        return try await get(Endpoints.budgets, parameters: parameters)
     }
-    
-    /// Fetch the monthly totals of `months` months, the last one `offset` months before the current one.
-    ///
+
+    /// Monthly totals of `months` months, the last one `offset` months before the current one.
     /// - Returns: One row per month, oldest first, empty months included.
     func fetchTrends(months: Int, offset: Int = 0) async throws -> [TrendRow] {
-        let parameters: Parameters = ["months": months, "offset": offset]
-
-        return try await withCheckedThrowingContinuation { continuation in
-            session.request(
-                baseURL + Endpoints.trends,
-                method: .get,
-                parameters: parameters,
-                encoding: URLEncoding.queryString,
-                headers: authHeaders
-            )
-            .validate(statusCode: Configuration.validStatusCodes)
-            .responseDecodable(of: [TrendRow].self) { response in
-                if case .failure(let error) = response.result {
-                    Logger.viewCycle.error("Error fetching trends: \(error.localizedDescription)")
-                }
-                continuation.resume(with: response.result.mapError { $0 as Error })
-            }
-        }
+        try await get(Endpoints.trends, parameters: ["months": months, "offset": offset])
     }
 
-    /// Fetch insights for a given date.
-    ///
-    /// - Parameter date: Reference date used to scope insight results.
-    /// - Returns: Array of `Insight` items.
-    /// - Throws: Networking or decoding errors.
     func fetchInsights(for date: Date) async throws -> [Insight] {
-        let parameters = dateParameters(from: date)
-        
-        Logger.viewCycle.info("Fetching insights from server")
-        
-        return try await withCheckedThrowingContinuation { continuation in
-            session.request(
-                baseURL + Endpoints.insights,
-                method: .get,
-                parameters: parameters,
-                encoding: URLEncoding.queryString,
-                headers: authHeaders
-            )
-            .validate(statusCode: Configuration.validStatusCodes)
-            .responseDecodable(of: InsightsResponse.self) { response in
-                switch response.result {
-                case .success(let insights):
-                    continuation.resume(returning: insights)
-                case .failure(let error):
-                    Logger.viewCycle.error("Error fetching insights: \(error.localizedDescription)")
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        try await get(Endpoints.insights, parameters: Self.monthParameters(of: date))
     }
-    
-    /// Point a transaction on the server by id.
-    ///
-    /// - Parameter id: Transaction identifier to point.
-    /// - Throws: Networking errors reported by Alamofire.
+
     func pointTransaction(id: Int) async throws {
-        Logger.viewCycle.info("Pointing transaction on server")
-        
-        let parameters: Parameters = ["id": id]
-        
-        return try await withCheckedThrowingContinuation { continuation in
-            session.request(
-                baseURL + Endpoints.pointTransaction,
-                method: .put,
-                parameters: parameters,
-                encoding: URLEncoding.queryString,
-                headers: authHeaders
-            )
-            .validate(statusCode: Configuration.validStatusCodes)
-            .response { response in
-                switch response.result {
-                case .success:
-                    Logger.viewCycle.info("Transaction pointed successfully")
-                    continuation.resume()
-                case .failure(let error):
-                    Logger.viewCycle.error("Error pointing transaction: \(error.localizedDescription)")
-                    continuation.resume(throwing: Self.writeFailure(response.response, response.data, error))
-                }
-            }
-        }
+        try await write(Endpoints.pointTransaction, method: .put, parameters: ["id": id])
     }
-    
-    /// Update a transaction's category on the server.
-    ///
-    /// - Parameters:
-    ///   - id: Transaction identifier.
-    ///   - categoryId: New category identifier to assign.
-    /// - Throws: Networking errors.
+
+    /// Recategorize a transaction; the server also marks it pointed.
     func updateTransactionCategory(id: Int, categoryId: Int) async throws {
-        Logger.viewCycle.info("Updating transaction category on server")
-        
-        let parameters: Parameters = [
-            "id": id,
-            "category": categoryId
-        ]
-        
-        return try await withCheckedThrowingContinuation { continuation in
-            session.request(
-                baseURL + Endpoints.updateCategory,
-                method: .put,
-                parameters: parameters,
-                encoding: URLEncoding.queryString,
-                headers: authHeaders
-            )
-            .validate(statusCode: Configuration.validStatusCodes)
-            .response { response in
-                switch response.result {
-                case .success:
-                    Logger.viewCycle.info("Category updated successfully")
-                    continuation.resume()
-                case .failure(let error):
-                    Logger.viewCycle.error("Error updating category: \(error.localizedDescription)")
-                    continuation.resume(throwing: Self.writeFailure(response.response, response.data, error))
-                }
-            }
-        }
+        try await write(Endpoints.updateCategory, method: .put, parameters: ["id": id, "category": categoryId])
     }
-    
-    /// Create a new budget on server.
-    ///
-    /// - Parameters:
-    ///   - categoryId: Category id for the new budget.
-    ///   - amount: Budget amount in euros.
-    ///   - date: Reference date used to compute month/year payload.
-    /// - Throws: Networking errors.
+
+    /// Set the budget of a category for the month of `date`.
     func createBudget(categoryId: Int, amount: Double, date: Date) async throws {
-        Logger.viewCycle.info("Creating budget on server")
-        
-        let dateComponents = Calendar.current.dateComponents([.month, .year], from: date)
-
-        let parameters: Parameters = [
-            "month": dateComponents.month ?? 1,
-            "year": dateComponents.year ?? Calendar.current.component(.year, from: Date()),
-            "amount": amount,
-            "category": categoryId
-        ]
-        
-        return try await withCheckedThrowingContinuation { continuation in
-            session.request(
-                baseURL + Endpoints.budgets,
-                method: .post,
-                parameters: parameters,
-                encoding: URLEncoding.queryString,
-                headers: authHeaders
-            )
-            .validate(statusCode: Configuration.validStatusCodes)
-            .response { response in
-                switch response.result {
-                case .success:
-                    Logger.viewCycle.info("Budget created successfully")
-                    continuation.resume()
-                case .failure(let error):
-                    Logger.viewCycle.error("Error creating budget: \(error.localizedDescription)")
-                    continuation.resume(throwing: Self.writeFailure(response.response, response.data, error))
-                }
-            }
-        }
+        var parameters = Self.monthParameters(of: date)
+        parameters["amount"] = amount
+        parameters["category"] = categoryId
+        try await write(Endpoints.budgets, method: .post, parameters: parameters)
     }
 
-    /// Ask the server to send a test push notification to the devices of the user.
-    ///
-    /// - Returns: The result of each device (none when no device is registered).
-    /// - Throws: Networking errors reported by Alamofire.
-    func sendTestPushNotification() async throws -> [PushDeviceResult] {
-        Logger.viewCycle.info("Requesting a test push notification")
-
-        return try await withCheckedThrowingContinuation { continuation in
-            session.request(
-                baseURL + Endpoints.testPush,
-                method: .post,
-                headers: authHeaders
-            )
-            .validate(statusCode: Configuration.validStatusCodes)
-            .responseData(emptyResponseCodes: [200, 204]) { response in
-                switch response.result {
-                case .success(let data):
-                    Logger.viewCycle.info("Test push notification requested successfully")
-                    // By device token; an empty PHP array (no device) is encoded as a JSON list
-                    let results = (try? JSONDecoder().decode([String: PushDeviceResult].self, from: data)) ?? [:]
-                    continuation.resume(returning: Array(results.values))
-                case .failure(let error):
-                    Logger.viewCycle.error("Error requesting a test push notification: \(error.localizedDescription)")
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
-    }
-
-    // MARK: - Profile
+    // MARK: - Profile and Devices
 
     /// Profile of the signed-in user, with the display theme chosen in the app or the portal.
     func fetchProfile() async throws -> UserProfile {
-        try await withCheckedThrowingContinuation { continuation in
-            session.request(baseURL + Endpoints.profile, method: .get, headers: authHeaders)
-                .validate(statusCode: Configuration.validStatusCodes)
-                .responseDecodable(of: UserProfile.self) { response in
-                    if case .failure(let error) = response.result {
-                        Logger.viewCycle.error("Error fetching the profile: \(error.localizedDescription)")
-                        continuation.resume(throwing: ServerError(response: response.response, data: response.data) ?? error)
-                        return
-                    }
-                    continuation.resume(with: response.result.mapError { $0 as Error })
-                }
-        }
+        try await get(Endpoints.profile)
     }
 
     /// Save the display theme of the user on the server (409 until its migration is applied).
     func updateTheme(_ theme: AppTheme, userId: Int) async throws {
-        let parameters: Parameters = ["id": userId, "theme": theme.rawValue]
-        return try await withCheckedThrowingContinuation { continuation in
-            session.request(
-                baseURL + Endpoints.user,
-                method: .put,
-                parameters: parameters,
-                encoding: URLEncoding.queryString,
-                headers: authHeaders
-            )
-            .validate(statusCode: Configuration.validStatusCodes)
-            .response { response in
-                if case .failure(let error) = response.result {
-                    Logger.viewCycle.error("Error saving the theme: \(error.localizedDescription)")
-                    continuation.resume(throwing: ServerError(response: response.response, data: response.data) ?? error)
-                    return
-                }
-                continuation.resume()
-            }
+        try await write(Endpoints.user, method: .put, parameters: ["id": userId, "theme": theme.rawValue])
+    }
+
+    /// Ask the server to send a test push notification to the devices of the user.
+    /// - Returns: The result of each device; none when no device is registered.
+    func sendTestPushNotification() async throws -> [PushDeviceResult] {
+        let request = session.request(baseURL + Endpoints.testPush, method: .post, headers: authHeaders)
+        let data = try Self.value(
+            of: await request.validate(statusCode: Configuration.validStatusCodes)
+                .serializingData(emptyResponseCodes: Configuration.emptyResponseCodes).response,
+            endpoint: Endpoints.testPush
+        )
+        // Results by device token; the PHP server encodes "no device" as an empty list
+        if data.isEmpty || (try? JSONDecoder().decode([PushDeviceResult].self, from: data))?.isEmpty == true {
+            return []
+        }
+        return Array(try JSONDecoder().decode([String: PushDeviceResult].self, from: data).values)
+    }
+
+    // MARK: - Requests
+
+    /// GET an authenticated route and decode its answer.
+    private func get<Response: Decodable & Sendable>(_ endpoint: String, parameters: Parameters? = nil) async throws -> Response {
+        let request = session.request(
+            baseURL + endpoint,
+            method: .get,
+            parameters: parameters,
+            encoding: URLEncoding.queryString,
+            headers: authHeaders
+        )
+        return try await decode(request, endpoint: endpoint)
+    }
+
+    /// Send a write to an authenticated route, its parameters in the query string as the API expects.
+    private func write(_ endpoint: String, method: HTTPMethod, parameters: Parameters) async throws {
+        let request = session.request(
+            baseURL + endpoint,
+            method: method,
+            parameters: parameters,
+            encoding: URLEncoding.queryString,
+            headers: authHeaders
+        )
+        _ = try Self.value(
+            of: await request.validate(statusCode: Configuration.validStatusCodes)
+                .serializingData(emptyResponseCodes: Configuration.emptyResponseCodes).response,
+            endpoint: endpoint
+        )
+    }
+
+    /// POST a JSON body to a public route (login) and decode the answer.
+    private func post<Body: Encodable & Sendable, Response: Decodable & Sendable>(_ endpoint: String, body: Body) async throws -> Response {
+        let request = session.request(
+            baseURL + endpoint,
+            method: .post,
+            parameters: body,
+            encoder: JSONParameterEncoder.default
+        )
+        return try await decode(request, endpoint: endpoint)
+    }
+
+    private func decode<Response: Decodable & Sendable>(_ request: DataRequest, endpoint: String) async throws -> Response {
+        try Self.value(
+            of: await request.validate(statusCode: Configuration.validStatusCodes)
+                .serializingDecodable(Response.self).response,
+            endpoint: endpoint
+        )
+    }
+
+    /// The value of a response, or the error to throw: `CancellationError` when the task
+    /// was cancelled, the server's `ServerError` when it refused, else Alamofire's error.
+    private static func value<Value>(of response: DataResponse<Value, AFError>, endpoint: String) throws -> Value {
+        switch response.result {
+        case .success(let value):
+            return value
+        case .failure(let error):
+            if error.isExplicitlyCancelledError { throw CancellationError() }
+            Logger.network.error("\(endpoint) failed: \(error.localizedDescription)")
+            throw ServerError(response: response.response, data: response.data) ?? error
         }
     }
 
-    // MARK: - Helper Methods
-
-    /// The error of a refused write: the server's when it answered, which turns the app
-    /// read-only on a `403 read_only`.
-    private static func writeFailure(_ response: HTTPURLResponse?, _ data: Data?, _ error: Error) -> Error {
-        let failure = ServerError(response: response, data: data) ?? error
-        UserAccess.report(failure)
-        return failure
+    /// `month` and `year` of `date` for the API, in the Gregorian calendar whatever the
+    /// calendar of the device (a Buddhist year would be 2569).
+    static func monthParameters(of date: Date) -> Parameters {
+        let components = Calendar.gregorian.dateComponents([.month, .year], from: date)
+        return ["month": components.month ?? 1, "year": components.year ?? 1970]
     }
-    
-    /// Build query parameters for month/year from a Date.
-    private func dateParameters(from date: Date) -> Parameters {
-        let components = Calendar.current.dateComponents([.month, .year], from: date)
-        return [
-            "month": components.month ?? 1,
-            "year": components.year ?? Calendar.current.component(.year, from: Date())
-        ]
+}
+
+// MARK: - Errors
+
+/// Failures of the app's side of an exchange with the server.
+enum NetworkError: LocalizedError {
+    /// The server answered with a body the app does not understand.
+    case unexpectedResponse
+
+    var errorDescription: String? {
+        NSLocalizedString("The server sent an unexpected answer", comment: "Error: unknown response format")
+    }
+}
+
+// MARK: - Calendar
+
+extension Calendar {
+    /// The calendar of the API's dates and months, in the user's time zone.
+    static var gregorian: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
     }
 }

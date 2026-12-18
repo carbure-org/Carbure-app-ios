@@ -5,280 +5,113 @@
 //  Created by Ludovic Toinel on 15/11/2025.
 //
 
-import XCTest
 import SwiftUI
+import Testing
 @testable import carbure
 
 /// `SwiftUI` also exports a `Category` type, so disambiguate in favour of the app model.
 private typealias Category = carbure.Category
 
+/// The categories of the household, against a stubbed server.
 @MainActor
-final class CategoryViewModelTests: XCTestCase {
-    
+@Suite("Category ViewModel")
+struct CategoryViewModelTests {
+
     // MARK: - Properties
-    
-    var sut: CategoryViewModel!
-    
-    // MARK: - Setup & Teardown
-    
-    override func setUp() async throws {
-        try await super.setUp()
-        sut = CategoryViewModel()
+
+    private let server = StubServer()
+    private let manager: CarbureDataManager
+    private let viewModel: CategoryViewModel
+
+    // MARK: - Initialization
+
+    init() {
+        manager = CarbureDataManager(networkService: CarbureNetworkService(session: server.session))
+        viewModel = CategoryViewModel(dataManager: manager)
     }
-    
-    override func tearDown() async throws {
-        sut = nil
-        try await super.tearDown()
+
+    // MARK: - Helpers
+
+    /// The colour in light mode: the category colours adapt to the appearance.
+    private func resolved(_ color: Color) -> UIColor {
+        UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
     }
-    
-    // MARK: - Mock Data
-    
-    private func mockCategory(
-        id: Int = 1,
-        name: String = "Food",
-        parentCategory: Int = 0,
-        type: String = "DEBIT",
-        icon: String = "fork.knife",
-        color: String = "#FF5733"
-    ) -> Category {
-        Category(
-            id: id,
-            name: name,
-            parent_category: parentCategory,
-            type: type,
-            icon: icon,
-            color: color
-        )
+
+    // MARK: - Tests
+
+    @Test("Loaded categories are published, with their tree")
+    func loadCategories() async throws {
+        server.on("GET", ApiFixtures.Path.categories, json: ApiFixtures.categories)
+
+        await viewModel.loadCategories()
+
+        #expect(viewModel.categories.map(\.id) == [10, 11, 20])
+        #expect(viewModel.hasChildren(viewModel.category(for: 10)))
+        #expect(!viewModel.hasChildren(viewModel.category(for: 11)))
+        #expect(viewModel.error == nil)
     }
-    
-    // MARK: - Initialization Tests
-    
-    func testInit_SetsDefaultValues() {
-        // Then
-        XCTAssertEqual(sut.categories.count, 0)
-        XCTAssertFalse(sut.isLoading)
-        XCTAssertNil(sut.error)
+
+    @Test("A sub-category takes the colour of its parent")
+    func parentColour() async {
+        server.on("GET", ApiFixtures.Path.categories, json: ApiFixtures.categories)
+        await viewModel.loadCategories()
+
+        let child = resolved(viewModel.swiftUIColor(for: viewModel.category(for: 11)))
+
+        #expect(child == resolved(viewModel.swiftUIColor(for: viewModel.category(for: 10))))
+        #expect(child != resolved(viewModel.swiftUIColor(for: viewModel.category(for: 20))))
     }
-    
-    // MARK: - State Tests
-    
-    func testIsLoading_InitialState_IsFalse() {
-        // Then
-        XCTAssertFalse(sut.isLoading)
+
+    @Test("The categories of an ended session are forgotten")
+    func reset() async {
+        server.on("GET", ApiFixtures.Path.categories, json: ApiFixtures.categories)
+        await viewModel.loadCategories()
+
+        manager.reset()
+
+        #expect(viewModel.categories.isEmpty)
+        #expect(viewModel.category(for: 10).id == 0)
     }
-    
-    func testError_InitialState_IsNil() {
-        // Then
-        XCTAssertNil(sut.error)
-    }
-    
-    // MARK: - SwiftUI Color Tests
-    
-    func testSwiftUIColor_ForCategory_ReturnsColor() {
-        // Given
-        let category = mockCategory(color: "#FF5733")
-        
-        // When
-        let color = sut.swiftUIColor(for: category)
-        
-        // Then
-        XCTAssertNotNil(color)
-    }
-    
-    // MARK: - Category Hierarchy Tests (Model)
-    
-    func testHasChildren_RequiresDataManager() {
-        // Note: Ce test nécessite des données mockées dans le dataManager
-        // Pour l'instant on vérifie que la méthode existe et ne crash pas
-        
-        // Given
-        let category = mockCategory()
-        
-        // When
-        let result = sut.hasChildren(category)
-        
-        // Then
-        XCTAssertFalse(result) // Pas d'enfants car pas de données
-    }
-    
-    func testChildren_WithNoData_ReturnsEmpty() {
-        // Given
-        let category = mockCategory()
-        
-        // When
-        let children = sut.children(of: category)
-        
-        // Then
-        XCTAssertEqual(children.count, 0)
-    }
-    
-    func testRootCategories_WithNoData_ReturnsEmpty() {
-        // When
-        let roots = sut.rootCategories()
-        
-        // Then
-        XCTAssertEqual(roots.count, 0)
+
+    @Test("A failed load is kept by the ViewModel")
+    func loadError() async {
+        server.on("GET", ApiFixtures.Path.categories, status: 500, json: ApiFixtures.serverFailure)
+
+        await viewModel.loadCategories()
+
+        #expect(viewModel.error is ServerError)
+        #expect(!viewModel.isLoading)
     }
 }
 
 // MARK: - Category Model Tests
 
-final class CategoryModelTests: XCTestCase {
-    
-    func testIsRoot_WithParentCategoryZero_ReturnsTrue() {
-        // Given
-        let category = Category(
-            id: 1,
-            name: "Food",
-            parent_category: 0,
-            type: "DEBIT",
-            icon: "fork.knife",
-            color: "#FF5733"
-        )
-        
-        // When/Then
-        XCTAssertTrue(category.isRoot)
+@Suite("Category model")
+struct CategoryModelTests {
+
+    private func category(parent: Int = 0, icon: String = "fork.knife") -> Category {
+        Category(id: 1, name: "Food", parent_category: parent, type: "DEBIT", icon: icon, color: "#FF5733")
     }
-    
-    func testIsRoot_WithParentCategoryNonZero_ReturnsFalse() {
-        // Given
-        let category = Category(
-            id: 2,
-            name: "Groceries",
-            parent_category: 1,
-            type: "DEBIT",
-            icon: "cart",
-            color: "#FF5733"
-        )
-        
-        // When/Then
-        XCTAssertFalse(category.isRoot)
+
+    @Test("A category without parent is a root")
+    func isRoot() {
+        #expect(category(parent: 0).isRoot)
+        #expect(!category(parent: 1).isRoot)
     }
-    
-    func testDisplayIcon_WithIcon_ReturnsIcon() {
-        // Given
-        let category = Category(
-            id: 1,
-            name: "Food",
-            parent_category: 0,
-            type: "DEBIT",
-            icon: "fork.knife",
-            color: "#FF5733"
-        )
-        
-        // When/Then
-        XCTAssertEqual(category.displayIcon, "fork.knife")
+
+    @Test("A category without icon shows a star")
+    func displayIcon() {
+        #expect(category(icon: "fork.knife").displayIcon == "fork.knife")
+        #expect(category(icon: "").displayIcon == "star")
     }
-    
-    func testDisplayIcon_WithEmptyIcon_ReturnsDefaultStar() {
-        // Given
-        let category = Category(
-            id: 1,
-            name: "Food",
-            parent_category: 0,
-            type: "DEBIT",
-            icon: "",
-            color: "#FF5733"
-        )
-        
-        // When/Then
-        XCTAssertEqual(category.displayIcon, "star")
-    }
-    
-    func testCategoryEquality_WithSameId_ReturnsTrue() {
-        // Given
-        let category1 = Category(
-            id: 1,
-            name: "Food",
-            parent_category: 0,
-            type: "DEBIT",
-            icon: "fork.knife",
-            color: "#FF5733"
-        )
-        let category2 = Category(
-            id: 1,
-            name: "Food",
-            parent_category: 0,
-            type: "DEBIT",
-            icon: "fork.knife",
-            color: "#FF5733"
-        )
-        
-        // When/Then
-        XCTAssertEqual(category1, category2)
-    }
-    
-    func testCategoryHashable_CanBeUsedInSet() {
-        // Given
-        let category1 = Category(
-            id: 1,
-            name: "Food",
-            parent_category: 0,
-            type: "DEBIT",
-            icon: "fork.knife",
-            color: "#FF5733"
-        )
-        let category2 = Category(
-            id: 2,
-            name: "Transport",
-            parent_category: 0,
-            type: "DEBIT",
-            icon: "car",
-            color: "#3366FF"
-        )
-        
-        // When
-        var set = Set<Category>()
-        set.insert(category1)
-        set.insert(category2)
-        
-        // Then
-        XCTAssertEqual(set.count, 2)
-    }
-    
-    func testCategoryCodable_CanBeEncoded() throws {
-        // Given
-        let category = Category(
-            id: 1,
-            name: "Food",
-            parent_category: 0,
-            type: "DEBIT",
-            icon: "fork.knife",
-            color: "#FF5733"
-        )
-        
-        // When
-        let encoder = JSONEncoder()
-        let data = try encoder.encode(category)
-        
-        // Then
-        XCTAssertGreaterThan(data.count, 0)
-    }
-    
-    func testCategoryCodable_CanBeDecoded() throws {
-        // Given
-        let json = """
-        {
-            "id": 1,
-            "name": "Food",
-            "parent_category": 0,
-            "type": "DEBIT",
-            "icon": "fork.knife",
-            "color": "#FF5733"
-        }
-        """
-        let data = json.data(using: .utf8)!
-        
-        // When
-        let decoder = JSONDecoder()
-        let category = try decoder.decode(Category.self, from: data)
-        
-        // Then
-        XCTAssertEqual(category.id, 1)
-        XCTAssertEqual(category.name, "Food")
-        XCTAssertEqual(category.parent_category, 0)
-        XCTAssertEqual(category.type, "DEBIT")
-        XCTAssertEqual(category.icon, "fork.knife")
-        XCTAssertEqual(category.color, "#FF5733")
+
+    @Test("A category of the API is decoded, a null parent meaning a root")
+    func decoding() throws {
+        let json = ##"{"id":1,"name":"Food","parent_category":null,"type":"DEBIT","icon":"fork.knife","color":"#FF5733"}"##
+
+        let decoded = try JSONDecoder().decode(Category.self, from: Data(json.utf8))
+
+        #expect(decoded.name == "Food")
+        #expect(decoded.isRoot)
     }
 }

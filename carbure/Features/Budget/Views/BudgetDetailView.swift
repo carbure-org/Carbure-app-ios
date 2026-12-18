@@ -3,8 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 05/11/2023.
-//  Refactored to MVVM: November 15, 2025
-//  Modernized: February 2026
 //
 
 import SwiftUI
@@ -43,6 +41,18 @@ struct BudgetDetailView: View {
         static let listPadding: CGFloat = 12
         static let chevronSpringResponse: CGFloat = 0.35
         static let chevronSpringDamping: CGFloat = 0.85
+        static let chevronCollapsedRotation: Double = 180
+        static let chevronShadowOpacity: Double = 0.12
+        static let chevronShadowRadius: CGFloat = 2
+        static let chevronShadowYOffset: CGFloat = 1
+        static let buttonHighlightStrongOpacity: Double = 0.4
+        static let buttonHighlightSoftOpacity: Double = 0.1
+        static let buttonBorderStrongOpacity: Double = 0.5
+        static let buttonBorderSoftOpacity: Double = 0.1
+        static let buttonBorderWidth: CGFloat = 0.5
+        static let buttonShadowOpacity: Double = 0.1
+        static let buttonShadowRadius: CGFloat = 4
+        static let buttonShadowYOffset: CGFloat = 2
     }
 
     private enum Strings {
@@ -56,6 +66,7 @@ struct BudgetDetailView: View {
         static let showGraphLabel = NSLocalizedString("Show budget graph", comment: "Show graph accessibility label")
         static let hideGraphHint = NSLocalizedString("Collapses the budget chart to show more transactions", comment: "Hint when hiding budget chart")
         static let showGraphHint = NSLocalizedString("Expands the budget chart", comment: "Hint when showing budget chart")
+        static let openDetailsHint = NSLocalizedString("Tap to view details", comment: "Not pointed hint")
     }
 
     // MARK: - Computed Properties
@@ -97,26 +108,32 @@ struct BudgetDetailView: View {
 
     var body: some View {
         ZStack {
-            // Background gradient
-            LinearGradient(
-                colors: [
-                    categoryColor.opacity(Layout.backgroundOpacity),
-                    Color(.systemGroupedBackground)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-
+            backgroundGradient
             VStack(spacing: 0) {
                 headerView
                 contentView
             }
         }
         .navigationBarBackButtonHidden(true)
-        .task {
+        // Again for each month: the sub-budgets are those of the displayed month
+        .task(id: date) {
             await loadData()
         }
+    }
+
+    // MARK: - View Components
+
+    /// Tinted with the colour of the category, fading into the grouped background.
+    private var backgroundGradient: some View {
+        LinearGradient(
+            colors: [
+                categoryColor.opacity(Layout.backgroundOpacity),
+                Color(.systemGroupedBackground)
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .ignoresSafeArea()
     }
 
     // MARK: - Header View
@@ -165,6 +182,8 @@ struct BudgetDetailView: View {
         .accessibilityAddTraits(.isButton)
     }
 
+    /// Drawn here rather than with `GlassPanel`: it sits on a material, with an untinted
+    /// thin border, which the tinted base and border of the panel cannot reproduce.
     private func glassIconButton(systemName: String) -> some View {
         ZStack {
             // Glass background
@@ -176,8 +195,8 @@ struct BudgetDetailView: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(0.4),
-                            Color.white.opacity(0.1),
+                            Color.white.opacity(Layout.buttonHighlightStrongOpacity),
+                            Color.white.opacity(Layout.buttonHighlightSoftOpacity),
                             Color.clear
                         ],
                         startPoint: .topLeading,
@@ -190,13 +209,13 @@ struct BudgetDetailView: View {
                 .strokeBorder(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(0.5),
-                            Color.white.opacity(0.1)
+                            Color.white.opacity(Layout.buttonBorderStrongOpacity),
+                            Color.white.opacity(Layout.buttonBorderSoftOpacity)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: 0.5
+                    lineWidth: Layout.buttonBorderWidth
                 )
 
             // Icon
@@ -205,7 +224,7 @@ struct BudgetDetailView: View {
                 .foregroundColor(.primary)
         }
         .frame(width: Layout.buttonContainerSize, height: Layout.buttonContainerSize)
-        .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
+        .shadow(color: Color.black.opacity(Layout.buttonShadowOpacity), radius: Layout.buttonShadowRadius, x: 0, y: Layout.buttonShadowYOffset)
     }
 
     // MARK: - Chevron Toggle
@@ -213,10 +232,10 @@ struct BudgetDetailView: View {
     private var toggleChevronBelowGraph: some View {
         Button(action: toggleGraphVisibility) {
             Image(systemName: SystemImage.chevronDownCircleFill)
-                .rotationEffect(.degrees(graphExpanded ? 0 : 180))
+                .rotationEffect(.degrees(graphExpanded ? 0 : Layout.chevronCollapsedRotation))
                 .font(.system(size: Layout.chevronSize))
                 .foregroundColor(.gray)
-                .shadow(color: Color.black.opacity(0.12), radius: 2, y: 1)
+                .shadow(color: Color.black.opacity(Layout.chevronShadowOpacity), radius: Layout.chevronShadowRadius, y: Layout.chevronShadowYOffset)
                 .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
@@ -230,7 +249,7 @@ struct BudgetDetailView: View {
             Image(systemName: SystemImage.chevronUpCircleFill)
                 .font(.system(size: Layout.chevronSize))
                 .foregroundColor(.gray)
-                .shadow(color: Color.black.opacity(0.12), radius: 2, y: 1)
+                .shadow(color: Color.black.opacity(Layout.chevronShadowOpacity), radius: Layout.chevronShadowRadius, y: Layout.chevronShadowYOffset)
                 .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
@@ -295,6 +314,7 @@ struct BudgetDetailView: View {
                             .environmentObject(categoryViewModel)
                     }
                     .buttonStyle(PlainButtonStyle())
+                    .accessibilityHint(Strings.openDetailsHint)
                 }
             }
             .padding(.horizontal, Layout.listPadding)

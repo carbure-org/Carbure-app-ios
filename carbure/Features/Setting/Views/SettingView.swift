@@ -3,7 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 29/10/2023.
-//  Refactored to MVVM: November 15, 2025
 //
 
 import SwiftUI
@@ -53,6 +52,7 @@ struct SettingView: View {
         static let serverSection = NSLocalizedString("Server Configuration", comment: "Server section title")
         static let serverURL = NSLocalizedString("Server URL", comment: "Server URL label")
         static let serverURLPlaceholder = NSLocalizedString("https://api.example.com/", comment: "Server URL placeholder")
+        static let serverURLHint = NSLocalizedString("Enter the URL of your Carbure API server", comment: "Server URL field accessibility hint")
         static let serverDescription = NSLocalizedString("Enter the URL of your Carbure API server. Changes are saved automatically.", comment: "Server URL description")
         static let invalidURL = NSLocalizedString("Please enter a valid URL", comment: "Invalid URL error message")
         static let saved = NSLocalizedString("Settings saved", comment: "Saved confirmation")
@@ -73,6 +73,7 @@ struct SettingView: View {
         static let pushNotAvailable = NSLocalizedString("Push notifications not available", comment: "Push not available message")
         static let pushNotAvailableDescription = NSLocalizedString("Enable notifications in Settings to test push", comment: "Push not available description")
         static let saveChanges = NSLocalizedString("Save Changes", comment: "Save server settings button")
+        static let saveChangesHint = NSLocalizedString("Saves the new server URL", comment: "Save server settings button accessibility hint")
         static let changeServerTitle = NSLocalizedString("Change server?", comment: "Server change confirmation title")
         static let changeServerMessage = NSLocalizedString("You will be signed out and the saved password will be forgotten. Your username and password will then be sent to %@.", comment: "Server change confirmation message, with the host of the new server")
         static let changeServerConfirm = NSLocalizedString("Change server", comment: "Server change confirmation button")
@@ -93,9 +94,53 @@ struct SettingView: View {
         viewModel.hasDeviceToken
     }
 
+    private var isConfirmingServer: Binding<Bool> {
+        Binding(get: { pendingServerURL != nil }, set: { if !$0 { pendingServerURL = nil } })
+    }
+
+    private var biometricEnabled: Binding<Bool> {
+        Binding(
+            get: { loginViewModel.isBiometricEnabled },
+            set: { newValue in
+                if newValue {
+                    loginViewModel.enableBiometricAuth()
+                } else {
+                    loginViewModel.disableBiometricAuth()
+                }
+            }
+        )
+    }
+
+    /// Spoken after the test push button title: the sending state or the last result.
+    private var pushStatusText: String {
+        if viewModel.isSendingPush { return Strings.sending }
+        switch viewModel.pushTestResult {
+        case .success: return Strings.pushSent
+        case .failure(let message): return message
+        case nil: return ""
+        }
+    }
+
     // MARK: - Body
 
     var body: some View {
+        settingsList
+            .listStyle(.insetGrouped)
+            .navigationTitle(Strings.title)
+            .navigationBarTitleDisplayMode(.large)
+            .onAppear { editedURL = serverURL }
+            .overlay(alignment: .bottom) { saveConfirmationOverlay }
+            .alert(Strings.changeServerTitle, isPresented: isConfirmingServer, presenting: pendingServerURL) { url in
+                Button(Strings.changeServerConfirm, role: .destructive) { applyServer(url) }
+                Button(Strings.cancel, role: .cancel) { editedURL = serverURL }
+            } message: { url in
+                Text(String(format: Strings.changeServerMessage, URL(string: url)?.host ?? url))
+            }
+    }
+
+    // MARK: - View Components
+
+    private var settingsList: some View {
         List {
             serverSection
             currentServerSection
@@ -104,30 +149,14 @@ struct SettingView: View {
             notificationsSection
             resetSection
         }
-        .listStyle(.insetGrouped)
-        .navigationTitle(Strings.title)
-        .navigationBarTitleDisplayMode(.large)
-        .onAppear {
-            editedURL = serverURL
-        }
-        .overlay(alignment: .bottom) {
-            if showSaveConfirmation {
-                savedConfirmationView
-            }
-        }
-        .alert(Strings.changeServerTitle, isPresented: isConfirmingServer, presenting: pendingServerURL) { url in
-            Button(Strings.changeServerConfirm, role: .destructive) { applyServer(url) }
-            Button(Strings.cancel, role: .cancel) { editedURL = serverURL }
-        } message: { url in
-            Text(String(format: Strings.changeServerMessage, URL(string: url)?.host ?? url))
-        }
     }
 
-    private var isConfirmingServer: Binding<Bool> {
-        Binding(get: { pendingServerURL != nil }, set: { if !$0 { pendingServerURL = nil } })
+    @ViewBuilder
+    private var saveConfirmationOverlay: some View {
+        if showSaveConfirmation {
+            savedConfirmationView
+        }
     }
-
-    // MARK: - View Components
 
     private var serverSection: some View {
         Section {
@@ -152,13 +181,15 @@ struct SettingView: View {
                         .onSubmit {
                             saveIfValid()
                         }
+                        .accessibilityLabel(Strings.serverURL)
+                        .accessibilityHint(Strings.serverURLHint)
                 }
                 .padding(.vertical, Layout.fieldVerticalPadding)
 
                 // Validation error
                 if !isValidURL && !editedURL.isEmpty {
                     Label(Strings.invalidURL, systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption)
+                        .font(Typography.caption)
                         .foregroundStyle(.red)
                 }
             }
@@ -176,6 +207,8 @@ struct SettingView: View {
                     }
                 }
                 .tint(.blue)
+                .accessibilityLabel(Strings.saveChanges)
+                .accessibilityHint(Strings.saveChangesHint)
             }
         } header: {
             Text(Strings.serverSection)
@@ -189,11 +222,11 @@ struct SettingView: View {
             HStack {
                 VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
                     Text(Strings.currentServer)
-                        .font(.subheadline)
+                        .font(Typography.subheadline)
                         .foregroundStyle(.secondary)
 
                     Text(serverURL)
-                        .font(.footnote)
+                        .font(Typography.footnote)
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -212,33 +245,7 @@ struct SettingView: View {
     private var biometricSection: some View {
         Section {
             if loginViewModel.isBiometricAvailable {
-                Toggle(isOn: Binding(
-                    get: { loginViewModel.isBiometricEnabled },
-                    set: { newValue in
-                        if newValue {
-                            loginViewModel.enableBiometricAuth()
-                        } else {
-                            loginViewModel.disableBiometricAuth()
-                        }
-                    }
-                )) {
-                    HStack(spacing: Layout.rowSpacing) {
-                        Image(systemName: loginViewModel.biometricType.iconName)
-                            .font(Typography.settingBody)
-                            .foregroundStyle(.blue)
-                            .frame(width: Layout.iconWidth)
-
-                        VStack(alignment: .leading, spacing: Layout.labelSpacing) {
-                            Text(loginViewModel.biometricType.displayName)
-                                .font(.body)
-
-                            Text(Strings.biometricAuth)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .tint(.pink)
+                biometricToggle
             } else {
                 HStack(spacing: Layout.rowSpacing) {
                     Image(systemName: "faceid")
@@ -247,7 +254,7 @@ struct SettingView: View {
                         .frame(width: Layout.iconWidth)
 
                     Text(Strings.biometricNotAvailable)
-                        .font(.subheadline)
+                        .font(Typography.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -260,56 +267,33 @@ struct SettingView: View {
         }
     }
 
+    private var biometricToggle: some View {
+        Toggle(isOn: biometricEnabled) {
+            HStack(spacing: Layout.rowSpacing) {
+                Image(systemName: loginViewModel.biometricType.iconName)
+                    .font(Typography.settingBody)
+                    .foregroundStyle(.blue)
+                    .frame(width: Layout.iconWidth)
+
+                VStack(alignment: .leading, spacing: Layout.labelSpacing) {
+                    Text(loginViewModel.biometricType.displayName)
+                        .font(Typography.body)
+
+                    Text(Strings.biometricAuth)
+                        .font(Typography.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .tint(.pink)
+        .accessibilityLabel(loginViewModel.biometricType.displayName)
+        .accessibilityHint(Strings.biometricDescription)
+    }
+
     private var notificationsSection: some View {
         Section {
             if hasDeviceToken {
-                Button {
-                    Task {
-                        await viewModel.sendTestPushNotification()
-                    }
-                } label: {
-                    HStack(spacing: Layout.rowSpacing) {
-                        Image(systemName: "bell.badge.fill")
-                            .font(Typography.settingBody)
-                            .foregroundStyle(.orange)
-                            .frame(width: Layout.iconWidth)
-
-                        VStack(alignment: .leading, spacing: Layout.labelSpacing) {
-                            Text(Strings.testPush)
-                                .font(.body)
-                                .foregroundStyle(.primary)
-
-                            if viewModel.isSendingPush {
-                                Text(Strings.sending)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            } else if let result = viewModel.pushTestResult {
-                                switch result {
-                                case .success:
-                                    Text(Strings.pushSent)
-                                        .font(.caption)
-                                        .foregroundStyle(.green)
-                                case .failure(let message):
-                                    Text(message)
-                                        .font(.caption)
-                                        .foregroundStyle(.red)
-                                }
-                            }
-                        }
-
-                        Spacer()
-
-                        if viewModel.isSendingPush {
-                            ProgressView()
-                                .scaleEffect(Layout.progressScale)
-                        }
-                    }
-                }
-                .disabled(viewModel.isSendingPush)
-                .onChange(of: viewModel.pushTestResult) { _, result in
-                    guard result == .success else { return }
-                    UINotificationFeedbackGenerator().notificationOccurred(.success)
-                }
+                testPushButton
             } else {
                 HStack(spacing: Layout.rowSpacing) {
                     Image(systemName: "bell.slash.fill")
@@ -318,7 +302,7 @@ struct SettingView: View {
                         .frame(width: Layout.iconWidth)
 
                     Text(Strings.pushNotAvailable)
-                        .font(.body)
+                        .font(Typography.body)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -326,6 +310,64 @@ struct SettingView: View {
             Text(Strings.notificationsSection)
         } footer: {
             Text(hasDeviceToken ? Strings.testPushDescription : Strings.pushNotAvailableDescription)
+        }
+    }
+
+    private var testPushButton: some View {
+        Button {
+            Task {
+                await viewModel.sendTestPushNotification()
+            }
+        } label: {
+            HStack(spacing: Layout.rowSpacing) {
+                Image(systemName: "bell.badge.fill")
+                    .font(Typography.settingBody)
+                    .foregroundStyle(.orange)
+                    .frame(width: Layout.iconWidth)
+
+                VStack(alignment: .leading, spacing: Layout.labelSpacing) {
+                    Text(Strings.testPush)
+                        .font(Typography.body)
+                        .foregroundStyle(.primary)
+
+                    pushStatusLabel
+                }
+
+                Spacer()
+
+                if viewModel.isSendingPush {
+                    ProgressView()
+                        .scaleEffect(Layout.progressScale)
+                }
+            }
+        }
+        .disabled(viewModel.isSendingPush)
+        .onChange(of: viewModel.pushTestResult) { _, result in
+            guard result == .success else { return }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+        .accessibilityLabel(Strings.testPush)
+        .accessibilityValue(pushStatusText)
+        .accessibilityHint(Strings.testPushDescription)
+    }
+
+    @ViewBuilder
+    private var pushStatusLabel: some View {
+        if viewModel.isSendingPush {
+            Text(Strings.sending)
+                .font(Typography.caption)
+                .foregroundStyle(.secondary)
+        } else if let result = viewModel.pushTestResult {
+            switch result {
+            case .success:
+                Text(Strings.pushSent)
+                    .font(Typography.caption)
+                    .foregroundStyle(.green)
+            case .failure(let message):
+                Text(message)
+                    .font(Typography.caption)
+                    .foregroundStyle(.red)
+            }
         }
     }
 
@@ -340,6 +382,8 @@ struct SettingView: View {
                 }
             }
             .disabled(serverURL == ServerConfiguration.defaultBaseURL)
+            .accessibilityLabel(Strings.resetToDefault)
+            .accessibilityHint(Strings.resetDescription)
         } footer: {
             Text(Strings.resetDescription)
         }
@@ -350,7 +394,7 @@ struct SettingView: View {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
             Text(Strings.saved)
-                .font(.subheadline)
+                .font(Typography.subheadline)
                 .fontWeight(.medium)
         }
         .padding(.horizontal, Layout.toastHorizontalPadding)

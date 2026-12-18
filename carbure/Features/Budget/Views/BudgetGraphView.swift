@@ -3,16 +3,11 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 31/10/2023.
-//  Refactored to MVVM: November 15, 2025
 //
 
 import SwiftUI
 
-/// Petit composant graphique affichant l'état d'un budget (anneau + infos).
-///
-/// Responsibilities:
-/// - Calculer et afficher la progression (ratio, couleurs d'alerte).
-/// - Fournir des labels accessibles pour VoiceOver.
+/// Ring showing how much of a budget is spent, in its alert colour, with its figures.
 struct BudgetGraphView: View {
     // MARK: - Properties
     let budget: Budget

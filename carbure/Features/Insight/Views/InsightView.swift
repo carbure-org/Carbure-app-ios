@@ -3,18 +3,14 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 29/10/2023.
-//  Refactored to MVVM: November 15, 2025
-//  Modernized: February 2026
 //
 
 import SwiftUI
 
-/// Vue affichant les insights du serveur, puis le mois en cases (`budget/trends`).
-///
-/// Visualisation :
-/// - Toutes les cases représentent les revenus (base verte)
-/// - Les premières cases sont bleues pour le budget planifié
-/// - Les premières cases sont rouges pour les dépenses
+/// The insights of the server, then the month drawn as squares (`budget/trends`):
+/// - the squares together stand for the income (green),
+/// - the first ones are blue up to the planned budget,
+/// - and red up to the spending.
 struct InsightView: View {
     // MARK: - Environment
 
@@ -80,17 +76,17 @@ struct InsightView: View {
         return scale
     }
 
-    /// Number of squares for CREDIT (total)
+    /// Squares of the income: all of them.
     private var creditSquareCount: Int {
-        max(1, squareCount(for: insightViewModel.totalCredit))
+        squareCount(for: insightViewModel.totalCredit)
     }
 
-    /// Number of squares for BUDGET-PLANIFIE
-    private var budgetPlanifieSquareCount: Int {
+    /// Squares of the planned budget, within the income.
+    private var plannedSquareCount: Int {
         squareCount(for: min(insightViewModel.totalPlannedBudget, insightViewModel.totalCredit))
     }
 
-    /// Number of squares for DEBIT
+    /// Squares of the spending, within the income.
     private var debitSquareCount: Int {
         squareCount(for: min(insightViewModel.totalDebit, insightViewModel.totalCredit))
     }
@@ -103,22 +99,31 @@ struct InsightView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Layout.sectionSpacing) {
-                if insightViewModel.hasInsights {
-                    insightBoxesSection
-                    creditVisualization
-                } else if insightViewModel.isLoading {
-                    loadingView
-                } else {
-                    emptyStateView
-                }
-            }
-            .frame(maxWidth: Layout.contentMaxWidth)
-            .padding()
-            .frame(maxWidth: .infinity)
+            content
+                .frame(maxWidth: Layout.contentMaxWidth)
+                .padding()
+                .frame(maxWidth: .infinity)
         }
         // No `.task`: it reloaded the current month and discarded the month selected
         // in `MainView`, which owns the date and reloads when it changes.
+    }
+
+    // MARK: - View Components
+
+    private var content: some View {
+        VStack(spacing: Layout.sectionSpacing) {
+            if insightViewModel.hasInsights {
+                insightBoxesSection
+                // Without income there is nothing to divide into squares
+                if creditSquareCount > 0 {
+                    creditVisualization
+                }
+            } else if insightViewModel.isLoading {
+                loadingView
+            } else {
+                emptyStateView
+            }
+        }
     }
 
     // MARK: - Insight Boxes Section
@@ -170,7 +175,7 @@ struct InsightView: View {
         let baseColor: Color = {
             if index < debitSquareCount {
                 return .red
-            } else if index < budgetPlanifieSquareCount {
+            } else if index < plannedSquareCount {
                 return .blue
             } else {
                 return .green
@@ -222,6 +227,8 @@ struct InsightView: View {
 // MARK: - Insight Box View
 
 struct InsightBoxView: View {
+    // MARK: - Properties
+
     let insight: Insight
 
     // MARK: - Constants
@@ -249,37 +256,43 @@ struct InsightBoxView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.contentSpacing) {
-            HStack(spacing: Layout.iconSpacing) {
-                Image(systemName: insight.displayIcon)
-                    .accessibilityHidden(true)
-                Text(insight.name)
-                    .lineLimit(1)
-                    .minimumScaleFactor(Layout.nameMinimumScale)
-            }
-            .font(Typography.insightName.bold())
-            .foregroundColor(insightColor)
-
-            Text(AmountFormatter.wholeCurrency(insight.amount))
-                .font(Typography.insightAmount)
-                .foregroundColor(.primary)
+            nameRow
+            amountText
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Layout.padding)
-        .background(
-            GlassPanel(
-                cornerRadius: Layout.cornerRadius,
-                tint: insightColor,
-                baseOpacity: Layout.baseOpacity,
-                trailingBaseOpacity: Layout.trailingBaseOpacity
-            )
-        )
-        .shadow(
-            color: insightColor.opacity(Layout.shadowOpacity),
-            radius: Layout.shadowRadius,
-            x: 0,
-            y: Layout.shadowOffset
-        )
+        .background(panel)
+        .shadow(color: insightColor.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius, x: 0, y: Layout.shadowOffset)
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - View Components
+
+    private var nameRow: some View {
+        HStack(spacing: Layout.iconSpacing) {
+            Image(systemName: insight.displayIcon)
+                .accessibilityHidden(true)
+            Text(insight.name)
+                .lineLimit(1)
+                .minimumScaleFactor(Layout.nameMinimumScale)
+        }
+        .font(Typography.insightName.bold())
+        .foregroundColor(insightColor)
+    }
+
+    private var amountText: some View {
+        Text(AmountFormatter.wholeCurrency(insight.amount))
+            .font(Typography.insightAmount)
+            .foregroundColor(.primary)
+    }
+
+    private var panel: some View {
+        GlassPanel(
+            cornerRadius: Layout.cornerRadius,
+            tint: insightColor,
+            baseOpacity: Layout.baseOpacity,
+            trailingBaseOpacity: Layout.trailingBaseOpacity
+        )
     }
 }
 

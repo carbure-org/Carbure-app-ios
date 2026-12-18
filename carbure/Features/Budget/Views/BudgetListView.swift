@@ -3,8 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 28/10/2023.
-//  Refactored to MVVM: November 15, 2025
-//  Modernized: February 2026
 //
 
 import SwiftUI
@@ -31,6 +29,7 @@ struct BudgetListView: View {
 
     private enum Strings {
         static let emptyState = NSLocalizedString("Select a budget line", comment: "Empty state")
+        static let openDetailsHint = NSLocalizedString("Tap to view details", comment: "Not pointed hint")
     }
 
     // MARK: - Computed Properties
@@ -61,6 +60,9 @@ struct BudgetListView: View {
 
     // MARK: - Body
 
+    /// A stack rather than a split view on iPhone: a collapsed split view made a
+    /// sub-category's back button close the whole column, skipping the parent budget;
+    /// a stack pops one level at a time.
     var body: some View {
         if isSideBySide {
             NavigationSplitView {
@@ -69,20 +71,18 @@ struct BudgetListView: View {
                 detailColumn
             }
         } else {
-            // A collapsed split view made a sub-category's back button close the whole
-            // column, skipping the parent budget; a stack pops one level at a time.
             NavigationStack {
                 budgetListContent
             }
         }
     }
 
+    // MARK: - View Components
+
     private var budgetListContent: some View {
         budgetList
             .background(Color(.systemGroupedBackground))
     }
-
-    // MARK: - View Components
 
     private var budgetList: some View {
         ScrollView {
@@ -105,6 +105,7 @@ struct BudgetListView: View {
                     .selectionHighlight(selectedBudgetId == budget.id, cornerRadius: Layout.rowCornerRadius)
             }
             .buttonStyle(PlainButtonStyle())
+            .accessibilityHint(Strings.openDetailsHint)
         } else {
             NavigationLink {
                 budgetDetail(for: budget)
@@ -113,6 +114,7 @@ struct BudgetListView: View {
                     .environmentObject(categoryViewModel)
             }
             .buttonStyle(PlainButtonStyle())
+            .accessibilityHint(Strings.openDetailsHint)
         }
     }
 
@@ -148,12 +150,11 @@ struct BudgetListView: View {
                 .font(.system(size: Layout.emptyIconSize))
                 .foregroundColor(.secondary)
             Text(Strings.emptyState)
-                .font(.headline)
+                .font(Typography.headline)
                 .foregroundColor(.secondary)
         }
         .accessibilityLabel(Strings.emptyState)
     }
-
 }
 
 // MARK: - Preview

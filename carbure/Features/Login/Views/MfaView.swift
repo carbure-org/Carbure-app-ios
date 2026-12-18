@@ -42,31 +42,37 @@ struct MfaView: View {
         static let codePlaceholder = NSLocalizedString("Code or recovery code", comment: "Two-factor code placeholder")
         static let verify = NSLocalizedString("Verify", comment: "Send the two-factor code")
         static let verifyHint = NSLocalizedString("Sends the code to the server", comment: "Verify accessibility hint")
+        static let copyKeyHint = NSLocalizedString("Copies the key to the clipboard", comment: "Copy the two-factor secret accessibility hint")
         static let cancel = NSLocalizedString("Cancel", comment: "Cancel button")
+        static let cancelHint = NSLocalizedString("Cancels the sign-in", comment: "Two-factor login cancel button accessibility hint")
     }
 
     // MARK: - Body
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: Layout.spacing) {
-                    header
-                    if challenge.kind == .enroll { enrollSection }
-                    codeField
-                    errorLabel
-                    verifyButton
-                }
-                .padding(Layout.padding)
-            }
-            .navigationTitle(Strings.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { cancelButton }
-            .onAppear { isCodeFocused = challenge.kind == .verify }
+            content
+                .navigationTitle(Strings.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { cancelButton }
+                .onAppear { isCodeFocused = challenge.kind == .verify }
         }
     }
 
     // MARK: - View Components
+
+    private var content: some View {
+        ScrollView {
+            VStack(spacing: Layout.spacing) {
+                header
+                if challenge.kind == .enroll { enrollSection }
+                codeField
+                errorLabel
+                verifyButton
+            }
+            .padding(Layout.padding)
+        }
+    }
 
     private var header: some View {
         VStack(spacing: Layout.sectionSpacing) {
@@ -94,10 +100,12 @@ struct MfaView: View {
 
                 if let url = challenge.otpauthURL {
                     Button(Strings.openApp) { openURL(url) }
+                        .accessibilityLabel(Strings.openApp)
                         .accessibilityHint(Strings.openAppHint)
                 }
                 Button(Strings.copyKey) { UIPasteboard.general.string = secret }
-                    .accessibilityHint(Strings.copyKey)
+                    .accessibilityLabel(Strings.copyKey)
+                    .accessibilityHint(Strings.copyKeyHint)
             }
         }
     }
@@ -117,6 +125,7 @@ struct MfaView: View {
             .padding(Layout.fieldPadding)
             .background(RoundedRectangle(cornerRadius: Layout.cornerRadius).fill(Color(.secondarySystemBackground)))
             .accessibilityLabel(Strings.codePlaceholder)
+            .accessibilityHint(Strings.verifyMessage)
     }
 
     @ViewBuilder
@@ -148,12 +157,15 @@ struct MfaView: View {
             )
         }
         .disabled(!viewModel.isMfaCodeValid || viewModel.isLoading)
+        .accessibilityLabel(Strings.verify)
         .accessibilityHint(Strings.verifyHint)
     }
 
     private var cancelButton: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button(Strings.cancel) { viewModel.cancelMfa() }
+                .accessibilityLabel(Strings.cancel)
+                .accessibilityHint(Strings.cancelHint)
         }
     }
 
@@ -188,6 +200,7 @@ struct RecoveryCodesView: View {
         static let title = NSLocalizedString("Recovery codes", comment: "Recovery codes title")
         static let message = NSLocalizedString("Keep these codes in a safe place. Each one lets you sign in once if you lose your phone. They will not be shown again.", comment: "Recovery codes message")
         static let copy = NSLocalizedString("Copy the codes", comment: "Copy the recovery codes")
+        static let copyHint = NSLocalizedString("Copies the codes to the clipboard", comment: "Copy the recovery codes accessibility hint")
         static let done = NSLocalizedString("I have kept them", comment: "Recovery codes kept button")
         static let doneHint = NSLocalizedString("Opens the app", comment: "Recovery codes kept accessibility hint")
     }
@@ -196,25 +209,34 @@ struct RecoveryCodesView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: Layout.spacing) {
-                    Text(Strings.message)
-                        .font(Typography.body)
-                        .multilineTextAlignment(.center)
-                    codesList
-                    Button(Strings.copy) { UIPasteboard.general.string = viewModel.recoveryCodes.joined(separator: "\n") }
-                        .accessibilityHint(Strings.copy)
-                    doneButton
-                }
-                .padding(Layout.padding)
-            }
-            .navigationTitle(Strings.title)
-            .navigationBarTitleDisplayMode(.inline)
+            content
+                .navigationTitle(Strings.title)
+                .navigationBarTitleDisplayMode(.inline)
         }
         .interactiveDismissDisabled()
     }
 
     // MARK: - View Components
+
+    private var content: some View {
+        ScrollView {
+            VStack(spacing: Layout.spacing) {
+                Text(Strings.message)
+                    .font(Typography.body)
+                    .multilineTextAlignment(.center)
+                codesList
+                copyButton
+                doneButton
+            }
+            .padding(Layout.padding)
+        }
+    }
+
+    private var copyButton: some View {
+        Button(Strings.copy) { UIPasteboard.general.string = viewModel.recoveryCodes.joined(separator: "\n") }
+            .accessibilityLabel(Strings.copy)
+            .accessibilityHint(Strings.copyHint)
+    }
 
     private var codesList: some View {
         VStack(spacing: Layout.codeSpacing) {
@@ -238,6 +260,7 @@ struct RecoveryCodesView: View {
                 .frame(height: Layout.buttonHeight)
                 .background(RoundedRectangle(cornerRadius: Layout.cornerRadius).fill(Color.pink))
         }
+        .accessibilityLabel(Strings.done)
         .accessibilityHint(Strings.doneHint)
     }
 }

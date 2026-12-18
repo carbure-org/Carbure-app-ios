@@ -45,7 +45,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        Logger.viewCycle.info("User tapped notification")
+        Logger.app.info("User tapped notification")
 
         // Handle notification tap here if needed
         completionHandler()
@@ -54,21 +54,21 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     // MARK: - Push Notification Registration
 
     private func registerForPushNotifications() {
-        Logger.viewCycle.info("Requesting push notification authorization...")
+        Logger.app.info("Requesting push notification authorization...")
 
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
             if let error = error {
-                Logger.viewCycle.error("Push notification authorization error: \(error.localizedDescription)")
+                Logger.app.error("Push notification authorization error: \(error.localizedDescription)")
                 return
             }
 
             if granted {
-                Logger.viewCycle.info("Push notification permission granted, registering for remote notifications...")
+                Logger.app.info("Push notification permission granted, registering for remote notifications...")
                 DispatchQueue.main.async {
                     UIApplication.shared.registerForRemoteNotifications()
                 }
             } else {
-                Logger.viewCycle.info("Push notification permission denied by user")
+                Logger.app.info("Push notification permission denied by user")
             }
         }
     }
@@ -79,7 +79,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         _ application: UIApplication,
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
-        Logger.viewCycle.info("APNs device token received")
+        Logger.app.info("APNs device token received")
         DeviceService.shared.updateDeviceToken(from: deviceToken)
     }
 
@@ -89,9 +89,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     ) {
         // This is expected on the iOS Simulator - push notifications don't work there
         #if targetEnvironment(simulator)
-        Logger.viewCycle.info("Push notifications not available on Simulator (expected)")
+        Logger.app.info("Push notifications not available on Simulator (expected)")
         #else
-        Logger.viewCycle.error("Failed to register for remote notifications: \(error.localizedDescription)")
+        Logger.app.error("Failed to register for remote notifications: \(error.localizedDescription)")
         #endif
     }
 }

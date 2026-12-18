@@ -3,7 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 05/11/2023.
-//  Refactored to modern SwiftUI: February 2026
 //
 
 import SwiftUI
@@ -75,12 +74,24 @@ struct MenuContentView: View {
         static let iconContainerSize: CGFloat = 36
         static let iconSize: CGFloat = 18
         static let appIconSize: CGFloat = 60
+        static let appIconCornerRadius: CGFloat = 14
+        static let appIconShadowOpacity: Double = 0.1
+        static let appIconShadowRadius: CGFloat = 4
+        static let appIconShadowY: CGFloat = 2
+        static let headerSpacing: CGFloat = 16
+        static let headerTextSpacing: CGFloat = 4
+        static let headerVerticalPadding: CGFloat = 8
+        static let itemSpacing: CGFloat = 14
+        static let itemIconCornerRadius: CGFloat = 8
+        static let itemVerticalPadding: CGFloat = 4
     }
 
     private enum Strings {
         static var appName: String { NSLocalizedString("Carbure", comment: "App name") }
         static var menuTitle: String { NSLocalizedString("Menu", comment: "Menu title") }
         static var close: String { NSLocalizedString("Close", comment: "Close button") }
+        static var closeHint: String { NSLocalizedString("Closes the menu", comment: "Menu close button accessibility hint") }
+        static var openItemHint: String { NSLocalizedString("Opens %@", comment: "Menu item accessibility hint, with the screen name") }
         static var menuDescription: String { NSLocalizedString("Take back control of your budget", comment: "App slogan in menu") }
         static var readOnlyAccount: String { NSLocalizedString("Read-only account", comment: "Menu header, role viewer") }
     }
@@ -96,47 +107,51 @@ struct MenuContentView: View {
             .listStyle(.insetGrouped)
             .navigationTitle(Strings.menuTitle)
             .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(Strings.close) {
-                        isShowing = false
-                    }
-                    .fontWeight(.semibold)
-                }
-            }
+            .toolbar { closeButton }
         }
     }
 
     // MARK: - View Components
 
+    private var closeButton: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(Strings.close) {
+                isShowing = false
+            }
+            .fontWeight(.semibold)
+            .accessibilityLabel(Strings.close)
+            .accessibilityHint(Strings.closeHint)
+        }
+    }
+
     private var headerSection: some View {
         Section {
-            HStack(spacing: 16) {
+            HStack(spacing: Layout.headerSpacing) {
                 appIconView
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Layout.headerTextSpacing) {
                     Text(Strings.appName)
-                        .font(.title2)
+                        .font(Typography.title2)
                         .fontWeight(.bold)
 
                     Text(Strings.menuDescription)
-                        .font(.subheadline)
+                        .font(Typography.subheadline)
                         .foregroundStyle(.secondary)
 
                     Text("v\(AppData.version()) (\(AppData.buildVersion()))")
-                        .font(.caption)
+                        .font(Typography.caption)
                         .foregroundStyle(.tertiary)
 
                     if userAccess.isReadOnly {
                         Label(Strings.readOnlyAccount, systemImage: "lock.fill")
-                            .font(.caption)
+                            .font(Typography.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 Spacer()
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, Layout.headerVerticalPadding)
         }
     }
 
@@ -152,8 +167,13 @@ struct MenuContentView: View {
             }
         }
         .frame(width: Layout.appIconSize, height: Layout.appIconSize)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+        .clipShape(RoundedRectangle(cornerRadius: Layout.appIconCornerRadius))
+        .shadow(
+            color: .black.opacity(Layout.appIconShadowOpacity),
+            radius: Layout.appIconShadowRadius,
+            x: 0,
+            y: Layout.appIconShadowY
+        )
     }
 
     private var menuSection: some View {
@@ -164,14 +184,16 @@ struct MenuContentView: View {
                 } label: {
                     menuItemLabel(for: destination)
                 }
+                .accessibilityLabel(destination.title)
+                .accessibilityHint(String(format: Strings.openItemHint, destination.title))
             }
         }
     }
 
     private func menuItemLabel(for destination: MenuDestination) -> some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Layout.itemSpacing) {
             ZStack {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: Layout.itemIconCornerRadius)
                     .fill(destination.color.gradient)
                     .frame(width: Layout.iconContainerSize, height: Layout.iconContainerSize)
 
@@ -181,9 +203,9 @@ struct MenuContentView: View {
             }
 
             Text(destination.title)
-                .font(.body)
+                .font(Typography.body)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Layout.itemVerticalPadding)
     }
 
     @ViewBuilder

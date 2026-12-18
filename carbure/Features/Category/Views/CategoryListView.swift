@@ -3,129 +3,165 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 14/11/2023.
-//  Refactored to MVVM: November 15, 2025
 //
 
 import SwiftUI
 import AudioToolbox
 
-/// Vue de sélection de catégorie utilisée pour recatégoriser une transaction.
+/// Category picker recategorizing a transaction.
 ///
-/// Responsibilities:
-/// - Afficher l'arbre de catégories (navigation parent/enfant).
-/// - Appliquer la catégorie sélectionnée à la transaction par callback.
+/// One level of the category tree per screen: a category with sub-categories opens
+/// them on a new screen (Back returns to its level), where the category itself can be
+/// picked too.
 struct CategoryListView: View {
+
     // MARK: - Properties
+
     let transaction: Transaction
-    @State var parentCategory: Int
-    var onComplete: (() -> Void)?
+    /// Category whose children are listed; `rootLevel` for the top-level categories.
+    let parentCategory: Int
+    /// Leaves the transaction once its new category is saved.
+    let onComplete: () -> Void
+
     @EnvironmentObject private var transactionViewModel: TransactionViewModel
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
     @Environment(\.dismiss) private var dismiss
-    
+
+    /// Refusal of the last recategorization, shown in an alert.
+    @State private var actionError: Error?
+    @State private var isSaving = false
+
     // MARK: - Constants
-    
-    private enum Layout {
-        static let listSpacing: CGFloat = 0
-    }
-    
-    // Typography tokens are centralized in Shared/Components/Typography.swift
-    
+
+    static let rootLevel = 0
+
     private enum Strings {
         static let emptyState = NSLocalizedString("No categories", comment: "Empty state when there are no categories")
+        static let showsChildren = NSLocalizedString("Shows subcategories", comment: "Accessibility hint when category has children")
+        static let selects = NSLocalizedString("Selects this category", comment: "Accessibility hint when selecting a category")
     }
-    
+
+    private enum Feedback {
+        /// The system keyboard click.
+        static let clickSound: SystemSoundID = 1104
+    }
+
     // MARK: - Computed Properties
-    
-    private var filteredCategories: [Category] {
+
+    private var categories: [Category] {
         categoryViewModel.categories
             .filter { $0.parent_category == parentCategory }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
-    
-    private var isEmpty: Bool {
-        filteredCategories.isEmpty
+
+    /// The category whose children are listed, itself selectable; `nil` at the top level.
+    private var parent: Category? {
+        parentCategory == Self.rootLevel ? nil : categoryViewModel.category(for: parentCategory)
     }
-    
+
+    /// Called once the category is saved: the top level pops the whole picker, the
+    /// deeper levels hand over to it.
+    private var finish: () -> Void {
+        guard parent == nil else { return onComplete }
+        return { [dismiss, onComplete] in
+            dismiss()
+            onComplete()
+        }
+    }
+
     // MARK: - Body
-    
-    /// Pushed inside the transaction's navigation stack: a split view here would nest
-    /// a second sidebar on iPad (on iPhone it collapsed to this same list).
+
     var body: some View {
-        listSection
+        Group {
+            if categories.isEmpty && parent == nil {
+                emptyStateView
+            } else {
+                categoryList
+            }
+        }
+        .navigationTitle(parent?.name ?? "")
+        .disabled(isSaving)
+        .errorAlert($actionError)
     }
-    
+
     // MARK: - View Components
-    
-    @ViewBuilder private var listSection: some View {
-        if isEmpty {
-            emptyStateView
-        } else {
-            List(filteredCategories) { category in
-                categoryButton(for: category)
+
+    private var categoryList: some View {
+        List {
+            if let parent {
+                selectButton(for: parent)
+            }
+            ForEach(categories) { category in
+                if categoryViewModel.hasChildren(category) {
+                    childrenLink(for: category)
+                } else {
+                    selectButton(for: category)
+                }
             }
         }
     }
-    
+
     private var emptyStateView: some View {
         Text(Strings.emptyState)
             .foregroundColor(.secondary)
             .padding()
-            .accessibilityLabel(Strings.emptyState)
     }
-    
-    private func categoryButton(for category: Category) -> some View {
-        Button(action: { onCategorySelected(category) }) {
-            Label(category.name, systemImage: category.displayIcon)
-                .font(Typography.categoryLabel)
-                .foregroundColor(categoryViewModel.swiftUIColor(for: category))
+
+    private func label(for category: Category) -> some View {
+        Label(category.name, systemImage: category.displayIcon)
+            .font(Typography.categoryLabel)
+            .foregroundColor(categoryViewModel.swiftUIColor(for: category))
+    }
+
+    private func selectButton(for category: Category) -> some View {
+        Button { select(category) } label: { label(for: category) }
+            .accessibilityLabel(category.name)
+            .accessibilityHint(Strings.selects)
+    }
+
+    private func childrenLink(for category: Category) -> some View {
+        NavigationLink {
+            CategoryListView(transaction: transaction, parentCategory: category.id, onComplete: finish)
+        } label: {
+            label(for: category)
         }
         .accessibilityLabel(category.name)
-        .accessibilityHint(categoryViewModel.hasChildren(category) ? NSLocalizedString("Shows subcategories", comment: "Accessibility hint when category has children") : NSLocalizedString("Selects this category", comment: "Accessibility hint when selecting a category"))
+        .accessibilityHint(Strings.showsChildren)
     }
-    
+
     // MARK: - Actions
-    
-    private func onCategorySelected(_ category: Category) {
-        if categoryViewModel.hasChildren(category) {
-            parentCategory = category.id
-        } else {
-            Task {
-                await transactionViewModel.updateCategory(for: transaction, categoryId: category.id)
+
+    /// Save the new category, and leave once the server accepted it.
+    private func select(_ category: Category) {
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            do {
+                try await transactionViewModel.updateCategory(for: transaction, categoryId: category.id)
                 playSuccessFeedback()
-                dismiss()
-                // Call completion to dismiss parent view (TransactionDetailView)
-                onComplete?()
+                finish()
+            } catch {
+                actionError = error
             }
         }
     }
 
     private func playSuccessFeedback() {
-        // Haptic feedback
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.success)
-
-        // System sound (keyboard click / tock sound)
-        AudioServicesPlaySystemSound(1104)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        AudioServicesPlaySystemSound(Feedback.clickSound)
     }
 }
 
 // MARK: - Preview
 
 #Preview("Root Categories") {
-    @Previewable @State var transaction = Transaction(
-        id: 1,
-        date: "2025-11-14",
-        rdate: "2025-11-14",
-        type: 0,
-        label: "Test",
-        category: 0,
-        amount: 10.0,
-        card: "Test",
-        pointed: 0
+    let transaction = Transaction(
+        id: 1, date: "2025-11-14", rdate: "2025-11-14", type: 0, label: "Test",
+        category: 0, amount: 10.0, card: "Test", pointed: 0
     )
-    
-    CategoryListView(transaction: transaction, parentCategory: 0)
-        .environmentObject(TransactionViewModel())
-        .environmentObject(CategoryViewModel())
+    NavigationStack {
+        CategoryListView(transaction: transaction, parentCategory: CategoryListView.rootLevel) {}
+    }
+    .environmentObject(TransactionViewModel())
+    .environmentObject(CategoryViewModel())
 }

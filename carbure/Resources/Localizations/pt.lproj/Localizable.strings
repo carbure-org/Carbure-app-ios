@@ -425,3 +425,24 @@
 "Card" = "Cartão";
 "Ready" = "Pronto";
 "Unknown category" = "Desconhecida";
+
+"The server sent an unexpected answer" = "O servidor enviou uma resposta inesperada";
+"Error" = "Erro";
+"Synchronization finished with errors" = "Sincronização concluída com erros";
+"Synchronization ended before completing" = "A sincronização parou antes de terminar";
+"Downloads the new transactions of your bank accounts" = "Transfere as novas transações das suas contas bancárias";
+"Enter the URL of your Carbure API server" = "Introduza o URL do seu servidor Carbure";
+"Signs in with your username and password" = "Inicia sessão com o seu utilizador e palavra-passe";
+"Copies the key to the clipboard" = "Copia a chave para a área de transferência";
+"Cancels the sign-in" = "Cancela o início de sessão";
+"Copies the codes to the clipboard" = "Copia os códigos para a área de transferência";
+"Goes back without logging out" = "Volta atrás sem terminar sessão";
+"Closes the menu" = "Fecha o menu";
+"Opens %@" = "Abre %@";
+"Saves the new server URL" = "Guarda o novo URL do servidor";
+"Reloads your history" = "Recarrega o seu histórico";
+"Shows or hides this series on the chart" = "Mostra ou oculta esta série no gráfico";
+"Shows the previous month" = "Mostra o mês anterior";
+"Shows the next month" = "Mostra o mês seguinte";
+"Hides the transactions already pointed" = "Oculta as transações já conferidas";
+"Switches to this tab" = "Muda para este separador";

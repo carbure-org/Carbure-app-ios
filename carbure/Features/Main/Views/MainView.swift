@@ -3,7 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 24/10/2023.
-//  Refactored to MVVM Clean: November 16, 2025
 //
 
 import SwiftUI
@@ -23,8 +22,11 @@ struct MainView: View {
 
     @State private var pointedFilter: Bool = false
     @State private var date = Date()
+    /// Load of the displayed month, cancelled when another month is chosen so that a
+    /// slower answer for the previous month cannot overwrite the new one.
+    @State private var monthLoad: Task<Void, Never>?
     @State private var showMenu = false
-    @State private var selectedTab: Int = 0
+    @State private var selectedTab: Int = Tab.transactions
     /// Detail shown next to the lists on iPad, kept here so it survives tab switches.
     @State private var selectedTransactionId: Int?
     @State private var selectedBudgetId: Int?
@@ -71,6 +73,13 @@ struct MainView: View {
         static let placeholderSpacing: CGFloat = 16
     }
 
+    /// Tags of the tabs, in the order of the tab bar.
+    private enum Tab {
+        static let transactions = 0
+        static let budget = 1
+        static let insights = 2
+    }
+
     private enum Timing {
         static let tabSpringResponse: Double = 0.3
         static let tabSpringDamping: Double = 0.7
@@ -85,6 +94,15 @@ struct MainView: View {
         static let demoBadge = NSLocalizedString("DEMO", comment: "Badge shown in the header while the demo mode is active")
         static let demoBadgeAccessibility = NSLocalizedString("Demo mode, sample data", comment: "Demo badge accessibility label")
         static let transactionPlaceholder = NSLocalizedString("Select a transaction", comment: "Detail placeholder when no transaction selected")
+        static let menu = NSLocalizedString("Menu", comment: "Menu accessibility label")
+        static let menuHint = NSLocalizedString("Opens the settings menu", comment: "Menu accessibility hint")
+        static let previousMonth = NSLocalizedString("Previous month", comment: "Previous month button")
+        static let previousMonthHint = NSLocalizedString("Shows the previous month", comment: "Previous month button accessibility hint")
+        static let nextMonth = NSLocalizedString("Next month", comment: "Next month button")
+        static let nextMonthHint = NSLocalizedString("Shows the next month", comment: "Next month button accessibility hint")
+        static let filter = NSLocalizedString("Filter pointed transactions", comment: "Filter accessibility label")
+        static let filterHint = NSLocalizedString("Hides the transactions already pointed", comment: "Pointed filter toggle accessibility hint")
+        static let tabHint = NSLocalizedString("Switches to this tab", comment: "Tab bar item accessibility hint")
     }
     
     // MARK: - Computed Properties
@@ -109,6 +127,18 @@ struct MainView: View {
     // MARK: - Body
 
     var body: some View {
+        screenLayout
+        // No `.task` here: `SplashScreenView` performs the initial load, and repeating
+        // it on appear used to fire a second round of requests for the same month.
+        .onChange(of: date) { _, _ in reloadMonth() }
+        .fullScreenCover(isPresented: $showMenu, onDismiss: reloadMonth) {
+            MenuContentView(isShowing: $showMenu)
+        }
+    }
+    
+    // MARK: - View Components
+
+    private var screenLayout: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 headerView
@@ -118,19 +148,7 @@ struct MainView: View {
             customTabBar
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tabBarHeight = $0 }
         }
-        // No `.task` here: `SplashScreenView` performs the initial load, and repeating
-        // it on appear used to fire a second round of requests for the same month.
-        .onChange(of: date) { _, _ in
-            Task {
-                await loadData()
-            }
-        }
-        .fullScreenCover(isPresented: $showMenu) {
-            MenuContentView(isShowing: $showMenu)
-        }
     }
-    
-    // MARK: - View Components
     
     /// The month stays centered on the screen whatever the widths of the side controls.
     private var headerView: some View {
@@ -152,8 +170,8 @@ struct MainView: View {
                 .font(.system(size: Layout.iconSize))
                 .padding(Layout.buttonPadding)
         }
-        .accessibilityLabel(NSLocalizedString("Menu", comment: "Menu accessibility label"))
-        .accessibilityHint(NSLocalizedString("Opens the settings menu", comment: "Menu accessibility hint"))
+        .accessibilityLabel(Strings.menu)
+        .accessibilityHint(Strings.menuHint)
     }
     
     private var navigationControls: some View {
@@ -169,7 +187,8 @@ struct MainView: View {
             Label("", systemImage: SystemImage.arrowLeft)
         }
         .opacity(Layout.opacity)
-        .accessibilityLabel(NSLocalizedString("Previous month", comment: "Previous month button"))
+        .accessibilityLabel(Strings.previousMonth)
+        .accessibilityHint(Strings.previousMonthHint)
     }
     
     private var dateLabel: some View {
@@ -199,14 +218,16 @@ struct MainView: View {
             Label("", systemImage: SystemImage.arrowRight)
         }
         .opacity(Layout.opacity)
-        .accessibilityLabel(NSLocalizedString("Next month", comment: "Next month button"))
+        .accessibilityLabel(Strings.nextMonth)
+        .accessibilityHint(Strings.nextMonthHint)
     }
     
     private var filterToggle: some View {
         Toggle("", isOn: $pointedFilter)
             .labelsHidden()
             .toggleStyle(SwitchToggleStyle(tint: .orange))
-            .accessibilityLabel(NSLocalizedString("Filter pointed transactions", comment: "Filter accessibility label"))
+            .accessibilityLabel(Strings.filter)
+            .accessibilityHint(Strings.filterHint)
             .accessibilityValue(pointedFilter ? Strings.filterOn : Strings.filterOff)
             .onChange(of: pointedFilter) { _, newValue in
                 transactionViewModel.filterPointed = newValue
@@ -216,13 +237,13 @@ struct MainView: View {
     private var tabContent: some View {
         Group {
             switch selectedTab {
-            case 0:
+            case Tab.transactions:
                 transactionsTab
-            case 1:
+            case Tab.budget:
                 BudgetListView(pointedFilter: $pointedFilter, date: $date, selectedBudgetId: $selectedBudgetId)
                     .environmentObject(budgetViewModel)
                     .environmentObject(categoryViewModel)
-            case 2:
+            case Tab.insights:
                 InsightView()
                     .environmentObject(insightViewModel)
             default:
@@ -243,13 +264,13 @@ struct MainView: View {
     @ViewBuilder private var transactionsTab: some View {
         if horizontalSizeClass == .regular {
             NavigationSplitView {
-                TransactionView(pointedFilter: $pointedFilter, categoryId: -1, selection: $selectedTransactionId)
+                TransactionView(pointedFilter: $pointedFilter, categoryId: TransactionViewModel.allCategories, selection: $selectedTransactionId)
             } detail: {
                 transactionDetail
             }
         } else {
             NavigationStack {
-                TransactionView(pointedFilter: $pointedFilter, categoryId: -1)
+                TransactionView(pointedFilter: $pointedFilter, categoryId: TransactionViewModel.allCategories)
             }
         }
     }
@@ -286,21 +307,21 @@ struct MainView: View {
                 icon: SystemImage.transactions,
                 iconFilled: SystemImage.transactions,
                 title: Strings.transactionsTab(transactionCount),
-                tag: 0
+                tag: Tab.transactions
             )
 
             tabBarItem(
                 icon: SystemImage.budgetGauge,
                 iconFilled: SystemImage.budgetGauge,
                 title: Strings.budgetTab,
-                tag: 1
+                tag: Tab.budget
             )
 
             tabBarItem(
                 icon: SystemImage.insights,
                 iconFilled: SystemImage.insights,
                 title: Strings.insightsTab,
-                tag: 2
+                tag: Tab.insights
             )
         }
         .padding(Layout.tabPillInset)
@@ -387,6 +408,8 @@ struct MainView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
+        .accessibilityLabel(title)
+        .accessibilityHint(Strings.tabHint)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityRemoveTraits(isSelected ? [] : .isSelected)
     }
@@ -394,13 +417,13 @@ struct MainView: View {
     // MARK: - Actions
     
     private func previousMonth() {
-        if let newDate = Calendar.current.date(byAdding: .month, value: -1, to: date) {
+        if let newDate = Calendar.gregorian.date(byAdding: .month, value: -1, to: date) {
             date = newDate
         }
     }
 
     private func nextMonth() {
-        if let newDate = Calendar.current.date(byAdding: .month, value: 1, to: date) {
+        if let newDate = Calendar.gregorian.date(byAdding: .month, value: 1, to: date) {
             date = newDate
         }
     }
@@ -409,17 +432,17 @@ struct MainView: View {
         showMenu.toggle()
     }
     
-    private func loadData() async {
-        // Load from shared ViewModels
-        async let transactionsTask: () = transactionViewModel.loadTransactions(for: date)
-        async let budgetsTask: () = budgetViewModel.loadBudgets(for: date)
-        async let insightsTask: () = insightViewModel.loadInsights(for: date)
-        
-        await transactionsTask
-        await budgetsTask
-        await insightsTask
-        
-        // No need to update bindings! ViewModels are @Published and shared via @EnvironmentObject
+    /// Load the displayed month again: after a month change, and when the menu closes
+    /// as a bank synchronization may have brought new transactions.
+    private func reloadMonth() {
+        monthLoad?.cancel()
+        let month = date
+        monthLoad = Task {
+            async let transactions: () = transactionViewModel.loadTransactions(for: month)
+            async let budgets: () = budgetViewModel.loadBudgets(for: month)
+            async let insights: () = insightViewModel.loadInsights(for: month)
+            _ = await (transactions, budgets, insights)
+        }
     }
 }
 

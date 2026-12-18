@@ -3,7 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 09/12/2023.
-//  Refactored: February 2026
 //
 
 import Foundation
@@ -46,7 +45,7 @@ final class LoginViewModel: ObservableObject {
 
     // MARK: - Properties
 
-    private let networkService = CarbureNetworkService.shared
+    private let networkService: CarbureNetworkService
     private let keychainService = KeychainService.shared
     private let biometricService = BiometricAuthService.shared
     /// Store holding the server URL and the last username.
@@ -67,6 +66,9 @@ final class LoginViewModel: ObservableObject {
 
     /// Credentials of a login waiting for its second factor, saved once it succeeds.
     private var pendingCredentials: (username: String, password: String, remember: Bool)?
+    /// Set by a logout: the login screen then waits for the user instead of asking for
+    /// Face ID at once, which would sign them back in.
+    private var hasSignedOut = false
 
     // MARK: - Computed Properties
 
@@ -112,10 +114,21 @@ final class LoginViewModel: ObservableObject {
         isBiometricEnabled && isBiometricAvailable && keychainService.hasStoredCredentials
     }
 
+    /// Whether the login screen asks for the biometric login as it appears: at launch,
+    /// not after a logout, and not before a server link opened with the app is confirmed.
+    var shouldStartBiometricLogin: Bool {
+        canUseBiometricLogin && !hasSignedOut && pendingServerLink == nil
+    }
+
     // MARK: - Initialization
 
-    init(defaults: UserDefaults = .standard) {
+    /// - Parameters:
+    ///   - defaults: Store of the server URL and the last username.
+    ///   - networkService: The shared service in the app, one answered by a stubbed
+    ///     server in the tests.
+    init(defaults: UserDefaults = .standard, networkService: CarbureNetworkService = .shared) {
         self.defaults = defaults
+        self.networkService = networkService
         loadServerURL()
         loadUsername()
         isAuthenticated = networkService.isAuthenticated
@@ -172,12 +185,10 @@ final class LoginViewModel: ObservableObject {
         isLoading = false
     }
 
-    /// Give up the second factor and go back to the login form.
+    /// Give up the second factor and go back to the login form, without its error.
     func cancelMfa() {
-        mfaChallenge = nil
-        mfaCode = ""
-        pendingCredentials = nil
-        networkService.logout()
+        endMfa()
+        errorMessage = nil
     }
 
     /// The user has kept his recovery codes: open the session.
@@ -235,7 +246,7 @@ final class LoginViewModel: ObservableObject {
                 errorMessage = biometricError.localizedDescription
             }
         } catch {
-            handleLoginError(error)
+            handleLoginError(error, usedStoredCredentials: true)
         }
 
         isLoading = false
@@ -251,7 +262,7 @@ final class LoginViewModel: ObservableObject {
             try await networkService.startDemoSession()
             isAuthenticated = true
         } catch {
-            Logger.viewCycle.error("Demo session failed: \(error.localizedDescription)")
+            Logger.app.error("Demo session failed: \(error.localizedDescription)")
             errorMessage = NSLocalizedString("The demo server is not available. Please try again later", comment: "Demo server error")
         }
         isLoading = false
@@ -284,7 +295,7 @@ final class LoginViewModel: ObservableObject {
             let health = try await networkService.fetchHealth(of: testedURL)
             result = health.requiresUpdate(of: AppData.version()) ? .updateRequired : .reachable(version: health.version ?? "")
         } catch {
-            Logger.viewCycle.error("Server test failed: \(error.localizedDescription)")
+            Logger.app.error("Server test failed: \(error.localizedDescription)")
             result = .unreachable
         }
         // The URL may have been edited while the server was answering
@@ -340,16 +351,23 @@ final class LoginViewModel: ObservableObject {
         pendingServerLink = nil
     }
 
-    /// Logout and clear session.
+    /// End the session. The saved credentials are kept for the next biometric login.
     func logout() {
         networkService.logout()
         isAuthenticated = false
+        hasSignedOut = true
         password = ""
-
-        // Don't delete Keychain credentials - keep them for biometric login
     }
 
     // MARK: - Private Methods
+
+    /// Forget the login waiting for its second factor.
+    private func endMfa() {
+        mfaChallenge = nil
+        mfaCode = ""
+        pendingCredentials = nil
+        networkService.logout()
+    }
 
     /// Open the session, or ask the code of the second factor.
     private func handle(_ result: LoginResult, username: String, password: String, remember: Bool) {
@@ -402,10 +420,10 @@ final class LoginViewModel: ObservableObject {
             mfaCode = ""
         case ServerError.Status.forbidden:
             errorMessage = NSLocalizedString("The login has expired. Please sign in again", comment: "Two-factor challenge expired")
-            cancelMfa()
+            endMfa()
         default:
             handleLoginError(error)
-            if serverError.statusCode == ServerError.Status.locked { cancelMfa() }
+            if serverError.statusCode == ServerError.Status.locked { endMfa() }
         }
     }
 
@@ -436,60 +454,41 @@ final class LoginViewModel: ObservableObject {
         ServerConfiguration.isValidServerURL(urlString)
     }
 
-    private func handleLoginError(_ error: Error) {
-        if let loginError = error as? LoginError {
+    /// Show why the login failed.
+    /// - Parameter usedStoredCredentials: The login used the credentials saved for the
+    ///   biometric login: refused, they are outdated and forgotten. A password typed
+    ///   wrong in the form leaves them untouched.
+    private func handleLoginError(_ error: Error, usedStoredCredentials: Bool = false) {
+        switch error {
+        case let loginError as LoginError:
             errorMessage = loginError.errorDescription
-            return
-        }
-        if let serverError = error as? ServerError {
-            handleServerError(serverError)
-            return
-        }
-        if let afError = error.asAFError {
-            switch afError {
-            case .responseValidationFailed(let reason):
-                switch reason {
-                case .unacceptableStatusCode(let code):
-                    if code == 401 {
-                        errorMessage = NSLocalizedString("Invalid username or password", comment: "Authentication error")
-                        // Clear stored credentials if they're invalid
-                        if isBiometricEnabled {
-                            keychainService.deleteCredentials()
-                        }
-                    } else if code == 404 {
-                        errorMessage = NSLocalizedString("Server not found. Please check the URL", comment: "Server not found error")
-                    } else {
-                        errorMessage = NSLocalizedString("Server error. Please try again later", comment: "Server error")
-                    }
-                default:
-                    errorMessage = NSLocalizedString("Connection error. Please try again", comment: "Connection error")
-                }
-            case .sessionTaskFailed:
+        case let serverError as ServerError:
+            if serverError.statusCode == ServerError.Status.unauthorized && usedStoredCredentials {
+                keychainService.deleteCredentials()
+            }
+            errorMessage = Self.message(for: serverError)
+        default:
+            // No answer of the server: unreachable, or an answer the app cannot read
+            if case .sessionTaskFailed = error.asAFError {
                 errorMessage = NSLocalizedString("Unable to connect to server. Please check the URL and your connection", comment: "Connection failed error")
-            default:
+            } else {
                 errorMessage = error.localizedDescription
             }
-        } else {
-            errorMessage = error.localizedDescription
         }
     }
 
-    private func handleServerError(_ error: ServerError) {
+    private static func message(for error: ServerError) -> String {
         switch error.statusCode {
         case ServerError.Status.unauthorized:
-            errorMessage = NSLocalizedString("Invalid username or password", comment: "Authentication error")
-            // Clear stored credentials if they're invalid
-            if isBiometricEnabled {
-                keychainService.deleteCredentials()
-            }
+            return NSLocalizedString("Invalid username or password", comment: "Authentication error")
         case ServerError.Status.locked:
-            errorMessage = NSLocalizedString("Account locked after too many failed attempts. Ask an administrator to unlock it", comment: "Account locked error")
+            return NSLocalizedString("Account locked after too many failed attempts. Ask an administrator to unlock it", comment: "Account locked error")
         case ServerError.Status.forbidden:
-            errorMessage = error.message ?? NSLocalizedString("Server error. Please try again later", comment: "Server error")
+            return error.message ?? NSLocalizedString("Server error. Please try again later", comment: "Server error")
         case ServerError.Status.notFound:
-            errorMessage = NSLocalizedString("Server not found. Please check the URL", comment: "Server not found error")
+            return NSLocalizedString("Server not found. Please check the URL", comment: "Server not found error")
         default:
-            errorMessage = NSLocalizedString("Server error. Please try again later", comment: "Server error")
+            return NSLocalizedString("Server error. Please try again later", comment: "Server error")
         }
     }
 }

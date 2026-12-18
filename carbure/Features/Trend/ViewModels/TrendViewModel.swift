@@ -5,7 +5,6 @@
 //  Created by Ludovic Toinel on September 2026.
 //
 
-import Foundation
 import SwiftUI
 import Combine
 
@@ -104,14 +103,14 @@ final class TrendViewModel: ObservableObject {
 
     @Published private(set) var trends: [MonthlyTrend] = []
     @Published private(set) var isLoading = false
-    @Published private(set) var progress: Double = 0
+    /// Error of the last load.
     @Published private(set) var error: Error?
     /// Series currently plotted. All of them by default.
     @Published var visibleSeries: Set<TrendSeries> = Set(TrendSeries.allCases)
 
     // MARK: - Properties
 
-    private let dataManager = CarbureDataManager.shared
+    private let dataManager: CarbureDataManager
     private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Computed Properties
@@ -236,16 +235,19 @@ final class TrendViewModel: ObservableObject {
 
     // MARK: - Initialization
 
-    init() {
-        setupObservers()
+    /// - Parameter dataManager: The shared data in the app, another one in the tests.
+    init(dataManager: CarbureDataManager = .shared) {
+        self.dataManager = dataManager
+        // Emptied when the session ends, so the next session loads its own period.
+        dataManager.$monthlyTrends
+            .sink { [weak self] in self?.trends = $0 }
+            .store(in: &cancellables)
     }
 
     // MARK: - Public Methods
 
-    /// Load the period, unless it is already in memory.
-    ///
-    /// This costs one request per month, so it is not repeated every time the screen
-    /// appears; use `refresh()` to force a reload.
+    /// Load the period, unless it is already in memory: it is not repeated every time
+    /// the screen appears; `refresh()` forces a reload.
     func loadIfNeeded() async {
         guard trends.isEmpty, !isLoading else { return }
         await refresh()
@@ -254,11 +256,13 @@ final class TrendViewModel: ObservableObject {
     /// Reload every month of the period.
     func refresh() async {
         isLoading = true
-        error = nil
-        await dataManager.loadMonthlyTrends(monthCount: Self.monthCount)
-        trends = dataManager.monthlyTrends
-        error = dataManager.error
-        isLoading = false
+        defer { isLoading = false }
+        do {
+            try await dataManager.loadMonthlyTrends(monthCount: Self.monthCount)
+            error = nil
+        } catch where !error.isCancellation {
+            self.error = error
+        } catch {}
     }
 
     /// Show or hide a series on the chart, keeping at least one visible.
@@ -285,21 +289,5 @@ final class TrendViewModel: ObservableObject {
         let months = populatedTrends
         guard !months.isEmpty else { return 0 }
         return months.reduce(0) { $0 + $1[keyPath: keyPath] } / Double(months.count)
-    }
-
-    private func setupObservers() {
-        trends = dataManager.monthlyTrends
-
-        dataManager.$monthlyTrends
-            .sink { [weak self] newTrends in
-                self?.trends = newTrends
-            }
-            .store(in: &cancellables)
-
-        dataManager.$trendProgress
-            .sink { [weak self] newProgress in
-                self?.progress = newProgress
-            }
-            .store(in: &cancellables)
     }
 }

@@ -3,7 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 30/10/2023.
-//  Refactored to MVVM: November 15, 2025
 //
 
 import Foundation
@@ -36,8 +35,11 @@ struct Budget: Codable, Identifiable, Hashable {
         budget > 0 && consummed > budget
     }
     
-    /// Check if budget is warning (>80%)
+    /// Consumption (in %) beyond which a budget is near its limit.
+    static let warningProgress: Double = 80
+
+    /// Whether a defined budget is near its limit without being exceeded yet.
     var isWarning: Bool {
-        progress > 80 && !isExceeded
+        budget > 0 && progress > Self.warningProgress && !isExceeded
     }
 }

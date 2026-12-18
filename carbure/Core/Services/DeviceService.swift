@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import UIKit
 import OSLog
 
 /// Service for managing device information and push notification tokens.
@@ -34,11 +33,6 @@ final class DeviceService {
         }
     }
 
-    /// The device model name (e.g., "iPhone 15 Pro").
-    var deviceName: String {
-        UIDevice.current.model
-    }
-
     /// The device model identifier (e.g., "iPhone16,1").
     var deviceModelIdentifier: String {
         var systemInfo = utsname()
@@ -51,19 +45,12 @@ final class DeviceService {
         return identifier
     }
 
-   
-    /// Device information dictionary for API calls.
-    var deviceInfo: [String: String] {
-        [
-            "name": deviceModelIdentifier,
-            "deviceToken": deviceToken ?? ""
-        ]
-    }
-
     // MARK: - Initialization
 
     private init() {
         if let legacyToken = UserDefaults.standard.string(forKey: Keys.legacyDeviceToken) {
+            // `didSet` does not run in an initializer: the token is moved explicitly
+            KeychainService.shared.deviceToken = legacyToken
             UserDefaults.standard.removeObject(forKey: Keys.legacyDeviceToken)
             deviceToken = legacyToken
         } else {

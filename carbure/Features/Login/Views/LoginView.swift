@@ -27,6 +27,11 @@ struct LoginView: View {
 
     // MARK: - Constants
 
+    private enum Timing {
+        /// Pause before the automatic Face ID prompt, once the screen is shown.
+        static let biometricDelay: Duration = .milliseconds(500)
+    }
+
     private enum Layout {
         static let appIconSize: CGFloat = 80
         static let biometricIconSize: CGFloat = 32
@@ -141,17 +146,7 @@ struct LoginView: View {
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
-        .onAppear {
-            // Auto-trigger biometric if available
-            if viewModel.canUseBiometricLogin {
-                Task {
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                    // A server link opened with the app is confirmed first
-                    guard viewModel.pendingServerLink == nil, viewModel.canUseBiometricLogin else { return }
-                    await viewModel.loginWithBiometrics()
-                }
-            }
-        }
+        .task { await startBiometricLogin() }
     }
 
     // MARK: - View Components
@@ -510,6 +505,14 @@ struct LoginView: View {
         guard viewModel.isServerURLValid else { return }
         withAnimation(.easeInOut) { showsServerSettings = false }
         focusedField = viewModel.username.isEmpty ? .username : .password
+    }
+
+    /// Ask for Face ID once the screen has settled, at launch only (not after a logout).
+    private func startBiometricLogin() async {
+        guard viewModel.shouldStartBiometricLogin else { return }
+        try? await Task.sleep(for: Timing.biometricDelay)
+        guard viewModel.shouldStartBiometricLogin else { return }
+        await viewModel.loginWithBiometrics()
     }
 }
 

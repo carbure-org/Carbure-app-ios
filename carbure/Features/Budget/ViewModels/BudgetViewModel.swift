@@ -149,7 +149,10 @@ final class BudgetViewModel: ObservableObject {
     
     /// Choose a color for UI based on budget progress.
     func progressColor(for budget: Budget) -> Color {
-        if budget.isExceeded {
+        if budget.budget <= 0 {
+            // Without a budget, nothing to judge: the color of the category
+            return categoryColor(for: budget)
+        } else if budget.isExceeded {
             return .red
         } else if budget.isWarning {
             return .orange

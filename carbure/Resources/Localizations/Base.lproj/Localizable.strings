@@ -411,3 +411,8 @@
 
 /* Demo server */
 "The demo server is not available. Please try again later" = "The demo server is not available. Please try again later";
+
+/* Read-only member (role viewer) */
+"Read-only account" = "Read-only account";
+"Read-only account: you can view, not change" = "Read-only account: you can view, not change";
+"Your account is read-only: ask an administrator to change your role" = "Your account is read-only: ask an administrator to change your role";

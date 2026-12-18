@@ -27,6 +27,7 @@ struct BudgetDetailView: View {
     @State private var showPopup = false
     @State private var graphExpanded = true
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var userAccess = UserAccess.shared
 
     // MARK: - Constants
 
@@ -133,9 +134,17 @@ struct BudgetDetailView: View {
                 toggleChevronInline
             }
             Spacer()
-            gearButton
+            if userAccess.isReadOnly {
+                // Keeps the chevron centred without the editor of a read-only member
+                Color.clear.frame(width: Layout.buttonContainerSize, height: Layout.buttonContainerSize)
+            } else {
+                gearButton
+            }
         }
         .padding(Layout.headerPadding)
+        .onChange(of: userAccess.isReadOnly) { _, readOnly in
+            if readOnly { showPopup = false }
+        }
     }
 
     private var backButton: some View {

@@ -17,6 +17,7 @@ struct TransactionDetailView: View {
     @EnvironmentObject private var transactionViewModel: TransactionViewModel
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var userAccess = UserAccess.shared
     @Environment(\.tabBarClearance) private var tabBarClearance
 
     init(transaction: Transaction) {
@@ -272,10 +273,16 @@ struct TransactionDetailView: View {
 
     // MARK: - Action Buttons
 
+    /// The actions that write, replaced by a notice for a read-only member.
+    @ViewBuilder
     private var actionButtons: some View {
-        HStack(spacing: Layout.cardSpacing) {
-            categorizeButton
-            pointButton
+        if userAccess.isReadOnly {
+            ReadOnlyNotice()
+        } else {
+            HStack(spacing: Layout.cardSpacing) {
+                categorizeButton
+                pointButton
+            }
         }
     }
 

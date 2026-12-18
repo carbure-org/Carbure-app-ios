@@ -50,14 +50,19 @@ final class ThemeViewModel: ObservableObject {
     }
 
     /// Read the theme of the user profile; a profile without theme keeps the current one.
-    func refresh() async {
-        guard networkService.isAuthenticated else { return }
+    ///
+    /// - Returns: The profile read, `nil` when it could not be loaded.
+    @discardableResult
+    func refresh() async -> UserProfile? {
+        guard networkService.isAuthenticated else { return nil }
         do {
             let profile = try await networkService.fetchProfile()
             userId = profile.id
             if let profileTheme = profile.theme { apply(profileTheme) }
+            return profile
         } catch {
             Logger.viewCycle.error("Theme of the profile not loaded: \(error.localizedDescription)")
+            return nil
         }
     }
 

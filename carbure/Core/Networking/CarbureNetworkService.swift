@@ -465,7 +465,7 @@ final class CarbureNetworkService: @unchecked Sendable {
                     continuation.resume()
                 case .failure(let error):
                     Logger.viewCycle.error("Error pointing transaction: \(error.localizedDescription)")
-                    continuation.resume(throwing: error)
+                    continuation.resume(throwing: Self.writeFailure(response.response, response.data, error))
                 }
             }
         }
@@ -501,7 +501,7 @@ final class CarbureNetworkService: @unchecked Sendable {
                     continuation.resume()
                 case .failure(let error):
                     Logger.viewCycle.error("Error updating category: \(error.localizedDescription)")
-                    continuation.resume(throwing: error)
+                    continuation.resume(throwing: Self.writeFailure(response.response, response.data, error))
                 }
             }
         }
@@ -542,7 +542,7 @@ final class CarbureNetworkService: @unchecked Sendable {
                     continuation.resume()
                 case .failure(let error):
                     Logger.viewCycle.error("Error creating budget: \(error.localizedDescription)")
-                    continuation.resume(throwing: error)
+                    continuation.resume(throwing: Self.writeFailure(response.response, response.data, error))
                 }
             }
         }
@@ -619,6 +619,14 @@ final class CarbureNetworkService: @unchecked Sendable {
     }
 
     // MARK: - Helper Methods
+
+    /// The error of a refused write: the server's when it answered, which turns the app
+    /// read-only on a `403 read_only`.
+    private static func writeFailure(_ response: HTTPURLResponse?, _ data: Data?, _ error: Error) -> Error {
+        let failure = ServerError(response: response, data: data) ?? error
+        UserAccess.report(failure)
+        return failure
+    }
     
     /// Build query parameters for month/year from a Date.
     private func dateParameters(from date: Date) -> Parameters {

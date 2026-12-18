@@ -427,3 +427,6 @@
 "Unknown category" = "Unknown";
 
 "The server sent an unexpected answer" = "The server sent an unexpected answer";
+"Error" = "Error";
+"Synchronization finished with errors" = "Synchronization finished with errors";
+"Synchronization ended before completing" = "Synchronization ended before completing";

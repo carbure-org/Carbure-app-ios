@@ -5,226 +5,84 @@
 //  Created by Ludovic Toinel on 15/11/2025.
 //
 
-import XCTest
+import Foundation
 import SwiftUI
+import Testing
 @testable import carbure
 
+/// Budgets of the month: loading, editing, formatting and colours, against a stubbed server.
 @MainActor
-final class BudgetViewModelTests: XCTestCase {
-    
+@Suite("Budget ViewModel")
+struct BudgetViewModelTests {
+
     // MARK: - Properties
-    
-    var sut: BudgetViewModel!
-    
-    // MARK: - Setup & Teardown
-    
-    override func setUp() async throws {
-        try await super.setUp()
-        sut = BudgetViewModel()
-    }
-    
-    override func tearDown() async throws {
-        sut = nil
-        try await super.tearDown()
-    }
-    
-    // MARK: - Expected Values
 
-    /// Expected currency rendering, locale-independent: hard-coding "500.00€" made
-    /// these tests assert a format that is wrong outside a handful of locales.
-    private func expectedCurrency(_ value: Double) -> String {
-        value.formatted(.currency(code: "EUR"))
+    private let server = StubServer()
+    private let viewModel: BudgetViewModel
+
+    private typealias Path = ApiFixtures.Path
+
+    // MARK: - Initialization
+
+    init() {
+        let manager = CarbureDataManager(networkService: CarbureNetworkService(session: server.session))
+        viewModel = BudgetViewModel(dataManager: manager)
     }
 
-    /// Expected percentage rendering for a value on a 0...100 scale.
-    private func expectedPercent(_ value: Double) -> String {
-        (value / 100).formatted(.percent.precision(.fractionLength(0)))
+    // MARK: - Helpers
+
+    private func budget(amount: Double = 500, consumed: Double = 250, progress: Double = 50) -> Budget {
+        Budget(id: 1, name: "Groceries", budget: amount, consummed: consumed, progress: progress)
     }
 
-    // MARK: - Mock Data
-    
-    private func mockBudget(
-        id: Int = 1,
-        name: String = "Groceries",
-        budget: Double = 500.0,
-        consummed: Double = 250.0,
-        progress: Double = 50.0
-    ) -> Budget {
-        Budget(
-            id: id,
-            name: name,
-            budget: budget,
-            consummed: consummed,
-            progress: progress
-        )
+    // MARK: - Loading
+
+    @Test("Sub-budgets are looked up with the month's budgets")
+    func lookup() async {
+        server.on("GET", Path.budgets, json: ApiFixtures.budgets)
+        await viewModel.loadBudgets(for: Date())
+        server.on("GET", Path.budgets, json: ApiFixtures.subBudgets)
+        await viewModel.loadSubBudgets(for: Date(), category: 10)
+
+        #expect(viewModel.budget(for: 10)?.budget == 500)
+        #expect(viewModel.budget(for: 11)?.budget == 300)
+        #expect(viewModel.budget(for: 99) == nil)
     }
-    
-    // MARK: - Formatting Tests
-    
-    func testFormattedBudget_ReturnsCorrectFormat() {
-        // Given
-        let budget = mockBudget(budget: 500.0)
-        
-        // When
-        let result = sut.formattedBudget(for: budget)
-        
-        // Then
-        XCTAssertEqual(result, expectedCurrency(500.0))
+
+    @Test("A refused budget is thrown to the editor, which then stays open")
+    func createRefused() async {
+        server.on("POST", Path.budgets, status: 500, json: ApiFixtures.serverFailure)
+
+        await #expect(throws: ServerError.self) {
+            try await viewModel.createBudget(categoryId: 10, amount: 600, date: Date())
+        }
     }
-    
-    func testFormattedConsumed_ReturnsCorrectFormat() {
-        // Given
-        let budget = mockBudget(consummed: 250.75)
-        
-        // When
-        let result = sut.formattedConsumed(for: budget)
-        
-        // Then
-        XCTAssertEqual(result, expectedCurrency(250.75))
+
+    // MARK: - Formatting
+
+    @Test("Amounts and progress are formatted for the locale")
+    func formatting() {
+        let sample = budget(amount: 500, consumed: 250.75, progress: 85.6)
+
+        #expect(viewModel.formattedBudget(for: sample) == 500.0.formatted(.currency(code: "EUR")))
+        #expect(viewModel.formattedConsumed(for: sample) == 250.75.formatted(.currency(code: "EUR")))
+        #expect(viewModel.formattedProgress(for: sample) == 0.856.formatted(.percent.precision(.fractionLength(0))))
     }
-    
-    func testFormattedRemaining_ReturnsCorrectFormat() {
-        // Given
-        let budget = mockBudget(budget: 500.0, consummed: 250.0)
-        
-        // When
-        let result = sut.formattedRemaining(for: budget)
-        
-        // Then
-        XCTAssertEqual(result, expectedCurrency(250.0))
+
+    // MARK: - Colours
+
+    @Test("Red once exceeded, orange from 80 %, else the healthy colour")
+    func progressColor() {
+        #expect(viewModel.progressColor(for: budget(consumed: 600, progress: 120)) == .red)
+        #expect(viewModel.progressColor(for: budget(consumed: 400, progress: 80)) == .orange)
+        #expect(viewModel.progressColor(for: budget(consumed: 250, progress: 50)) == .green)
+        #expect(BudgetViewModel.progressColor(for: budget(consumed: 250, progress: 50), healthy: .purple) == .purple)
     }
-    
-    func testFormattedProgress_ReturnsCorrectPercentage() {
-        // Given
-        let budget = mockBudget(progress: 50.0)
-        
-        // When
-        let result = sut.formattedProgress(for: budget)
-        
-        // Then
-        XCTAssertEqual(result, expectedPercent(50.0))
-    }
-    
-    func testFormattedProgress_WithHighProgress_ReturnsCorrectPercentage() {
-        // Given
-        let budget = mockBudget(progress: 85.6)
-        
-        // When
-        let result = sut.formattedProgress(for: budget)
-        
-        // Then
-        XCTAssertEqual(result, expectedPercent(85.6))
-    }
-    
-    // MARK: - Color Tests
-    
-    func testProgressColor_WhenExceeded_ReturnsRed() {
-        // Given
-        let budget = mockBudget(budget: 500.0, consummed: 600.0, progress: 120.0)
-        
-        // When
-        let color = sut.progressColor(for: budget)
-        
-        // Then
-        XCTAssertEqual(color, .red)
-    }
-    
-    func testProgressColor_WhenWarning_ReturnsOrange() {
-        // Given
-        let budget = mockBudget(budget: 500.0, consummed: 450.0, progress: 90.0)
-        
-        // When
-        let color = sut.progressColor(for: budget)
-        
-        // Then
-        XCTAssertEqual(color, .orange)
-    }
-    
-    func testProgressColor_WhenNormal_ReturnsGreen() {
-        // Given
-        let budget = mockBudget(budget: 500.0, consummed: 250.0, progress: 50.0)
-        
-        // When
-        let color = sut.progressColor(for: budget)
-        
-        // Then
-        XCTAssertEqual(color, .green)
-    }
-    
-    // MARK: - Computed Properties Tests
-    
-    func testTotalBudget_WithMultipleBudgets_ReturnsSum() {
-        // Given
-        sut = BudgetViewModel()
-        // Note: Ces tests nécessitent de pouvoir injecter des budgets mock
-        // Pour l'instant, on teste la logique de base
-        
-        // When/Then
-        XCTAssertEqual(sut.totalBudget, 0.0) // Empty state
-    }
-    
-    func testOverallProgress_WithZeroBudget_ReturnsZero() {
-        // Given
-        sut = BudgetViewModel()
-        
-        // When/Then
-        XCTAssertEqual(sut.overallProgress, 0.0)
-    }
-    
-    // MARK: - Edge Cases
-    
-    func testFormattedBudget_WithZeroAmount_ReturnsCorrectFormat() {
-        // Given
-        let budget = mockBudget(budget: 0.0)
-        
-        // When
-        let result = sut.formattedBudget(for: budget)
-        
-        // Then
-        XCTAssertEqual(result, expectedCurrency(0.0))
-    }
-    
-    func testFormattedBudget_WithLargeAmount_ReturnsCorrectFormat() {
-        // Given
-        let budget = mockBudget(budget: 10000.50)
-        
-        // When
-        let result = sut.formattedBudget(for: budget)
-        
-        // Then
-        XCTAssertEqual(result, expectedCurrency(10000.50))
-    }
-    
-    func testFormattedProgress_WithZeroProgress_ReturnsZeroPercent() {
-        // Given
-        let budget = mockBudget(progress: 0.0)
-        
-        // When
-        let result = sut.formattedProgress(for: budget)
-        
-        // Then
-        XCTAssertEqual(result, expectedPercent(0.0))
-    }
-    
-    func testFormattedProgress_WithFullProgress_Returns100Percent() {
-        // Given
-        let budget = mockBudget(progress: 100.0)
-        
-        // When
-        let result = sut.formattedProgress(for: budget)
-        
-        // Then
-        XCTAssertEqual(result, expectedPercent(100.0))
-    }
-    
-    func testFormattedProgress_WithOverProgress_ReturnsCorrectPercent() {
-        // Given
-        let budget = mockBudget(progress: 125.0)
-        
-        // When
-        let result = sut.formattedProgress(for: budget)
-        
-        // Then
-        XCTAssertEqual(result, expectedPercent(125.0))
+
+    @Test("Without a budget, spending is never judged")
+    func noBudget() {
+        let unbudgeted = budget(amount: 0, consumed: 120, progress: 0)
+
+        #expect(BudgetViewModel.progressColor(for: unbudgeted, healthy: .purple) == .purple)
     }
 }

@@ -6,10 +6,10 @@
 //
 
 import Foundation
-import SwiftUI
 import OSLog
 
-/// ViewModel for bank synchronization with streaming log support.
+/// Bank synchronization: streams the progress of `GET bank/sync` and tells whether every
+/// account was synchronized.
 @MainActor
 final class BankSyncViewModel: ObservableObject {
 
@@ -32,19 +32,35 @@ final class BankSyncViewModel: ObservableObject {
         static let cancelled = NSLocalizedString("Synchronization cancelled", comment: "Sync log line")
         static let connecting = NSLocalizedString("Connecting to bank service...", comment: "Sync log line")
         static let connected = NSLocalizedString("Connected. Receiving data...", comment: "Sync log line")
+        static let accountsFailed = NSLocalizedString("Synchronization finished with errors", comment: "Sync log line: some accounts failed")
+        static let interrupted = NSLocalizedString("Synchronization ended before completing", comment: "Sync log line: the stream closed early")
         static func failed(_ reason: String) -> String {
             String(format: NSLocalizedString("Synchronization failed: %@", comment: "Sync log line"), reason)
         }
     }
 
-    /// Messages of the `GET bank/sync` event stream.
+    /// Messages of the `GET bank/sync` event stream: fixed English texts of the server
+    /// (since 1.0.0), one per Server-Sent Event.
     private enum StreamFormat {
         static let dataPrefix = "data:"
         static let commentPrefix = ":"
+        /// The synchronization of an account failed.
+        static let accountError = "Error syncing "
+        /// Another synchronization runs: this one did nothing.
+        static let alreadyRunning = "Synchronization already in progress"
+        /// Last event of a synchronization that ran to its end.
+        static let complete = "Synchronization complete"
         /// Steps that need the user's attention without failing the synchronization.
-        static let warningPrefixes = [
-            "coming failed", "bank message", "waiting for a validation", "synchronization already in progress"
-        ]
+        static let warningPrefixes = ["Coming failed", "Bank message", "Waiting for a validation", alreadyRunning]
+        /// Steps that succeeded.
+        static let successPrefixes = ["Done ", complete]
+    }
+
+    /// What the stream told about the synchronization.
+    private struct Outcome {
+        var failedAccounts = 0
+        var isComplete = false
+        var alreadyRunning = false
     }
 
     private enum Endpoint {
@@ -54,6 +70,7 @@ final class BankSyncViewModel: ObservableObject {
     // MARK: - Private Properties
 
     private var streamTask: Task<Void, Never>?
+    private var outcome = Outcome()
 
     // MARK: - Public Methods
 
@@ -61,8 +78,8 @@ final class BankSyncViewModel: ObservableObject {
     func startSync() async {
         guard !isSyncing else { return }
 
-        // Reset state
         logLines = []
+        outcome = Outcome()
         syncState = .syncing
 
         addLog(Strings.starting, type: .info)
@@ -73,8 +90,7 @@ final class BankSyncViewModel: ObservableObject {
             guard let self else { return }
             do {
                 try await self.streamBankSync()
-                self.syncState = .completed
-                self.addLog(Strings.completed, type: .success)
+                self.finish()
             } catch {
                 // A cancellation is reported by `cancelSync()`, not as a failure.
                 guard !Task.isCancelled else { return }
@@ -100,6 +116,20 @@ final class BankSyncViewModel: ObservableObject {
 
     // MARK: - Private Methods
 
+    /// The synchronization succeeded only when the server completed it with no failed
+    /// account; a stream merely closing says nothing.
+    private func finish() {
+        if outcome.isComplete && outcome.failedAccounts == 0 {
+            syncState = .completed
+            addLog(Strings.completed, type: .success)
+        } else {
+            syncState = .failed
+            // Another synchronization runs: its warning line already says so
+            guard !outcome.alreadyRunning else { return }
+            addLog(outcome.failedAccounts > 0 ? Strings.accountsFailed : Strings.interrupted, type: .error)
+        }
+    }
+
     private func addLog(_ message: String, type: LogLine.LogType = .info) {
         logLines.append(LogLine(message: message, type: type))
     }
@@ -112,25 +142,18 @@ final class BankSyncViewModel: ObservableObject {
             throw BankSyncError.notAuthenticated
         }
 
-        // Build URL
-        guard let url = URL(string: CarbureNetworkService.shared.baseURL + Endpoint.bankSync) else {
+        guard let url = URL(string: networkService.baseURL + Endpoint.bankSync) else {
             throw BankSyncError.invalidURL
         }
 
-        // Create request
         var request = URLRequest(url: url)
-        request.httpMethod = "GET"
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-
-        // Add auth header - access token via reflection or stored reference
-        // For now, we'll make a simple request and handle auth in the service
-        if let token = getAuthToken() {
+        if let token = networkService.currentToken {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
 
         addLog(Strings.connecting, type: .info)
 
-        // Use URLSession for streaming
         let (bytes, response) = try await URLSession.shared.bytes(for: request)
 
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -163,63 +186,36 @@ final class BankSyncViewModel: ObservableObject {
     /// Process a single line from the stream: a Server-Sent Event (`data: <message>`), a
     /// comment (`: heartbeat`, sent while woob runs) or, from an older server, a plain line.
     private func processStreamLine(_ line: String) {
-        var trimmedLine = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedLine.isEmpty, !trimmedLine.hasPrefix(StreamFormat.commentPrefix) else { return }
-        if trimmedLine.hasPrefix(StreamFormat.dataPrefix) {
-            trimmedLine = String(trimmedLine.dropFirst(StreamFormat.dataPrefix.count)).trimmingCharacters(in: .whitespaces)
-            guard !trimmedLine.isEmpty else { return }
+        var message = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !message.isEmpty, !message.hasPrefix(StreamFormat.commentPrefix) else { return }
+        if message.hasPrefix(StreamFormat.dataPrefix) {
+            message = String(message.dropFirst(StreamFormat.dataPrefix.count)).trimmingCharacters(in: .whitespaces)
+            guard !message.isEmpty else { return }
         }
+        record(message)
+        addLog(message, type: Self.logType(of: message))
+    }
 
-        // Try to parse as JSON
-        if let data = trimmedLine.data(using: .utf8),
-           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            parseJsonLog(json)
-        } else {
-            // Plain text log
-            addLog(trimmedLine, type: detectLogType(trimmedLine))
+    private func record(_ message: String) {
+        if message.hasPrefix(StreamFormat.accountError) {
+            outcome.failedAccounts += 1
+        } else if message.hasPrefix(StreamFormat.complete) {
+            outcome.isComplete = true
+        } else if message.hasPrefix(StreamFormat.alreadyRunning) {
+            outcome.alreadyRunning = true
         }
     }
 
-    /// Parse JSON log entry from stream.
-    private func parseJsonLog(_ json: [String: Any]) {
-        let message = json["message"] as? String ?? json["log"] as? String ?? String(describing: json)
-        let level = json["level"] as? String ?? json["type"] as? String ?? "info"
-
-        let logType: LogLine.LogType
-        switch level.lowercased() {
-        case "error", "err":
-            logType = .error
-        case "warning", "warn":
-            logType = .warning
-        case "success", "ok":
-            logType = .success
-        default:
-            logType = .info
-        }
-
-        addLog(message, type: logType)
-    }
-
-    /// Detect log type from message content.
-    private func detectLogType(_ message: String) -> LogLine.LogType {
-        let lowercased = message.lowercased()
-
-        if StreamFormat.warningPrefixes.contains(where: { lowercased.hasPrefix($0) }) {
-            return .warning
-        } else if lowercased.contains("error") || lowercased.contains("failed") || lowercased.contains("erreur") {
+    /// How a message of the server is shown, from its fixed prefix.
+    static func logType(of message: String) -> LogLine.LogType {
+        if message.hasPrefix(StreamFormat.accountError) {
             return .error
-        } else if lowercased.contains("warning") || lowercased.contains("attention") {
+        } else if StreamFormat.warningPrefixes.contains(where: message.hasPrefix) {
             return .warning
-        } else if lowercased.contains("success") || lowercased.contains("complete") || lowercased.contains("done") || lowercased.contains("ok") {
+        } else if StreamFormat.successPrefixes.contains(where: message.hasPrefix) {
             return .success
         }
-
         return .info
-    }
-
-    /// Get auth token from network service.
-    private func getAuthToken() -> String? {
-        CarbureNetworkService.shared.currentToken
     }
 }
 

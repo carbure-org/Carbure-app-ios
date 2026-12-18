@@ -44,6 +44,10 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// stubbed server in the tests.
     private let session: Session
 
+    /// Server used instead of the configured one: the server compatibility tests point
+    /// the service at a test server without touching the user's settings.
+    private let fixedBaseURL: String?
+
     // MARK: - Constants
 
     private enum Configuration {
@@ -56,7 +60,8 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// The base URL for API requests, normalized with a trailing slash: the demo server
     /// during a demo session, so the configured server is left untouched.
     var baseURL: String {
-        isDemoMode ? ServerConfiguration.Demo.baseURL : ServerConfiguration.baseURL
+        if let fixedBaseURL { return fixedBaseURL }
+        return isDemoMode ? ServerConfiguration.Demo.baseURL : ServerConfiguration.baseURL
     }
 
     private enum Endpoints {
@@ -106,9 +111,12 @@ final class CarbureNetworkService: @unchecked Sendable {
     
     // MARK: - Initialization
 
-    /// - Parameter session: Session sending the requests; the app uses the shared instance.
-    init(session: Session = AF) {
+    /// - Parameters:
+    ///   - session: Session sending the requests; the app uses the shared instance.
+    ///   - baseURL: Server to use instead of the configured one (`nil` in the app).
+    init(session: Session = AF, baseURL: String? = nil) {
         self.session = session
+        self.fixedBaseURL = baseURL.map(ServerConfiguration.normalized)
     }
 
     // MARK: - Authentication

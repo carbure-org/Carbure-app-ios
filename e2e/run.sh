@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+#
+# Server compatibility tests of the app: starts a real Carbure server in Docker (the API
+# of a checkout of the server repository, on MariaDB), runs ServerCompatibilityTests
+# against it in the simulator, then stops it. See e2e/README.md.
+#
+#   e2e/run.sh                         the server checkout next to this repository, as it is
+#   e2e/run.sh --server-ref v1.14.0    a tag or branch of that checkout (git worktree)
+#   e2e/run.sh --server-dir ~/Carbure  another checkout
+#   e2e/run.sh --keep                  leave the server running (http://127.0.0.1:8091/api/)
+#
+# Environment: E2E_PORT (8091), E2E_DESTINATION (iPhone 18 Pro simulator).
+
+set -euo pipefail
+
+APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+SERVER_DIR="$(cd "$APP_DIR/.." && pwd)/Carbure"
+SERVER_REF=""
+KEEP=0
+PORT="${E2E_PORT:-8091}"
+DESTINATION="${E2E_DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro}"
+RESULT_BUNDLE="$APP_DIR/build/ServerCompatibility.xcresult"
+
+usage() {
+    sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'
+    exit "${1:-0}"
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --server-dir) SERVER_DIR="$2"; shift 2 ;;
+        --server-ref) SERVER_REF="$2"; shift 2 ;;
+        --keep) KEEP=1; shift ;;
+        -h|--help) usage ;;
+        *) echo "Unknown option: $1" >&2; usage 1 ;;
+    esac
+done
+
+# Docker Desktop installs its CLI in the app bundle, not always on the PATH
+if ! command -v docker >/dev/null 2>&1 && [[ -x /Applications/Docker.app/Contents/Resources/bin/docker ]]; then
+    export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
+fi
+command -v docker >/dev/null 2>&1 || { echo "Docker is required (Docker Desktop)" >&2; exit 1; }
+docker info >/dev/null 2>&1 || { echo "Docker is not running: start Docker Desktop" >&2; exit 1; }
+
+[[ -d "$SERVER_DIR/.git" || -f "$SERVER_DIR/.git" ]] || { echo "No Carbure server checkout in $SERVER_DIR (--server-dir)" >&2; exit 1; }
+
+WORKTREE=""
+COMPOSE=(docker compose -f "$APP_DIR/e2e/server/compose.yml")
+
+cleanup() {
+    # A server left running keeps serving its sources: its worktree stays too
+    [[ $KEEP -eq 1 ]] && return
+    "${COMPOSE[@]}" down --volumes >/dev/null 2>&1 || true
+    if [[ -n "$WORKTREE" ]]; then
+        git -C "$SERVER_DIR" worktree remove --force "$WORKTREE" >/dev/null 2>&1 || true
+    fi
+}
+trap cleanup EXIT
+
+if [[ -n "$SERVER_REF" ]]; then
+    WORKTREE="$(mktemp -d "${TMPDIR:-/tmp}/carbure-server.XXXXXX")"
+    git -C "$SERVER_DIR" worktree add --detach "$WORKTREE" "$SERVER_REF" >/dev/null
+    SERVER_SOURCES="$WORKTREE"
+    DESCRIPTION="$SERVER_REF"
+else
+    SERVER_SOURCES="$SERVER_DIR"
+    DESCRIPTION="$(git -C "$SERVER_DIR" describe --tags --always --dirty) ($(git -C "$SERVER_DIR" branch --show-current))"
+fi
+
+# The e2e router and data set of the server (since 1.0.2)
+if [[ ! -f "$SERVER_SOURCES/tests/e2e/server/router.php" ]]; then
+    echo "The server $DESCRIPTION has no e2e router (tests/e2e/server/router.php): it cannot be tested" >&2
+    exit 1
+fi
+
+echo "Server: $DESCRIPTION"
+export CARBURE_SERVER_DIR="$SERVER_SOURCES" E2E_PORT="$PORT"
+"${COMPOSE[@]}" up --build --detach --wait --quiet-pull
+
+SERVER_URL="http://127.0.0.1:$PORT/api/"
+for _ in $(seq 1 30); do
+    curl --silent --fail "${SERVER_URL}health" >/dev/null && break
+    sleep 1
+done
+echo "Server health: $(curl --silent "${SERVER_URL}health" | tr -d '\n ')"
+
+rm -rf "$RESULT_BUNDLE"
+STATUS=0
+# TEST_RUNNER_ variables reach the tests without the prefix (CARBURE_E2E_SERVER)
+TEST_RUNNER_CARBURE_E2E_SERVER="$SERVER_URL" xcodebuild test \
+    -project "$APP_DIR/carbure.xcodeproj" \
+    -scheme carbure \
+    -destination "$DESTINATION" \
+    -only-testing:carbureTests/ServerCompatibilityTests \
+    -resultBundlePath "$RESULT_BUNDLE" \
+    -quiet || STATUS=$?
+
+[[ $STATUS -eq 0 ]] && echo "The app is compatible with the server $DESCRIPTION" \
+    || echo "Incompatibilities with the server $DESCRIPTION: see $RESULT_BUNDLE" >&2
+if [[ $KEEP -eq 1 ]]; then
+    echo "Server left running on $SERVER_URL (docker compose -f e2e/server/compose.yml down to stop it)"
+fi
+exit $STATUS

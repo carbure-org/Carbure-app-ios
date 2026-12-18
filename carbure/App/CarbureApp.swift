@@ -3,7 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 24/10/2023.
-//  Refactored: February 2026
 //
 
 import SwiftUI

@@ -47,8 +47,7 @@ struct Typography {
     static let body = Font.body
     static let caption = Font.caption
 
-    // MARK: - App-specific tokens (mirrors previous file-local Typography enums)
-    // Use precomputed tokens where possible to avoid duplication
+    // MARK: - App-specific tokens
     static let labelBold = futuraBold12
     static let categoryName = futura(16, relativeTo: .body)
     static let progressBold = futuraBold(16, relativeTo: .body)
@@ -61,10 +60,7 @@ struct Typography {
     static let editButton = Font.body.weight(.medium)
 
     // Settings
-    static let settingTitle = Font.title.bold()
-    static let settingSectionTitle = Font.headline
     static let settingBody = Font.body
-    static let settingCaption = Font.caption
 
     // Splash screen
     static let splashTitle = futuraBold(35, relativeTo: .largeTitle)
@@ -73,15 +69,9 @@ struct Typography {
     static let splashBuild = futuraMediumItalic(12, relativeTo: .caption2)
     static let splashLoadingMessage = futuraMedium14
 
-    // Menu
-    static let menuTitle = Font.title2.bold()
-    static let menuItemTitle = Font.body
-
     // Transaction details / rows
     // These used `Font.system(size:)`, which is just as frozen as a bare `Font.custom`;
     // the matching text styles scale instead.
-    static let icon = Font.title
-    static let amount = Font.title2
     static let label = Font.subheadline
     static let detail = Font.caption
     static let rowLabel = Font.caption
@@ -104,7 +94,6 @@ struct Typography {
     // Insight
     static let insightName = Font.caption
     static let insightAmount = Font.body.weight(.semibold)
-    static let sectionTitle = Font.headline.bold()
 
     // Category list
     static let categoryLabel = futuraBold(13, relativeTo: .footnote)

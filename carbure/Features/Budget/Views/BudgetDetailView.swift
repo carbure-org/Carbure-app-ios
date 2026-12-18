@@ -3,8 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 05/11/2023.
-//  Refactored to MVVM: November 15, 2025
-//  Modernized: February 2026
 //
 
 import SwiftUI

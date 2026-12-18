@@ -3,8 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 29/10/2023.
-//  Refactored to MVVM: November 15, 2025
-//  Modernized: February 2026
 //
 
 import SwiftUI
@@ -62,11 +60,6 @@ struct TransactionDetailView: View {
     private enum Feedback {
         /// The system keyboard click.
         static let clickSound: SystemSoundID = 1104
-    }
-
-    private enum Icons {
-        static let categorize = "rectangle.stack.fill"
-        static let point = "checkmark.square.fill"
     }
 
     // MARK: - Computed Properties
@@ -306,7 +299,7 @@ struct TransactionDetailView: View {
             .environmentObject(transactionViewModel)
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: Icons.categorize)
+                Image(systemName: SystemImage.categorize)
                     .font(.system(size: Layout.buttonIconSize, weight: .semibold))
                 Text(Strings.categorizeButton)
                     .font(Typography.actionButton)
@@ -364,7 +357,7 @@ struct TransactionDetailView: View {
     private var pointButton: some View {
         Button(action: { pointTransaction() }) {
             HStack(spacing: 8) {
-                Image(systemName: Icons.point)
+                Image(systemName: SystemImage.point)
                     .font(.system(size: Layout.buttonIconSize, weight: .semibold))
                 Text(Strings.pointButton)
                     .font(Typography.actionButton)

@@ -10,11 +10,7 @@ import SwiftUI
 
 // MARK: - About View
 
-/// Écran "À propos" affichant les informations d'application.
-///
-/// Responsibilities:
-/// - Montrer le nom, la description et la version de l'application.
-/// - Servir de destination statique depuis le menu.
+/// The About screen of the menu: name, description and version of the app.
 struct AboutView: View {
 
     // MARK: - Constants

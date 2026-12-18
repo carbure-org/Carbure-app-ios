@@ -3,13 +3,11 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 04/11/2023.
-//  Refactored to MVVM: November 15, 2025
-//  Modernized: February 2026
 //
 
 import SwiftUI
 
-/// Ligne représentant un budget dans une liste avec effet liquid glass.
+/// Row of a budget in the budget list, on a glass background.
 struct BudgetRowView: View {
     // MARK: - Properties
     let budget: Budget

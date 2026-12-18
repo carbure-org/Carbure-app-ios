@@ -3,7 +3,6 @@
 //  carbure
 //
 //  Created by Ludovic Toinel on 28/10/2023.
-//  Refactored to MVVM: November 15, 2025
 //
 
 import Foundation

@@ -254,7 +254,7 @@
 "Average spending" = "Gasto medio";
 "Average income" = "Ingreso medio";
 "Cumulated balance" = "Saldo acumulado";
-"Months over budget" = "Meses por encima del presupuesto";
+"Months over budget" = "Meses fuera de presupuesto";
 "Highest month" = "Mes más alto";
 "Lowest month" = "Mes más bajo";
 "%d of %d" = "%d de %d";
@@ -416,3 +416,12 @@
 "Read-only account" = "Cuenta de solo lectura";
 "Read-only account: you can view, not change" = "Cuenta de solo lectura: puedes consultar, no modificar";
 "Your account is read-only: ask an administrator to change your role" = "Tu cuenta es de solo lectura: pide a un administrador que cambie tu rol";
+
+/* ============================================
+   TransactionDetailView.swift, BankSyncView.swift, CarbureDataManager.swift
+   ============================================ */
+"Description" = "Descripción";
+"Date" = "Fecha";
+"Card" = "Tarjeta";
+"Ready" = "Listo";
+"Unknown category" = "Desconocida";

@@ -48,7 +48,7 @@ carbure/
 │   └── Extensions/         # Date, String, UIColor, Logger extensions
 └── Resources/
     ├── Assets.xcassets/
-    └── Localizations/      # 30+ language support
+    └── Localizations/      # en, fr, de, es, it, pt (the web portal's languages)
 ```
 
 ### Data Flow

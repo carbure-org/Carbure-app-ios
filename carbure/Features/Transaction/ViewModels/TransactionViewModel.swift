@@ -23,9 +23,9 @@ final class TransactionViewModel: ObservableObject {
     /// ViewModel des catégories utilisé pour résoudre les relations de catégories.
     private let categoryViewModel = CategoryViewModel()
 
-    /// Référence partagée au gestionnaire de données (singleton).
+    /// Gestionnaire de données : le singleton dans l'app, un autre dans les tests.
     /// Contient l'accès à la liste des transactions et aux opérations réseau/locales.
-    @ObservedObject private var dataManager = CarbureDataManager.shared
+    private let dataManager: CarbureDataManager
 
     // MARK: - Combine
     /// Holds Combine subscriptions used to observe the shared data manager.
@@ -33,7 +33,8 @@ final class TransactionViewModel: ObservableObject {
 
     /// Subscribe to the shared data manager updates and forward them so SwiftUI views
     /// observing this ViewModel get refreshed when `CarbureDataManager.transactions` changes.
-    init() {
+    init(dataManager: CarbureDataManager = .shared) {
+        self.dataManager = dataManager
         dataManager.objectWillChange
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -88,6 +89,13 @@ final class TransactionViewModel: ObservableObject {
 
     /// Nombre de transactions dans la vue filtrée.
     var transactionCount: Int { filteredTransactions.count }
+
+    /// Nombre de transactions du mois affiché par l'onglet Transactions : seul le filtre
+    /// des non pointées s'applique. `selectedCategoryId` est aussi fixé par le détail
+    /// d'un budget, et ne doit pas changer le compte de l'onglet.
+    var monthTransactionCount: Int {
+        transactions.filter { !filterPointed || !$0.isPointed }.count
+    }
 
     /// Somme totale des montants de toutes les transactions (peut être negative).
     var totalAmount: Double { transactions.reduce(0) { $0 + $1.amount } }

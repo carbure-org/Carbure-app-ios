@@ -47,7 +47,8 @@ offre les mêmes écrans.
   biométrie, notification push de test.
 - **Notifications push** (APNs) : synchronisation, dépense importante, règle surveillée,
   budget atteint ; badge = transactions à vérifier.
-- **Langues** : français et anglais (celle du téléphone).
+- **Langues** : français, anglais, allemand, espagnol, italien et portugais, comme le
+  portail web (celle du téléphone).
 
 ## Prérequis
 

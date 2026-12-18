@@ -80,7 +80,10 @@ struct CarbureDataManagerTests {
         await manager.loadCategories()
 
         #expect(manager.category(for: 11).name == "Supermarché")
-        #expect(manager.category(for: 999).name == "Unknown")
+        // The placeholder: id 0, and a localized name
+        let unknown = manager.category(for: 999)
+        #expect(unknown.id == 0)
+        #expect(unknown.name == NSLocalizedString("Unknown category", comment: ""))
     }
 
     @Test("Transactions of a category include those of its sub-categories on demand")

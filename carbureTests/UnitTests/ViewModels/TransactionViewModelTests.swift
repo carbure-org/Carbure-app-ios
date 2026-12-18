@@ -53,6 +53,26 @@ final class TransactionViewModelTests: XCTestCase {
         )
     }
     
+    // MARK: - Tab Count Tests
+
+    func testMonthTransactionCount_IgnoresTheCategoryOfABudgetDetail() async {
+        // Given two transactions of the month, one of them pointed
+        let server = StubServer()
+        server.on("GET", ApiFixtures.Path.transactions, json: ApiFixtures.transactions)
+        let manager = CarbureDataManager(networkService: CarbureNetworkService(session: server.session))
+        await manager.loadTransactions(for: Date())
+        let viewModel = TransactionViewModel(dataManager: manager)
+
+        // When a budget detail filters the shared list on its category
+        viewModel.selectedCategoryId = 999
+
+        // Then the Transactions tab still counts the whole month
+        XCTAssertEqual(viewModel.transactionCount, 0)
+        XCTAssertEqual(viewModel.monthTransactionCount, 2)
+        viewModel.filterPointed = true
+        XCTAssertEqual(viewModel.monthTransactionCount, 1)
+    }
+
     // MARK: - Initialization Tests
     
     func testInit_SetsDefaultValues() {

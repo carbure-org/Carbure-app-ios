@@ -104,6 +104,21 @@ final class BudgetModelTests: XCTestCase {
         XCTAssertTrue(budget.isExceeded)
     }
     
+    func testIsExceeded_WithoutBudget_ReturnsFalse() {
+        // Given: no budget defined for the category (carbure-org/Carbure#612)
+        let budget = Budget(
+            id: 1,
+            name: "Groceries",
+            budget: 0.0,
+            consummed: 45.0,
+            progress: 0.0
+        )
+
+        // When/Then
+        XCTAssertFalse(budget.isExceeded)
+        XCTAssertFalse(budget.isWarning)
+    }
+
     func testIsExceeded_WhenConsumedLessThanBudget_ReturnsFalse() {
         // Given
         let budget = Budget(

@@ -17,12 +17,21 @@ struct MainView: View {
     @EnvironmentObject var insightViewModel: InsightViewModel
     @EnvironmentObject var categoryViewModel: CategoryViewModel
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     // MARK: - State
 
     @State private var pointedFilter: Bool = false
     @State private var date = Date()
     @State private var showMenu = false
     @State private var selectedTab: Int = 0
+    /// Detail shown next to the lists on iPad, kept here so it survives tab switches.
+    @State private var selectedTransactionId: Int?
+    @State private var selectedBudgetId: Int?
+    /// Measured height of the floating tab bar, bottom padding included.
+    @State private var tabBarHeight: CGFloat = 0
+    /// Lets the selection pill slide from one tab to the other.
+    @Namespace private var tabSelection
 
     // MARK: - Constants
 
@@ -31,16 +40,16 @@ struct MainView: View {
         static let buttonPadding: CGFloat = 5
         static let iconSize: CGFloat = 22
         static let opacity: Double = 0.4
-        static let tabBarHeight: CGFloat = 70
+        static let tabBarContentSpacing: CGFloat = 12
         static let tabBarCornerRadius: CGFloat = 25
         static let tabBarPadding: CGFloat = 16
         static let tabBarVerticalPadding: CGFloat = 12
         static let tabBarBottomPadding: CGFloat = 8
         static let tabIconSize: CGFloat = 24
         static let tabItemSpacing: CGFloat = 4
-        static let tabGlowSize: CGFloat = 30
-        static let tabGlowBlur: CGFloat = 5
-        static let tabGlowOpacity: Double = 0.15
+        /// Inset of the selection pill from the bar's edge; its corners follow the bar's.
+        static let tabPillInset: CGFloat = 6
+        static let tabPillOpacity: Double = 0.2
         static let tabIconHeight: CGFloat = 30
         static let tabSelectedScale: CGFloat = 1.05
         static let tabTitleMinimumScale: CGFloat = 0.7
@@ -56,6 +65,10 @@ struct MainView: View {
         static let demoBadgeHorizontalPadding: CGFloat = 8
         static let demoBadgeVerticalPadding: CGFloat = 2
         static let dateSpacing: CGFloat = 2
+        /// Keeps the three tabs grouped on iPad instead of spreading them over the screen.
+        static let tabBarMaxWidth: CGFloat = 500
+        static let placeholderIconSize: CGFloat = 50
+        static let placeholderSpacing: CGFloat = 16
     }
 
     private enum Timing {
@@ -71,6 +84,7 @@ struct MainView: View {
         static let filterOff = NSLocalizedString("Off", comment: "Toggle disabled accessibility value")
         static let demoBadge = NSLocalizedString("DEMO", comment: "Badge shown in the header while the demo mode is active")
         static let demoBadgeAccessibility = NSLocalizedString("Demo mode, sample data", comment: "Demo badge accessibility label")
+        static let transactionPlaceholder = NSLocalizedString("Select a transaction", comment: "Detail placeholder when no transaction selected")
     }
     
     // MARK: - Computed Properties
@@ -86,6 +100,11 @@ struct MainView: View {
     private var isDemoMode: Bool {
         CarbureNetworkService.shared.isDemoMode
     }
+
+    /// `nil` once the selected transaction is gone, e.g. after changing month.
+    private var selectedTransaction: Transaction? {
+        transactionViewModel.transactions.first { $0.id == selectedTransactionId }
+    }
     
     // MARK: - Body
 
@@ -97,6 +116,7 @@ struct MainView: View {
             }
 
             customTabBar
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tabBarHeight = $0 }
         }
         // No `.task` here: `SplashScreenView` performs the initial load, and repeating
         // it on appear used to fire a second round of requests for the same month.
@@ -112,14 +132,14 @@ struct MainView: View {
     
     // MARK: - View Components
     
+    /// The month stays centered on the screen whatever the widths of the side controls.
     private var headerView: some View {
         HStack {
             menuButton
             Spacer()
-            navigationControls
-            Spacer()
             filterToggle
         }
+        .overlay { navigationControls }
         .padding(Layout.headerPadding)
         .background(Color.pink)
         .foregroundColor(.white)
@@ -197,11 +217,9 @@ struct MainView: View {
         Group {
             switch selectedTab {
             case 0:
-                NavigationStack {
-                    TransactionView(pointedFilter: $pointedFilter, categoryId: -1)
-                }
+                transactionsTab
             case 1:
-                BudgetListView(pointedFilter: $pointedFilter, date: $date)
+                BudgetListView(pointedFilter: $pointedFilter, date: $date, selectedBudgetId: $selectedBudgetId)
                     .environmentObject(budgetViewModel)
                     .environmentObject(categoryViewModel)
             case 2:
@@ -211,7 +229,55 @@ struct MainView: View {
                 EmptyView()
             }
         }
-        .padding(.bottom, Layout.tabBarHeight)
+        // The content runs under the floating bar, so its background reaches the screen
+        // edge; scroll views and fixed layouts keep their last items clear of the bar.
+        .contentMargins(.bottom, tabBarClearance, for: .scrollContent)
+        .environment(\.tabBarClearance, tabBarClearance)
+    }
+
+    private var tabBarClearance: CGFloat {
+        tabBarHeight + Layout.tabBarContentSpacing
+    }
+
+    /// iPad: the list and the opened transaction side by side, like the Budget tab.
+    @ViewBuilder private var transactionsTab: some View {
+        if horizontalSizeClass == .regular {
+            NavigationSplitView {
+                TransactionView(pointedFilter: $pointedFilter, categoryId: -1, selection: $selectedTransactionId)
+            } detail: {
+                transactionDetail
+            }
+        } else {
+            NavigationStack {
+                TransactionView(pointedFilter: $pointedFilter, categoryId: -1)
+            }
+        }
+    }
+
+    @ViewBuilder private var transactionDetail: some View {
+        if let transaction = selectedTransaction {
+            // Own stack so "Categorize" pushes inside the detail column; the identity
+            // resets it when another transaction is selected.
+            NavigationStack {
+                TransactionDetailView(transaction: transaction)
+            }
+            .id(transaction.id)
+        } else {
+            transactionPlaceholder
+        }
+    }
+
+    private var transactionPlaceholder: some View {
+        VStack(spacing: Layout.placeholderSpacing) {
+            Image(systemName: SystemImage.transactions)
+                .font(.system(size: Layout.placeholderIconSize))
+                .foregroundColor(.secondary)
+            Text(Strings.transactionPlaceholder)
+                .font(Typography.headline)
+                .foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private var customTabBar: some View {
@@ -237,8 +303,7 @@ struct MainView: View {
                 tag: 2
             )
         }
-        .padding(.horizontal, Layout.tabBarPadding)
-        .padding(.vertical, Layout.tabBarVerticalPadding)
+        .padding(Layout.tabPillInset)
         .background(
             ZStack {
                 // Blur effect
@@ -280,6 +345,7 @@ struct MainView: View {
             x: 0,
             y: Layout.shadowOffset
         )
+        .frame(maxWidth: Layout.tabBarMaxWidth)
         .padding(.horizontal, Layout.tabBarPadding)
         .padding(.bottom, Layout.tabBarBottomPadding)
     }
@@ -293,21 +359,14 @@ struct MainView: View {
             }
         }) {
             VStack(spacing: Layout.tabItemSpacing) {
-                ZStack {
-                    // Subtle glow effect for selected tab
-                    if isSelected {
-                        Circle()
-                            .fill(Color.pink.opacity(Layout.tabGlowOpacity))
-                            .frame(width: Layout.tabGlowSize, height: Layout.tabGlowSize)
-                            .blur(radius: Layout.tabGlowBlur)
-                    }
-
-                    Image(systemName: isSelected ? iconFilled : icon)
-                        .font(.system(size: Layout.tabIconSize, weight: isSelected ? .semibold : .regular))
-                        .foregroundColor(isSelected ? .pink : .gray)
-                        .scaleEffect(isSelected ? Layout.tabSelectedScale : 1.0)
-                }
-                .frame(height: Layout.tabIconHeight)
+                Image(systemName: isSelected ? iconFilled : icon)
+                    .font(.system(size: Layout.tabIconSize, weight: isSelected ? .semibold : .regular))
+                    .foregroundColor(isSelected ? .pink : .gray)
+                    .scaleEffect(isSelected ? Layout.tabSelectedScale : 1.0)
+                    .frame(height: Layout.tabIconHeight)
+                    // The checkmark symbol of the Transactions icon carries an automatic
+                    // Selected trait that VoiceOver announced on every tab.
+                    .accessibilityRemoveTraits(.isSelected)
 
                 Text(title)
                     .font(Typography.detail.weight(isSelected ? .semibold : .regular))
@@ -316,8 +375,20 @@ struct MainView: View {
                     .minimumScaleFactor(Layout.tabTitleMinimumScale)
             }
             .frame(maxWidth: .infinity)
+            .padding(.vertical, Layout.tabBarVerticalPadding - Layout.tabPillInset)
+            .background {
+                if isSelected {
+                    // Concentric with the bar: its radius minus the inset.
+                    RoundedRectangle(cornerRadius: Layout.tabBarCornerRadius - Layout.tabPillInset, style: .continuous)
+                        .fill(Color.pink.opacity(Layout.tabPillOpacity))
+                        .matchedGeometryEffect(id: "selectedTab", in: tabSelection)
+                }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityRemoveTraits(isSelected ? [] : .isSelected)
     }
     
     // MARK: - Actions

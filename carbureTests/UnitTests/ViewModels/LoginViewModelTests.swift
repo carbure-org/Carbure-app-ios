@@ -30,18 +30,18 @@ final class LoginViewModelTests: XCTestCase {
 
     // MARK: - Setup & Teardown
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         UserDefaults.standard.removePersistentDomain(forName: Fixtures.suiteName)
         defaults = UserDefaults(suiteName: Fixtures.suiteName)
         sut = LoginViewModel(defaults: defaults)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         sut = nil
         defaults = nil
         UserDefaults.standard.removePersistentDomain(forName: Fixtures.suiteName)
-        super.tearDown()
+        try await super.tearDown()
     }
 
     // MARK: - Initialization Tests

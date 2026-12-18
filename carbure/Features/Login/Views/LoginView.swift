@@ -35,12 +35,12 @@ struct LoginView: View {
         static let buttonHeight: CGFloat = 50
         static let biometricButtonSize: CGFloat = 60
         static let topPadding: CGFloat = 80
-        static let demoTopPadding: CGFloat = 24
-        static let demoSpacing: CGFloat = 4
-        static let demoPadding: CGFloat = 14
-        static let demoShadowOpacity: Double = 0.2
-        static let demoShadowRadius: CGFloat = 5
-        static let demoShadowY: CGFloat = 3
+        /// The screen ignores the safe area (the reported bottom inset is 0), so this
+        /// keeps the button clear of the home indicator on its own.
+        static let demoBottomPadding: CGFloat = 48
+        static let demoHorizontalPadding: CGFloat = 14
+        static let demoVerticalPadding: CGFloat = 8
+        static let demoBackgroundOpacity: Double = 0.12
         static let settingsButtonSize: CGFloat = 44
         static let settingsButtonPadding: CGFloat = 12
         static let serverButtonSpacing: CGFloat = 12
@@ -62,7 +62,6 @@ struct LoginView: View {
         static let orUse = NSLocalizedString("or use", comment: "Biometric separator text")
         static let dismissError = NSLocalizedString("OK", comment: "Error alert dismiss button")
         static let tryDemo = NSLocalizedString("Try the demo", comment: "Demo mode button")
-        static let tryDemoDescription = NSLocalizedString("Explore Carbure with sample data on the demo server", comment: "Demo mode button description")
         static let tryDemoHint = NSLocalizedString("Opens the app with sample data", comment: "Demo mode button accessibility hint")
         static let serverSettings = NSLocalizedString("Server settings", comment: "Login gear button showing the server URL field")
         static let serverSettingsHint = NSLocalizedString("Shows the server URL instead of the username and password", comment: "Login gear button accessibility hint")
@@ -110,10 +109,11 @@ struct LoginView: View {
                             .padding(.top, 24)
                     }
 
-                    demoSection
-                        .padding(.top, Layout.demoTopPadding)
-
                     Spacer(minLength: 40)
+
+                    // Kept at the bottom and small: the sign-in form is the main path.
+                    demoSection
+                        .padding(.bottom, Layout.demoBottomPadding)
                 }
                 .padding(.horizontal, 24)
                 .frame(minHeight: geometry.size.height)
@@ -437,30 +437,20 @@ struct LoginView: View {
         .animation(.easeInOut(duration: 0.2), value: viewModel.isFormValid)
     }
 
-    /// A filled card: the screen goes from pink to the system background, a bare link
-    /// would be unreadable on one of them.
+    /// A small tinted capsule at the bottom of the screen, where the gradient has
+    /// reached the system background, so pink text stays readable.
     private var demoSection: some View {
         Button {
             focusedField = nil
             Task { await viewModel.startDemo() }
         } label: {
-            VStack(spacing: Layout.demoSpacing) {
-                Label(Strings.tryDemo, systemImage: "play.circle.fill")
-                    .font(Typography.headline)
-                    .foregroundStyle(.white)
-
-                Text(Strings.tryDemoDescription)
-                    .font(Typography.caption)
-                    .foregroundStyle(.white.opacity(0.9))
-                    .multilineTextAlignment(.center)
-            }
-            .padding(Layout.demoPadding)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: Layout.cornerRadius)
-                    .fill(Color.pink)
-            )
-            .shadow(color: .black.opacity(Layout.demoShadowOpacity), radius: Layout.demoShadowRadius, y: Layout.demoShadowY)
+            Label(Strings.tryDemo, systemImage: "play.circle.fill")
+                // Bold: pink on its light tint reaches the 3:1 contrast of large text.
+                .font(Typography.label.weight(.bold))
+                .foregroundStyle(Color.pink)
+                .padding(.horizontal, Layout.demoHorizontalPadding)
+                .padding(.vertical, Layout.demoVerticalPadding)
+                .background(Capsule().fill(Color.pink.opacity(Layout.demoBackgroundOpacity)))
         }
         .buttonStyle(.plain)
         .disabled(viewModel.isLoading)

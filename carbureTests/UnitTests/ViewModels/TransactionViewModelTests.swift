@@ -17,14 +17,14 @@ final class TransactionViewModelTests: XCTestCase {
     
     // MARK: - Setup & Teardown
     
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         sut = TransactionViewModel()
     }
     
-    override func tearDown() {
+    override func tearDown() async throws {
         sut = nil
-        super.tearDown()
+        try await super.tearDown()
     }
     
     // MARK: - Mock Data
@@ -114,7 +114,6 @@ final class TransactionViewModelTests: XCTestCase {
         
         // When/Then
         XCTAssertNotNil(sut.debitTransactions)
-        XCTAssertTrue(sut.debitTransactions is [Transaction])
     }
     
     func testCreditTransactions_WithMixedTransactions() {
@@ -122,7 +121,6 @@ final class TransactionViewModelTests: XCTestCase {
         
         // When/Then
         XCTAssertNotNil(sut.creditTransactions)
-        XCTAssertTrue(sut.creditTransactions is [Transaction])
     }
     
     // MARK: - Edge Cases

@@ -40,6 +40,10 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// Lock for thread-safe token access.
     private let tokenLock = NSLock()
 
+    /// Alamofire session sending the requests: `AF` in the app, one answered by a
+    /// stubbed server in the tests.
+    private let session: Session
+
     // MARK: - Constants
 
     private enum Configuration {
@@ -101,7 +105,11 @@ final class CarbureNetworkService: @unchecked Sendable {
     private typealias InsightsResponse = [Insight]
     
     // MARK: - Initialization
-    private init() {}
+
+    /// - Parameter session: Session sending the requests; the app uses the shared instance.
+    init(session: Session = AF) {
+        self.session = session
+    }
 
     // MARK: - Authentication
 
@@ -175,7 +183,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     func fetchHealth(of server: String? = nil) async throws -> ServerHealth {
         let base = server.map(ServerConfiguration.normalized) ?? baseURL
         return try await withCheckedThrowingContinuation { continuation in
-            AF.request(base + Endpoints.health, method: .get) { request in
+            session.request(base + Endpoints.health, method: .get) { request in
                 if server != nil { request.timeoutInterval = Configuration.healthCheckTimeout }
             }
                 .validate(statusCode: Configuration.validStatusCodes)
@@ -205,7 +213,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// POST a JSON body to a public route and decode the answer.
     private func post<Body: Encodable & Sendable, Response: Decodable & Sendable>(_ endpoint: String, body: Body) async throws -> Response {
         try await withCheckedThrowingContinuation { continuation in
-            AF.request(
+            session.request(
                 baseURL + endpoint,
                 method: .post,
                 parameters: body,
@@ -290,7 +298,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         Logger.viewCycle.info("Fetching transactions from server")
         
         return try await withCheckedThrowingContinuation { continuation in
-            AF.request(
+            session.request(
                 baseURL + Endpoints.transactions,
                 method: .get,
                 parameters: parameters,
@@ -318,7 +326,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         Logger.viewCycle.info("Fetching categories from server")
         
         return try await withCheckedThrowingContinuation { continuation in
-            AF.request(
+            session.request(
                 baseURL + Endpoints.categories,
                 method: .get,
                 headers: authHeaders
@@ -357,7 +365,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         }
         
         return try await withCheckedThrowingContinuation { continuation in
-            AF.request(
+            session.request(
                 baseURL + Endpoints.budgets,
                 method: .get,
                 parameters: parameters,
@@ -384,7 +392,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         let parameters: Parameters = ["months": months, "offset": offset]
 
         return try await withCheckedThrowingContinuation { continuation in
-            AF.request(
+            session.request(
                 baseURL + Endpoints.trends,
                 method: .get,
                 parameters: parameters,
@@ -412,7 +420,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         Logger.viewCycle.info("Fetching insights from server")
         
         return try await withCheckedThrowingContinuation { continuation in
-            AF.request(
+            session.request(
                 baseURL + Endpoints.insights,
                 method: .get,
                 parameters: parameters,
@@ -442,7 +450,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         let parameters: Parameters = ["id": id]
         
         return try await withCheckedThrowingContinuation { continuation in
-            AF.request(
+            session.request(
                 baseURL + Endpoints.pointTransaction,
                 method: .put,
                 parameters: parameters,
@@ -478,7 +486,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         ]
         
         return try await withCheckedThrowingContinuation { continuation in
-            AF.request(
+            session.request(
                 baseURL + Endpoints.updateCategory,
                 method: .put,
                 parameters: parameters,
@@ -519,7 +527,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         ]
         
         return try await withCheckedThrowingContinuation { continuation in
-            AF.request(
+            session.request(
                 baseURL + Endpoints.budgets,
                 method: .post,
                 parameters: parameters,
@@ -548,7 +556,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         Logger.viewCycle.info("Requesting a test push notification")
 
         return try await withCheckedThrowingContinuation { continuation in
-            AF.request(
+            session.request(
                 baseURL + Endpoints.testPush,
                 method: .post,
                 headers: authHeaders
@@ -574,7 +582,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// Profile of the signed-in user, with the display theme chosen in the app or the portal.
     func fetchProfile() async throws -> UserProfile {
         try await withCheckedThrowingContinuation { continuation in
-            AF.request(baseURL + Endpoints.profile, method: .get, headers: authHeaders)
+            session.request(baseURL + Endpoints.profile, method: .get, headers: authHeaders)
                 .validate(statusCode: Configuration.validStatusCodes)
                 .responseDecodable(of: UserProfile.self) { response in
                     if case .failure(let error) = response.result {
@@ -591,7 +599,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     func updateTheme(_ theme: AppTheme, userId: Int) async throws {
         let parameters: Parameters = ["id": userId, "theme": theme.rawValue]
         return try await withCheckedThrowingContinuation { continuation in
-            AF.request(
+            session.request(
                 baseURL + Endpoints.user,
                 method: .put,
                 parameters: parameters,

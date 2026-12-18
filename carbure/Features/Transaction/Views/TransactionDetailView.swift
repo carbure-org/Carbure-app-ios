@@ -12,11 +12,24 @@ import AudioToolbox
 
 struct TransactionDetailView: View {
     // MARK: - Properties
-    let transaction: Transaction
+    /// Transaction handed over by the presenting list: identifies which one to show.
+    private let selectedTransaction: Transaction
     @EnvironmentObject private var transactionViewModel: TransactionViewModel
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var userAccess = UserAccess.shared
+    @Environment(\.tabBarClearance) private var tabBarClearance
+
+    init(transaction: Transaction) {
+        self.selectedTransaction = transaction
+    }
+
+    /// Live value for `selectedTransaction`. At the root of the iPad split view
+    /// `dismiss` has nothing to pop, so after pointing or recategorizing the view
+    /// stays on screen and must show the updated transaction.
+    private var transaction: Transaction {
+        transactionViewModel.transactions.first { $0.id == selectedTransaction.id } ?? selectedTransaction
+    }
 
     // MARK: - Constants
 
@@ -95,7 +108,7 @@ struct TransactionDetailView: View {
             }
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.top, Layout.sectionSpacing)
-            .padding(.bottom, Layout.horizontalPadding)
+            .padding(.bottom, Layout.horizontalPadding + tabBarClearance)
         }
     }
 

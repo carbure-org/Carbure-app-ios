@@ -32,7 +32,6 @@ struct CategoryListView: View {
     // Typography tokens are centralized in Shared/Components/Typography.swift
     
     private enum Strings {
-        static let detailPlaceholder = NSLocalizedString("Select a category", comment: "Detail placeholder when no category selected")
         static let emptyState = NSLocalizedString("No categories", comment: "Empty state when there are no categories")
     }
     
@@ -50,13 +49,10 @@ struct CategoryListView: View {
     
     // MARK: - Body
     
+    /// Pushed inside the transaction's navigation stack: a split view here would nest
+    /// a second sidebar on iPad (on iPhone it collapsed to this same list).
     var body: some View {
-        NavigationSplitView {
-            listSection
-        } detail: {
-            detailPlaceholder
-                .frame(maxHeight: .infinity, alignment: .top)
-        }
+        listSection
     }
     
     // MARK: - View Components
@@ -69,12 +65,6 @@ struct CategoryListView: View {
                 categoryButton(for: category)
             }
         }
-    }
-    
-    private var detailPlaceholder: some View {
-        Text(Strings.detailPlaceholder)
-            .foregroundColor(.secondary)
-            .accessibilityLabel(Strings.detailPlaceholder)
     }
     
     private var emptyStateView: some View {

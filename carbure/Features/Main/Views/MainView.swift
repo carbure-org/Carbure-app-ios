@@ -49,7 +49,7 @@ struct MainView: View {
         static let tabItemSpacing: CGFloat = 4
         /// Inset of the selection pill from the bar's edge; its corners follow the bar's.
         static let tabPillInset: CGFloat = 6
-        static let tabPillOpacity: Double = 0.12
+        static let tabPillOpacity: Double = 0.2
         static let tabIconHeight: CGFloat = 30
         static let tabSelectedScale: CGFloat = 1.05
         static let tabTitleMinimumScale: CGFloat = 0.7

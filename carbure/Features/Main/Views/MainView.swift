@@ -90,7 +90,7 @@ struct MainView: View {
     // MARK: - Computed Properties
     
     private var transactionCount: Int {
-        transactionViewModel.transactionCount
+        transactionViewModel.monthTransactionCount
     }
     
     private var formattedDate: String {

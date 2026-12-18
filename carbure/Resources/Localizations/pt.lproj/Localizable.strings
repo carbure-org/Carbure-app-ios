@@ -416,3 +416,12 @@
 "Read-only account" = "Conta só de leitura";
 "Read-only account: you can view, not change" = "Conta só de leitura: pode consultar, mas não alterar";
 "Your account is read-only: ask an administrator to change your role" = "A sua conta é só de leitura: peça a um administrador para alterar a sua função";
+
+/* ============================================
+   TransactionDetailView.swift, BankSyncView.swift, CarbureDataManager.swift
+   ============================================ */
+"Description" = "Descrição";
+"Date" = "Data";
+"Card" = "Cartão";
+"Ready" = "Pronto";
+"Unknown category" = "Desconhecida";

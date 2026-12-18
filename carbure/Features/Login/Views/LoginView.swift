@@ -177,6 +177,8 @@ struct LoginView: View {
                 Text(Strings.subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.9))
+                    // Longer translations wrap: keep the lines centred under the title
+                    .multilineTextAlignment(.center)
             }
         }
     }

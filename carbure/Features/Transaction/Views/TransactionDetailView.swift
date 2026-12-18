@@ -51,6 +51,9 @@ struct TransactionDetailView: View {
     private enum Strings {
         static let categorizeButton = NSLocalizedString("Categorize", comment: "Categorize button title")
         static let pointButton = NSLocalizedString("Point", comment: "Point button title")
+        static let descriptionTitle = NSLocalizedString("Description", comment: "Transaction detail row: bank label")
+        static let dateTitle = NSLocalizedString("Date", comment: "Transaction detail row: date")
+        static let cardTitle = NSLocalizedString("Card", comment: "Transaction detail row: payment card")
     }
 
     private enum Icons {
@@ -196,12 +199,12 @@ struct TransactionDetailView: View {
     private var detailsCard: some View {
         glassCard {
             VStack(spacing: Layout.cardSpacing) {
-                detailRow(title: "Description", value: transaction.label, icon: "text.alignleft")
+                detailRow(title: Strings.descriptionTitle, value: transaction.label, icon: "text.alignleft")
                 Divider().opacity(0.3)
-                detailRow(title: "Date", value: formattedDate, icon: "calendar")
+                detailRow(title: Strings.dateTitle, value: formattedDate, icon: "calendar")
                 if !transaction.card.isEmpty {
                     Divider().opacity(0.3)
-                    detailRow(title: "Carte", value: transaction.card, icon: "creditcard")
+                    detailRow(title: Strings.cardTitle, value: transaction.card, icon: "creditcard")
                 }
             }
         }

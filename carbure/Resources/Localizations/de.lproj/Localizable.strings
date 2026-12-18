@@ -430,3 +430,4 @@
 "Error" = "Fehler";
 "Synchronization finished with errors" = "Synchronisierung mit Fehlern beendet";
 "Synchronization ended before completing" = "Synchronisierung vor dem Abschluss beendet";
+"Downloads the new transactions of your bank accounts" = "Lädt die neuen Transaktionen Ihrer Bankkonten herunter";

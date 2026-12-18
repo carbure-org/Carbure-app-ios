@@ -19,6 +19,7 @@ struct TransactionDetailView: View {
     @Environment(\.tabBarClearance) private var tabBarClearance
     /// Refusal of the last pointing, shown in an alert.
     @State private var actionError: Error?
+    @State private var isSaving = false
 
     init(transaction: Transaction) {
         self.selectedTransaction = transaction
@@ -36,17 +37,18 @@ struct TransactionDetailView: View {
     private enum Layout {
         static let iconSize: CGFloat = 36
         static let rowIconSize: CGFloat = 18
-        static let buttonIconSize: CGFloat = 18
         static let iconContainerSize: CGFloat = 60
         static let iconCornerRadius: CGFloat = 16
         static let cardCornerRadius: CGFloat = 16
         static let cardPadding: CGFloat = 16
         static let cardSpacing: CGFloat = 10
         static let sectionSpacing: CGFloat = 12
-        static let buttonCornerRadius: CGFloat = 12
-        static let buttonHeight: CGFloat = 46
         static let horizontalPadding: CGFloat = 16
         static let backgroundTintOpacity: Double = 0.15
+        static let disabledOpacity: Double = 0.6
+        static let iconShadowOpacity: Double = 0.4
+        static let iconShadowRadius: CGFloat = 10
+        static let iconShadowOffset: CGFloat = 5
     }
 
     private enum Strings {
@@ -55,6 +57,9 @@ struct TransactionDetailView: View {
         static let descriptionTitle = NSLocalizedString("Description", comment: "Transaction detail row: bank label")
         static let dateTitle = NSLocalizedString("Date", comment: "Transaction detail row: date")
         static let cardTitle = NSLocalizedString("Card", comment: "Transaction detail row: payment card")
+        static let categorizeHint = NSLocalizedString("Change the transaction category", comment: "Change transaction category accessibility hint")
+        static let pointHint = NSLocalizedString("Mark transaction as pointed", comment: "Mark pointed hint")
+        static let alreadyPointedHint = NSLocalizedString("Transaction already pointed", comment: "Already pointed hint")
     }
 
     private enum Feedback {
@@ -121,57 +126,15 @@ struct TransactionDetailView: View {
 
     private var categoryIconCard: some View {
         VStack(spacing: 12) {
-            // Icon with liquid glass effect
-            ZStack {
-                // Glass background
-                RoundedRectangle(cornerRadius: Layout.iconCornerRadius)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                categoryColor.opacity(0.8),
-                                categoryColor.opacity(0.6)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-
-                // Glass highlight
-                RoundedRectangle(cornerRadius: Layout.iconCornerRadius)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.5),
-                                Color.white.opacity(0.1),
-                                Color.clear
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .center
-                        )
-                    )
-
-                // Glass border
-                RoundedRectangle(cornerRadius: Layout.iconCornerRadius)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.6),
-                                Color.white.opacity(0.2),
-                                categoryColor.opacity(0.3)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-
-                // Icon
-                Image(systemName: categoryIcon)
-                    .font(.system(size: Layout.iconSize, weight: .semibold))
-                    .foregroundColor(.white)
-            }
-            .frame(width: Layout.iconContainerSize, height: Layout.iconContainerSize)
-            .shadow(color: categoryColor.opacity(0.4), radius: 10, x: 0, y: 5)
+            CategoryIconTile(
+                icon: categoryIcon,
+                color: categoryColor,
+                size: Layout.iconContainerSize,
+                iconSize: Layout.iconSize,
+                cornerRadius: Layout.iconCornerRadius,
+                bordered: true
+            )
+            .shadow(color: categoryColor.opacity(Layout.iconShadowOpacity), radius: Layout.iconShadowRadius, x: 0, y: Layout.iconShadowOffset)
 
             // Category name
             Text(category.name)
@@ -296,129 +259,32 @@ struct TransactionDetailView: View {
             CategoryListView(transaction: transaction, parentCategory: CategoryListView.rootLevel) {
                 dismiss()
             }
-            .environmentObject(transactionViewModel)
         } label: {
-            HStack(spacing: 8) {
-                Image(systemName: SystemImage.categorize)
-                    .font(.system(size: Layout.buttonIconSize, weight: .semibold))
-                Text(Strings.categorizeButton)
-                    .font(Typography.actionButton)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: Layout.buttonHeight)
-            .background(
-                ZStack {
-                    RoundedRectangle(cornerRadius: Layout.buttonCornerRadius)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    categoryColor.opacity(0.9),
-                                    categoryColor.opacity(0.7)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-
-                    RoundedRectangle(cornerRadius: Layout.buttonCornerRadius)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.4),
-                                    Color.white.opacity(0.1),
-                                    Color.clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .center
-                            )
-                        )
-
-                    RoundedRectangle(cornerRadius: Layout.buttonCornerRadius)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.5),
-                                    Color.white.opacity(0.1)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1
-                        )
-                }
-            )
-            .foregroundColor(.white)
+            Label(Strings.categorizeButton, systemImage: SystemImage.categorize)
         }
-        .shadow(color: categoryColor.opacity(0.3), radius: 8, x: 0, y: 4)
+        .buttonStyle(.glassAction(tint: categoryColor))
         .accessibilityLabel(Strings.categorizeButton)
-        .accessibilityHint(NSLocalizedString("Change the transaction category", comment: "Change transaction category accessibility hint"))
+        .accessibilityHint(Strings.categorizeHint)
     }
 
     private var pointButton: some View {
-        Button(action: { pointTransaction() }) {
-            HStack(spacing: 8) {
-                Image(systemName: SystemImage.point)
-                    .font(.system(size: Layout.buttonIconSize, weight: .semibold))
-                Text(Strings.pointButton)
-                    .font(Typography.actionButton)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: Layout.buttonHeight)
-            .background(
-                ZStack {
-                    RoundedRectangle(cornerRadius: Layout.buttonCornerRadius)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    (transaction.isPointed ? Color.gray : categoryColor).opacity(0.9),
-                                    (transaction.isPointed ? Color.gray : categoryColor).opacity(0.7)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-
-                    RoundedRectangle(cornerRadius: Layout.buttonCornerRadius)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.4),
-                                    Color.white.opacity(0.1),
-                                    Color.clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .center
-                            )
-                        )
-
-                    RoundedRectangle(cornerRadius: Layout.buttonCornerRadius)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.5),
-                                    Color.white.opacity(0.1)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1
-                        )
-                }
-            )
-            .foregroundColor(.white)
+        Button(action: pointTransaction) {
+            Label(Strings.pointButton, systemImage: SystemImage.point)
         }
-        .disabled(transaction.isPointed)
-        .opacity(transaction.isPointed ? 0.6 : 1.0)
-        .shadow(color: (transaction.isPointed ? Color.gray : categoryColor).opacity(0.3), radius: 8, x: 0, y: 4)
+        .buttonStyle(.glassAction(tint: transaction.isPointed ? .gray : categoryColor))
+        .disabled(transaction.isPointed || isSaving)
+        .opacity(transaction.isPointed ? Layout.disabledOpacity : 1)
         .accessibilityLabel(Strings.pointButton)
-        .accessibilityHint(transaction.isPointed ? NSLocalizedString("Transaction already pointed", comment: "Already pointed hint") : NSLocalizedString("Mark transaction as pointed", comment: "Mark pointed hint"))
+        .accessibilityHint(transaction.isPointed ? Strings.alreadyPointedHint : Strings.pointHint)
     }
 
     // MARK: - Actions
 
     /// Point the transaction, and leave once the server accepted it.
     private func pointTransaction() {
+        isSaving = true
         Task {
+            defer { isSaving = false }
             do {
                 try await transactionViewModel.pointTransaction(transaction)
                 playSuccessFeedback()

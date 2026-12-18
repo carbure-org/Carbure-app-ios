@@ -20,10 +20,8 @@ struct BankSyncView: View {
 
     private enum Layout {
         static let logPadding: CGFloat = 12
-        static let buttonIconSize: CGFloat = 18
+        static let buttonContentSpacing: CGFloat = 10
         static let logCornerRadius: CGFloat = 12
-        static let buttonHeight: CGFloat = 50
-        static let buttonCornerRadius: CGFloat = 14
     }
 
     private enum Strings {
@@ -35,6 +33,7 @@ struct BankSyncView: View {
         static let failed = NSLocalizedString("Sync failed", comment: "Sync failed message")
         static let waitingToStart = NSLocalizedString("Press Start to synchronize with your bank", comment: "Waiting message")
         static let console = NSLocalizedString("Console", comment: "Sync log console header")
+        static let startSyncHint = NSLocalizedString("Downloads the new transactions of your bank accounts", comment: "Start sync button accessibility hint")
     }
 
     // MARK: - Body
@@ -164,69 +163,22 @@ struct BankSyncView: View {
     // MARK: - Sync Button
 
     private var syncButton: some View {
-        Button(action: {
-            Task {
-                await viewModel.startSync()
-            }
-        }) {
-            HStack(spacing: 10) {
+        Button {
+            Task { await viewModel.startSync() }
+        } label: {
+            HStack(spacing: Layout.buttonContentSpacing) {
                 if viewModel.isSyncing {
                     ProgressView()
                         .tint(.white)
                 } else {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.system(size: Layout.buttonIconSize, weight: .semibold))
+                    Image(systemName: SystemImage.sync)
                 }
-
                 Text(viewModel.isSyncing ? Strings.syncing : Strings.startSync)
-                    .font(Typography.actionButton)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: Layout.buttonHeight)
-            .background(
-                ZStack {
-                    RoundedRectangle(cornerRadius: Layout.buttonCornerRadius)
-                        .fill(
-                            LinearGradient(
-                                colors: viewModel.isSyncing
-                                    ? [Color.gray.opacity(0.9), Color.gray.opacity(0.7)]
-                                    : [Color.blue.opacity(0.9), Color.blue.opacity(0.7)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-
-                    RoundedRectangle(cornerRadius: Layout.buttonCornerRadius)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.4),
-                                    Color.white.opacity(0.1),
-                                    Color.clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .center
-                            )
-                        )
-
-                    RoundedRectangle(cornerRadius: Layout.buttonCornerRadius)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.5),
-                                    Color.white.opacity(0.1)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1
-                        )
-                }
-            )
-            .foregroundColor(.white)
         }
+        .buttonStyle(.glassAction(tint: viewModel.isSyncing ? .gray : .blue))
         .disabled(viewModel.isSyncing)
-        .shadow(color: Color.blue.opacity(viewModel.isSyncing ? 0 : 0.3), radius: 8, x: 0, y: 4)
+        .accessibilityHint(Strings.startSyncHint)
     }
 }
 

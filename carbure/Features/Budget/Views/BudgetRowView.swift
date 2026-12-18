@@ -121,40 +121,13 @@ struct BudgetRowView: View {
     // MARK: - Category Icon
 
     private var categoryIconView: some View {
-        ZStack {
-            // Glass background
-            RoundedRectangle(cornerRadius: Layout.iconCornerRadius)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            categoryColor.opacity(0.8),
-                            categoryColor.opacity(0.6)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-
-            // Glass highlight
-            RoundedRectangle(cornerRadius: Layout.iconCornerRadius)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.4),
-                            Color.white.opacity(0.1),
-                            Color.clear
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .center
-                    )
-                )
-
-            // Icon
-            Image(systemName: categoryIcon)
-                .font(.system(size: Layout.iconSize, weight: .semibold))
-                .foregroundColor(.white)
-        }
-        .frame(width: Layout.iconContainerSize, height: Layout.iconContainerSize)
+        CategoryIconTile(
+            icon: categoryIcon,
+            color: categoryColor,
+            size: Layout.iconContainerSize,
+            iconSize: Layout.iconSize,
+            cornerRadius: Layout.iconCornerRadius
+        )
     }
 
     // MARK: - Content View

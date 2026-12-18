@@ -37,6 +37,9 @@ struct SystemImage {
     static let tray = "tray"
     static let checkmarkSquareFill = "checkmark.square.fill"
 
+    // MARK: - Bank Sync
+    static let sync = "arrow.triangle.2.circlepath"
+
     // MARK: - Transaction Detail
     static let categorize = "rectangle.stack.fill"
     static let point = "checkmark.square.fill"

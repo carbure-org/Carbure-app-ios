@@ -23,6 +23,9 @@ struct MainView: View {
 
     @State private var pointedFilter: Bool = false
     @State private var date = Date()
+    /// Load of the displayed month, cancelled when another month is chosen so that a
+    /// slower answer for the previous month cannot overwrite the new one.
+    @State private var monthLoad: Task<Void, Never>?
     @State private var showMenu = false
     @State private var selectedTab: Int = 0
     /// Detail shown next to the lists on iPad, kept here so it survives tab switches.
@@ -120,12 +123,8 @@ struct MainView: View {
         }
         // No `.task` here: `SplashScreenView` performs the initial load, and repeating
         // it on appear used to fire a second round of requests for the same month.
-        .onChange(of: date) { _, _ in
-            Task {
-                await loadData()
-            }
-        }
-        .fullScreenCover(isPresented: $showMenu) {
+        .onChange(of: date) { _, _ in reloadMonth() }
+        .fullScreenCover(isPresented: $showMenu, onDismiss: reloadMonth) {
             MenuContentView(isShowing: $showMenu)
         }
     }
@@ -394,13 +393,13 @@ struct MainView: View {
     // MARK: - Actions
     
     private func previousMonth() {
-        if let newDate = Calendar.current.date(byAdding: .month, value: -1, to: date) {
+        if let newDate = Calendar.gregorian.date(byAdding: .month, value: -1, to: date) {
             date = newDate
         }
     }
 
     private func nextMonth() {
-        if let newDate = Calendar.current.date(byAdding: .month, value: 1, to: date) {
+        if let newDate = Calendar.gregorian.date(byAdding: .month, value: 1, to: date) {
             date = newDate
         }
     }
@@ -409,17 +408,17 @@ struct MainView: View {
         showMenu.toggle()
     }
     
-    private func loadData() async {
-        // Load from shared ViewModels
-        async let transactionsTask: () = transactionViewModel.loadTransactions(for: date)
-        async let budgetsTask: () = budgetViewModel.loadBudgets(for: date)
-        async let insightsTask: () = insightViewModel.loadInsights(for: date)
-        
-        await transactionsTask
-        await budgetsTask
-        await insightsTask
-        
-        // No need to update bindings! ViewModels are @Published and shared via @EnvironmentObject
+    /// Load the displayed month again: after a month change, and when the menu closes
+    /// as a bank synchronization may have brought new transactions.
+    private func reloadMonth() {
+        monthLoad?.cancel()
+        let month = date
+        monthLoad = Task {
+            async let transactions: () = transactionViewModel.loadTransactions(for: month)
+            async let budgets: () = budgetViewModel.loadBudgets(for: month)
+            async let insights: () = insightViewModel.loadInsights(for: month)
+            _ = await (transactions, budgets, insights)
+        }
     }
 }
 

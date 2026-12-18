@@ -114,7 +114,8 @@ struct BudgetDetailView: View {
             }
         }
         .navigationBarBackButtonHidden(true)
-        .task {
+        // Again for each month: the sub-budgets are those of the displayed month
+        .task(id: date) {
             await loadData()
         }
     }

@@ -55,7 +55,7 @@ struct MonthlyTrend: Identifiable, Hashable {
 
     /// Build a month's figures from a row of `GET budget/trends`; `nil` when its month
     /// (`yyyy-MM`) cannot be read.
-    init?(row: TrendRow, calendar: Calendar = .current) {
+    init?(row: TrendRow, calendar: Calendar = .gregorian) {
         let parts = row.month.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 2,
               let month = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: 1)) else {

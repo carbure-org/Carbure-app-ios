@@ -90,7 +90,7 @@ struct InsightModelTests {
 
     @Test("An insight of the API is decoded")
     func decoding() throws {
-        let json = #"{"id":1,"name":"Test","amount":100.5,"color":"#FF0000"}"#
+        let json = ##"{"id":1,"name":"Test","amount":100.5,"color":"#FF0000"}"##
 
         let insight = try JSONDecoder().decode(Insight.self, from: Data(json.utf8))
 

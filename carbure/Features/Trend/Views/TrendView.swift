@@ -40,7 +40,6 @@ struct TrendView: View {
         static let stateSpacing: CGFloat = 16
         static let stateIconSize: CGFloat = 50
         static let statePadding: CGFloat = 40
-        static let progressBarWidth: CGFloat = 220
         /// Share of a month's slot filled by its bars, the rest being the gap between months.
         static let monthSlotFill: Double = 0.8
     }
@@ -355,8 +354,7 @@ struct TrendView: View {
 
     private var loadingView: some View {
         VStack(spacing: Layout.stateSpacing) {
-            ProgressView(value: viewModel.progress, total: 1.0)
-                .frame(width: Layout.progressBarWidth)
+            ProgressView()
 
             Text(Strings.loading)
                 .font(Typography.label)

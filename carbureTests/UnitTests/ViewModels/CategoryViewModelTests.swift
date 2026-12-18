@@ -5,7 +5,7 @@
 //  Created by Ludovic Toinel on 15/11/2025.
 //
 
-import Foundation
+import SwiftUI
 import Testing
 @testable import carbure
 
@@ -30,6 +30,13 @@ struct CategoryViewModelTests {
         viewModel = CategoryViewModel(dataManager: manager)
     }
 
+    // MARK: - Helpers
+
+    /// The colour in light mode: the category colours adapt to the appearance.
+    private func resolved(_ color: Color) -> UIColor {
+        UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+    }
+
     // MARK: - Tests
 
     @Test("Loaded categories are published, with their tree")
@@ -49,10 +56,10 @@ struct CategoryViewModelTests {
         server.on("GET", ApiFixtures.Path.categories, json: ApiFixtures.categories)
         await viewModel.loadCategories()
 
-        let child = viewModel.category(for: 11)
-        let parent = viewModel.category(for: 10)
+        let child = resolved(viewModel.swiftUIColor(for: viewModel.category(for: 11)))
 
-        #expect(viewModel.swiftUIColor(for: child) == viewModel.swiftUIColor(for: parent))
+        #expect(child == resolved(viewModel.swiftUIColor(for: viewModel.category(for: 10))))
+        #expect(child != resolved(viewModel.swiftUIColor(for: viewModel.category(for: 20))))
     }
 
     @Test("The categories of an ended session are forgotten")
@@ -100,7 +107,7 @@ struct CategoryModelTests {
 
     @Test("A category of the API is decoded, a null parent meaning a root")
     func decoding() throws {
-        let json = #"{"id":1,"name":"Food","parent_category":null,"type":"DEBIT","icon":"fork.knife","color":"#FF5733"}"#
+        let json = ##"{"id":1,"name":"Food","parent_category":null,"type":"DEBIT","icon":"fork.knife","color":"#FF5733"}"##
 
         let decoded = try JSONDecoder().decode(Category.self, from: Data(json.utf8))
 

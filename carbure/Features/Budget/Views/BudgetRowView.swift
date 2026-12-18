@@ -101,15 +101,9 @@ struct BudgetRowView: View {
         }
     }
 
-    /// Progress bar color based on consumption level
+    /// Progress bar colour: the rule of every budget screen, the category colour while healthy.
     private var progressColor: Color {
-        if budget.progress > 100 {
-            return .red
-        } else if budget.progress >= 80 {
-            return .orange
-        } else {
-            return categoryColor
-        }
+        BudgetViewModel.progressColor(for: budget, healthy: categoryColor)
     }
 
     // MARK: - Body

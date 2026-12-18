@@ -19,6 +19,8 @@ struct TransactionDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var userAccess = UserAccess.shared
     @Environment(\.tabBarClearance) private var tabBarClearance
+    /// Refusal of the last pointing, shown in an alert.
+    @State private var actionError: Error?
 
     init(transaction: Transaction) {
         self.selectedTransaction = transaction
@@ -46,6 +48,7 @@ struct TransactionDetailView: View {
         static let buttonCornerRadius: CGFloat = 12
         static let buttonHeight: CGFloat = 46
         static let horizontalPadding: CGFloat = 16
+        static let backgroundTintOpacity: Double = 0.15
     }
 
     private enum Strings {
@@ -54,6 +57,11 @@ struct TransactionDetailView: View {
         static let descriptionTitle = NSLocalizedString("Description", comment: "Transaction detail row: bank label")
         static let dateTitle = NSLocalizedString("Date", comment: "Transaction detail row: date")
         static let cardTitle = NSLocalizedString("Card", comment: "Transaction detail row: payment card")
+    }
+
+    private enum Feedback {
+        /// The system keyboard click.
+        static let clickSound: SystemSoundID = 1104
     }
 
     private enum Icons {
@@ -80,7 +88,7 @@ struct TransactionDetailView: View {
     }
 
     private var formattedDate: String {
-        transactionViewModel.formattedDate(for: transaction)
+        transaction.date
     }
 
     private var amountColor: Color {
@@ -90,29 +98,30 @@ struct TransactionDetailView: View {
     // MARK: - Body
 
     var body: some View {
-        ZStack {
-            // Background gradient
-            LinearGradient(
-                colors: [
-                    categoryColor.opacity(0.15),
-                    Color(.systemGroupedBackground)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-
-            VStack(spacing: Layout.sectionSpacing) {
-                categoryIconCard
-                amountCard
-                detailsCard
-                Spacer()
-                actionButtons
-            }
-            .padding(.horizontal, Layout.horizontalPadding)
-            .padding(.top, Layout.sectionSpacing)
-            .padding(.bottom, Layout.horizontalPadding + tabBarClearance)
+        VStack(spacing: Layout.sectionSpacing) {
+            categoryIconCard
+            amountCard
+            detailsCard
+            Spacer()
+            actionButtons
         }
+        .padding(.horizontal, Layout.horizontalPadding)
+        .padding(.top, Layout.sectionSpacing)
+        .padding(.bottom, Layout.horizontalPadding + tabBarClearance)
+        .background(backgroundGradient)
+        .errorAlert($actionError)
+    }
+
+    // MARK: - View Components
+
+    /// Tinted with the colour of the category, fading into the grouped background.
+    private var backgroundGradient: some View {
+        LinearGradient(
+            colors: [categoryColor.opacity(Layout.backgroundTintOpacity), Color(.systemGroupedBackground)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .ignoresSafeArea()
     }
 
     // MARK: - Category Icon Card
@@ -291,7 +300,7 @@ struct TransactionDetailView: View {
 
     private var categorizeButton: some View {
         NavigationLink {
-            CategoryListView(transaction: transaction, parentCategory: 0) {
+            CategoryListView(transaction: transaction, parentCategory: CategoryListView.rootLevel) {
                 dismiss()
             }
             .environmentObject(transactionViewModel)
@@ -414,18 +423,22 @@ struct TransactionDetailView: View {
 
     // MARK: - Actions
 
+    /// Point the transaction, and leave once the server accepted it.
     private func pointTransaction() {
         Task {
-            await transactionViewModel.pointTransaction(transaction)
-            playSuccessFeedback()
-            dismiss()
+            do {
+                try await transactionViewModel.pointTransaction(transaction)
+                playSuccessFeedback()
+                dismiss()
+            } catch {
+                actionError = error
+            }
         }
     }
 
     private func playSuccessFeedback() {
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.success)
-        AudioServicesPlaySystemSound(1104)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        AudioServicesPlaySystemSound(Feedback.clickSound)
     }
 }
 

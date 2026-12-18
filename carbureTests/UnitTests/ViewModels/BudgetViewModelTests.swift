@@ -71,10 +71,10 @@ struct BudgetViewModelTests {
 
     // MARK: - Colours
 
-    @Test("Red once exceeded, orange from 80 %, else the healthy colour")
+    @Test("Red once exceeded, orange beyond 80 %, else the healthy colour")
     func progressColor() {
         #expect(viewModel.progressColor(for: budget(consumed: 600, progress: 120)) == .red)
-        #expect(viewModel.progressColor(for: budget(consumed: 400, progress: 80)) == .orange)
+        #expect(viewModel.progressColor(for: budget(consumed: 450, progress: 90)) == .orange)
         #expect(viewModel.progressColor(for: budget(consumed: 250, progress: 50)) == .green)
         #expect(BudgetViewModel.progressColor(for: budget(consumed: 250, progress: 50), healthy: .purple) == .purple)
     }

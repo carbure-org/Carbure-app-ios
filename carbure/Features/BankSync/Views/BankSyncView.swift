@@ -29,6 +29,7 @@ struct BankSyncView: View {
     private enum Strings {
         static let title = NSLocalizedString("Bank Sync", comment: "Bank sync title")
         static let startSync = NSLocalizedString("Start Sync", comment: "Start sync button")
+        static let ready = NSLocalizedString("Ready", comment: "Sync status before a sync is started")
         static let syncing = NSLocalizedString("Syncing...", comment: "Syncing status")
         static let completed = NSLocalizedString("Sync completed", comment: "Sync completed message")
         static let failed = NSLocalizedString("Sync failed", comment: "Sync failed message")
@@ -144,7 +145,7 @@ struct BankSyncView: View {
 
     private var statusText: String {
         switch viewModel.syncState {
-        case .idle: return "Ready"
+        case .idle: return Strings.ready
         case .syncing: return Strings.syncing
         case .completed: return Strings.completed
         case .failed: return Strings.failed

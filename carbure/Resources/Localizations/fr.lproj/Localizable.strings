@@ -29,7 +29,6 @@
 "Biometric login is not available" = "La connexion biométrique n'est pas disponible";
 "Authenticate to access Carbure" = "Authentifiez-vous pour accéder à Carbure";
 "No saved credentials found. Please login with password." = "Aucun identifiant enregistré. Veuillez vous connecter avec votre mot de passe.";
-"Biometric authentication is not available on this device" = "L'authentification biométrique n'est pas disponible sur cet appareil";
 "Invalid username or password" = "Nom d'utilisateur ou mot de passe incorrect";
 "Server not found. Please check the URL" = "Serveur introuvable. Veuillez vérifier l'URL";
 "Server error. Please try again later" = "Erreur serveur. Veuillez réessayer plus tard";
@@ -176,7 +175,6 @@
 "Security" = "Sécurité";
 "Biometric Authentication" = "Authentification biométrique";
 "Use Face ID or Touch ID to quickly sign in to Carbure" = "Utilisez Face ID ou Touch ID pour vous connecter rapidement à Carbure";
-"Biometric authentication is not available on this device" = "L'authentification biométrique n'est pas disponible sur cet appareil";
 "Notifications" = "Notifications";
 "Test Push Notification" = "Tester les notifications Push";
 "Send a test notification to this device" = "Envoyer une notification de test à cet appareil";
@@ -418,3 +416,12 @@
 "Read-only account" = "Compte en lecture seule";
 "Read-only account: you can view, not change" = "Compte en lecture seule : consultation uniquement";
 "Your account is read-only: ask an administrator to change your role" = "Votre compte est en lecture seule : demandez à un administrateur de changer votre rôle";
+
+/* ============================================
+   TransactionDetailView.swift, BankSyncView.swift, CarbureDataManager.swift
+   ============================================ */
+"Description" = "Description";
+"Date" = "Date";
+"Card" = "Carte";
+"Ready" = "Prêt";
+"Unknown category" = "Inconnue";

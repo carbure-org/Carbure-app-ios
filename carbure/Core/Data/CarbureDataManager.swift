@@ -303,7 +303,7 @@ final class CarbureDataManager: ObservableObject {
     func category(for id: Int) -> Category {
         categoryLookup[id] ?? Category(
             id: 0,
-            name: "Unknown",
+            name: NSLocalizedString("Unknown category", comment: "Name of a category the app does not know"),
             parent_category: 0,
             type: "DEBIT",
             icon: "star",

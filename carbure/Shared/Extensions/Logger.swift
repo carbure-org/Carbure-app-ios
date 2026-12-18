@@ -5,21 +5,19 @@
 //  Created by Ludovic Toinel on 29/10/2023.
 //
 
-import Foundation
-
 import OSLog
 
-/**
- * The Logger class is used to log messages in the console.
- */
+/// Log categories of the app, to filter its messages in Console.
 extension Logger {
-    
-    // Using your bundle identifier is a great way to ensure a unique identifier.
+
     private static let subsystem = Bundle.main.bundleIdentifier ?? "com.carbure.app"
 
-    // Logs the view cycles like a view that appeared.
-    static let viewCycle = Logger(subsystem: subsystem, category: "viewcycle")
+    /// Requests to the Carbure API and the session.
+    static let network = Logger(subsystem: subsystem, category: "network")
 
-    // All logs related to tracking and analytics.
-    static let statistics = Logger(subsystem: subsystem, category: "statistics")
+    /// Loading and caching of the household data (`CarbureDataManager`).
+    static let data = Logger(subsystem: subsystem, category: "data")
+
+    /// App lifecycle, notifications, settings, login and bank sync.
+    static let app = Logger(subsystem: subsystem, category: "app")
 }

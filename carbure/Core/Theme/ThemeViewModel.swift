@@ -61,7 +61,7 @@ final class ThemeViewModel: ObservableObject {
             if let profileTheme = profile.theme { apply(profileTheme) }
             return profile
         } catch {
-            Logger.viewCycle.error("Theme of the profile not loaded: \(error.localizedDescription)")
+            Logger.app.error("Theme of the profile not loaded: \(error.localizedDescription)")
             return nil
         }
     }
@@ -80,7 +80,7 @@ final class ThemeViewModel: ObservableObject {
             guard let userId else { return }
             try await networkService.updateTheme(newTheme, userId: userId)
         } catch {
-            Logger.viewCycle.error("Theme not saved: \(error.localizedDescription)")
+            Logger.app.error("Theme not saved: \(error.localizedDescription)")
             let pending = (error as? ServerError)?.statusCode == Status.conflict
             saveError = pending ? Strings.migrationPending : Strings.saveFailed
         }

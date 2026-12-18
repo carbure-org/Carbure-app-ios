@@ -425,3 +425,5 @@
 "Card" = "Card";
 "Ready" = "Ready";
 "Unknown category" = "Unknown";
+
+"The server sent an unexpected answer" = "The server sent an unexpected answer";

@@ -251,7 +251,7 @@ final class LoginViewModel: ObservableObject {
             try await networkService.startDemoSession()
             isAuthenticated = true
         } catch {
-            Logger.viewCycle.error("Demo session failed: \(error.localizedDescription)")
+            Logger.app.error("Demo session failed: \(error.localizedDescription)")
             errorMessage = NSLocalizedString("The demo server is not available. Please try again later", comment: "Demo server error")
         }
         isLoading = false
@@ -284,7 +284,7 @@ final class LoginViewModel: ObservableObject {
             let health = try await networkService.fetchHealth(of: testedURL)
             result = health.requiresUpdate(of: AppData.version()) ? .updateRequired : .reachable(version: health.version ?? "")
         } catch {
-            Logger.viewCycle.error("Server test failed: \(error.localizedDescription)")
+            Logger.app.error("Server test failed: \(error.localizedDescription)")
             result = .unreachable
         }
         // The URL may have been edited while the server was answering

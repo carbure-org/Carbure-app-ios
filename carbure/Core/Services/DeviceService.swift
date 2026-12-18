@@ -77,6 +77,6 @@ final class DeviceService {
     func updateDeviceToken(from tokenData: Data) {
         let token = tokenData.map { String(format: "%02.2hhx", $0) }.joined()
         deviceToken = token
-        Logger.viewCycle.info("Device token updated")
+        Logger.app.info("Device token updated")
     }
 }

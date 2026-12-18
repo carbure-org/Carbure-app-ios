@@ -80,7 +80,7 @@ final class BankSyncViewModel: ObservableObject {
                 guard !Task.isCancelled else { return }
                 self.syncState = .failed
                 self.addLog(Strings.failed(error.localizedDescription), type: .error)
-                Logger.viewCycle.error("Bank sync failed: \(error.localizedDescription)")
+                Logger.app.error("Bank sync failed: \(error.localizedDescription)")
             }
         }
 

@@ -425,3 +425,5 @@
 "Card" = "Carte";
 "Ready" = "Prêt";
 "Unknown category" = "Inconnue";
+
+"The server sent an unexpected answer" = "Le serveur a envoyé une réponse inattendue";

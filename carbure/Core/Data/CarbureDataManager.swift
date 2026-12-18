@@ -118,7 +118,7 @@ final class CarbureDataManager: ObservableObject {
             categoryLookup = fetchedCategories.reduce(into: [:]) { $0[$1.id] = $1 }
         } catch {
             self.error = error
-            Logger.viewCycle.error("Failed to load categories: \(error.localizedDescription)")
+            Logger.data.error("Failed to load categories: \(error.localizedDescription)")
         }
     }
     
@@ -131,7 +131,7 @@ final class CarbureDataManager: ObservableObject {
             budgets = try await networkService.fetchBudgets(for: date, category: nil)
         } catch {
             self.error = error
-            Logger.viewCycle.error("Failed to load budgets: \(error.localizedDescription)")
+            Logger.data.error("Failed to load budgets: \(error.localizedDescription)")
         }
     }
 
@@ -146,7 +146,7 @@ final class CarbureDataManager: ObservableObject {
             subBudgets = try await networkService.fetchBudgets(for: date, category: category)
         } catch {
             self.error = error
-            Logger.viewCycle.error("Failed to load sub-budgets: \(error.localizedDescription)")
+            Logger.data.error("Failed to load sub-budgets: \(error.localizedDescription)")
         }
     }
     
@@ -159,7 +159,7 @@ final class CarbureDataManager: ObservableObject {
             transactions = try await networkService.fetchTransactions(for: date)
         } catch {
             self.error = error
-            Logger.viewCycle.error("Failed to load transactions: \(error.localizedDescription)")
+            Logger.data.error("Failed to load transactions: \(error.localizedDescription)")
         }
     }
     
@@ -175,7 +175,7 @@ final class CarbureDataManager: ObservableObject {
             monthSummary = try await summary
         } catch {
             self.error = error
-            Logger.viewCycle.error("Failed to load insights: \(error.localizedDescription)")
+            Logger.data.error("Failed to load insights: \(error.localizedDescription)")
         }
     }
     
@@ -200,7 +200,8 @@ final class CarbureDataManager: ObservableObject {
             }
         } catch {
             self.error = error
-            Logger.viewCycle.error("Failed to point transaction: \(error.localizedDescription)")
+            UserAccess.report(error)
+            Logger.data.error("Failed to point transaction: \(error.localizedDescription)")
         }
     }
     
@@ -228,7 +229,8 @@ final class CarbureDataManager: ObservableObject {
             }
         } catch {
             self.error = error
-            Logger.viewCycle.error("Failed to update category: \(error.localizedDescription)")
+            UserAccess.report(error)
+            Logger.data.error("Failed to update category: \(error.localizedDescription)")
         }
     }
     
@@ -250,7 +252,8 @@ final class CarbureDataManager: ObservableObject {
             await loadBudgets(for: date)
         } catch {
             self.error = error
-            Logger.viewCycle.error("Failed to create budget: \(error.localizedDescription)")
+            UserAccess.report(error)
+            Logger.data.error("Failed to create budget: \(error.localizedDescription)")
         }
     }
     
@@ -272,7 +275,7 @@ final class CarbureDataManager: ObservableObject {
         } catch {
             self.error = error
             monthlyTrends = []
-            Logger.viewCycle.error("Failed to load the trends: \(error.localizedDescription)")
+            Logger.data.error("Failed to load the trends: \(error.localizedDescription)")
         }
 
         trendProgress = 1

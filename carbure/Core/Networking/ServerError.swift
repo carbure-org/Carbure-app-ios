@@ -34,7 +34,11 @@ struct ServerError: LocalizedError, Equatable {
     /// The server refused a write because the account is read-only.
     var isReadOnly: Bool { statusCode == Status.forbidden && code == Self.readOnlyCode }
 
-    var errorDescription: String? { message }
+    /// The server's message, else the standard text of the status: never a generic
+    /// "operation couldn't be completed".
+    var errorDescription: String? {
+        message ?? HTTPURLResponse.localizedString(forStatusCode: statusCode)
+    }
 
     // MARK: - Initialization
 

@@ -86,6 +86,13 @@ struct LoginResponse: Decodable {
 /// Body of `GET /health`, read before logging in.
 struct ServerHealth: Decodable {
 
+    // MARK: - Constants
+
+    /// Lowest version of the server the app works with: older servers refuse the login of
+    /// the app (its `mfa` parameter arrived with the two-factor login of 1.5.0). Checked
+    /// against real servers by `e2e/run.sh --server-ref v1.5.0`.
+    static let minimumServerVersion = "1.5.0"
+
     // MARK: - Properties
 
     let version: String?
@@ -105,6 +112,22 @@ struct ServerHealth: Decodable {
     }
 
     // MARK: - Public Methods
+
+    /// Whether the server is older than `minimumServerVersion`, so the app cannot work with it.
+    ///
+    /// Read from `version` when it is a release number. A server run from its sources says
+    /// `dev`: it is then recognized by `min_mobile_version`, answered since 1.5.0.
+    var isTooOld: Bool {
+        guard let releaseVersion else { return minimumAppVersion == nil }
+        return Self.compare(releaseVersion, Self.minimumServerVersion) == .orderedAscending
+    }
+
+    /// The numbers of `version` ("1.13.0" of "v1.13.0-rc1"), `nil` for "dev" or no version.
+    private var releaseVersion: String? {
+        let trimmed = (version ?? "").drop { $0 == "v" || $0 == "V" }
+        let numbers = trimmed.prefix { $0.isNumber || $0 == "." }
+        return numbers.first?.isNumber == true ? String(numbers) : nil
+    }
 
     /// Whether the server needs a newer version of the app than `appVersion`.
     func requiresUpdate(of appVersion: String) -> Bool {

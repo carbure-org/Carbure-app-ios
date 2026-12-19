@@ -67,7 +67,7 @@ final class LoginViewModelTests: XCTestCase {
 
     func testLogin_OpensTheSession() async {
         let server = StubServer()
-        server.on("GET", ApiFixtures.Path.health, json: "{}")
+        server.on("GET", ApiFixtures.Path.health, json: ApiFixtures.health)
         server.on("POST", ApiFixtures.Path.login, json: ApiFixtures.session)
         sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: server.session))
         sut.username = "alice"
@@ -82,7 +82,7 @@ final class LoginViewModelTests: XCTestCase {
 
     func testLogin_WrongPasswordIsReported() async {
         let server = StubServer()
-        server.on("GET", ApiFixtures.Path.health, json: "{}")
+        server.on("GET", ApiFixtures.Path.health, json: ApiFixtures.health)
         server.on("POST", ApiFixtures.Path.login, status: 401, json: ApiFixtures.unauthorized)
         sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: server.session))
         sut.username = "alice"
@@ -94,9 +94,50 @@ final class LoginViewModelTests: XCTestCase {
         XCTAssertEqual(sut.errorMessage, NSLocalizedString("Invalid username or password", comment: ""))
     }
 
+    func testLogin_ToAServerTooOldIsRefused() async {
+        let server = StubServer()
+        server.on("GET", ApiFixtures.Path.health, json: ApiFixtures.oldHealth)
+        server.on("POST", ApiFixtures.Path.login, json: ApiFixtures.session)
+        sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: server.session))
+        sut.username = "alice"
+        sut.password = "secret"
+
+        await sut.login()
+
+        XCTAssertFalse(sut.isAuthenticated)
+        XCTAssertEqual(sut.errorMessage, LoginError.serverTooOld.errorDescription)
+        XCTAssertTrue(server.requests(to: ApiFixtures.Path.login).isEmpty, "The password is not sent to it")
+    }
+
+    func testCheckServerCompatibility_ExplainsAnOldServerAtLaunch() async {
+        let server = StubServer()
+        server.on("GET", ApiFixtures.Path.health, json: ApiFixtures.oldDevHealth)
+        sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: server.session))
+
+        let compatible = await sut.checkServerCompatibility()
+
+        XCTAssertFalse(compatible, "No automatic Face ID login")
+        XCTAssertEqual(sut.serverCheck, .serverTooOld)
+        XCTAssertEqual(sut.errorMessage, LoginError.serverTooOld.errorDescription)
+    }
+
+    func testCheckServerCompatibility_AcceptsASupportedOrUnreachableServer() async {
+        let server = StubServer()
+        server.on("GET", ApiFixtures.Path.health, json: ApiFixtures.health)
+        sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: server.session))
+
+        let supported = await sut.checkServerCompatibility()
+        server.on("GET", ApiFixtures.Path.health, status: 500, json: ApiFixtures.serverFailure)
+        let unreachable = await sut.checkServerCompatibility()
+
+        XCTAssertTrue(supported)
+        XCTAssertTrue(unreachable, "Left to the login, which explains it")
+        XCTAssertFalse(sut.hasError)
+    }
+
     func testCancelMfa_ClearsTheError() async {
         let server = StubServer()
-        server.on("GET", ApiFixtures.Path.health, json: "{}")
+        server.on("GET", ApiFixtures.Path.health, json: ApiFixtures.health)
         server.on("POST", ApiFixtures.Path.login, json: ApiFixtures.verifyChallenge)
         server.on("POST", ApiFixtures.Path.loginMfa, status: 401, json: ApiFixtures.unauthorized)
         sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: server.session))

@@ -46,7 +46,7 @@ Les tests passent par le code réseau de l'app (`CarbureNetworkService`,
 
 | Domaine | Vérification |
 |---|---|
-| Version | Le serveur accepte cette version de l'app (`min_mobile_version` de `/health`) |
+| Version | Le serveur accepte cette version de l'app (`min_mobile_version` de `/health`), et il n'est pas plus ancien que la version minimale de l'app (`ServerHealth.minimumServerVersion`, 1.5.0) |
 | Connexion | Connexion, profil, mauvais mot de passe (message affichable) |
 | Double authentification | Enrôlement d'une app d'authentification quand le serveur l'exige, codes de secours, connexion suivante |
 | Lecture | Données du mois (catégories, transactions, budgets, indicateurs), sous-budgets, tendances |
@@ -61,7 +61,9 @@ Les tests passent par le code réseau de l'app (`CarbureNetworkService`,
 - Une version du serveur qui a le routeur de test : toutes depuis 1.0.2.
 
 Avant une release, tester au moins la dernière version publiée du serveur (ce
-qu'ont les utilisateurs) et `main` (la prochaine). Une fonction arrivée plus tard
+qu'ont les utilisateurs), `main` (la prochaine) et la version minimale de l'app
+(`--server-ref v1.5.0`, voir `ServerHealth.minimumServerVersion`) : avant 1.5.0, le
+serveur refuse la connexion de l'app, qui l'explique dès l'ouverture. Une fonction arrivée plus tard
 côté serveur est vérifiée selon la version : par exemple, avant 1.14.0 le profil n'a
 pas de rôle et l'app doit alors laisser tout faire.
 

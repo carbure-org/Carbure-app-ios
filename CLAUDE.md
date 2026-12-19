@@ -6,6 +6,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Carbure is an iOS SwiftUI personal finance management app using strict MVVM architecture. It connects to a backend REST API server for data.
 
+## Specifications
+
+The specifications of Carbure (features, API of the server, data model, security, mobile
+apps) and the user documentation live in the documentation repository
+[carbure-org/Carbure-docs](https://github.com/carbure-org/Carbure-docs), published on
+[carbure.org](https://carbure.org/). Read them before changing a behavior shared with the
+server or the other projects; a change of behavior updates them in a pull request there
+(French `page.md` and English `page.en.md`).
+
 ## Build & Test Commands
 
 ```bash
@@ -100,7 +109,11 @@ Add `.accessibilityLabel()` and `.accessibilityHint()` for interactive elements.
 
 ## Protected Files
 
-Do NOT modify files under `/carbure/Spec/` without explicit user approval.
+The features of this app are documented on the page **Applications mobiles**
+(`docs/applications-mobiles.md` and `docs/applications-mobiles.en.md`) of
+[carbure-org/Carbure-docs](https://github.com/carbure-org/Carbure-docs), published on
+[carbure.org/applications-mobiles/](https://carbure.org/applications-mobiles/); it replaces
+the former `/carbure/Spec/` folder. Do NOT modify it without explicit user approval.
 
 ## Dependencies
 

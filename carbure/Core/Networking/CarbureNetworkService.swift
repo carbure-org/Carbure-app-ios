@@ -57,6 +57,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         static let health = "health"
         static let trends = "budget/trends"
         static let transactions = "transaction"
+        static let recurringTransactions = "transaction/recurring"
         static let categories = "category"
         static let budgets = "budget"
         static let insights = "budget/insights"
@@ -222,6 +223,11 @@ final class CarbureNetworkService: @unchecked Sendable {
 
     func fetchTransactions(for date: Date) async throws -> [Transaction] {
         try await get(Endpoints.transactions, parameters: Self.monthParameters(of: date))
+    }
+
+    /// Recurring series of the month (since the server of October 2026).
+    func fetchRecurringSeries(for date: Date) async throws -> [RecurringSeries] {
+        try await get(Endpoints.recurringTransactions, parameters: Self.monthParameters(of: date))
     }
 
     func fetchCategories() async throws -> [Category] {

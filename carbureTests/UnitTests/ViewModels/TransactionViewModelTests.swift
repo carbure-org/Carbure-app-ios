@@ -78,6 +78,30 @@ struct TransactionViewModelTests {
         #expect(!viewModel.isLoading)
     }
 
+    // MARK: - Recurring
+
+    @Test("The transactions of a recurring series of the month are recurring")
+    func recurringTransactions() async throws {
+        server.on("GET", Path.recurringTransactions, json: ApiFixtures.recurringSeries)
+        await viewModel.loadTransactions(for: Date())
+
+        let salary = try #require(viewModel.transactions.first { $0.id == 2 })
+        let groceries = try #require(viewModel.transactions.first { $0.id == 1 })
+        #expect(viewModel.isRecurring(salary))
+        #expect(!viewModel.isRecurring(groceries))
+        #expect(server.requests(to: Path.recurringTransactions).last?.query["month"] != nil)
+    }
+
+    @Test("A server without the recurring series still shows the transactions, unbadged")
+    func recurringUnavailable() async {
+        server.on("GET", Path.recurringTransactions, status: 404, json: ApiFixtures.serverFailure)
+        await viewModel.loadTransactions(for: Date())
+
+        #expect(viewModel.error == nil)
+        #expect(viewModel.transactions.count == 2)
+        #expect(!viewModel.transactions.contains { viewModel.isRecurring($0) })
+    }
+
     // MARK: - Writes
 
     @Test("A refused pointing is thrown to the screen, which then stays open")

@@ -454,3 +454,7 @@
 "Open a Screen" = "Abrir um ecrã";
 "Opens Carbure on the chosen screen." = "Abre o Carbure no ecrã escolhido.";
 "Open ${screen}" = "Abrir ${screen}";
+
+/* Recurring transactions */
+"Monthly" = "Mensal";
+"Recurring transaction: found every month" = "Transação recorrente: encontrada todos os meses";

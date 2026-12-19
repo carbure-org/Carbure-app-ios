@@ -66,6 +66,8 @@ struct MenuContentView: View {
     // MARK: - Properties
 
     @Binding var isShowing: Bool
+    /// Screens pushed on the menu, e.g. the bank sync opened by a Siri shortcut.
+    @Binding var path: [MenuDestination]
     @ObservedObject private var userAccess = UserAccess.shared
 
     // MARK: - Constants
@@ -99,11 +101,12 @@ struct MenuContentView: View {
     // MARK: - Body
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 headerSection
                 menuSection
             }
+            .navigationDestination(for: MenuDestination.self) { destinationView(for: $0) }
             .listStyle(.insetGrouped)
             .navigationTitle(Strings.menuTitle)
             .navigationBarTitleDisplayMode(.large)
@@ -179,9 +182,7 @@ struct MenuContentView: View {
     private var menuSection: some View {
         Section {
             ForEach(MenuDestination.visible(readOnly: userAccess.isReadOnly)) { destination in
-                NavigationLink {
-                    destinationView(for: destination)
-                } label: {
+                NavigationLink(value: destination) {
                     menuItemLabel(for: destination)
                 }
                 .accessibilityLabel(destination.title)
@@ -228,5 +229,5 @@ struct MenuContentView: View {
 // MARK: - Preview
 
 #Preview("Menu") {
-    MenuContentView(isShowing: .constant(true))
+    MenuContentView(isShowing: .constant(true), path: .constant([]))
 }

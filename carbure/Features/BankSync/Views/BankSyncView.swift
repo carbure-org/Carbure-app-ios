@@ -74,20 +74,26 @@ struct BankSyncView: View {
     // MARK: - Body
 
     var body: some View {
+        content
+            .navigationTitle(Strings.title)
+            .navigationBarTitleDisplayMode(.inline)
+            // Opened by the Siri shortcut "Sync my bank accounts": the sync starts at once
+            .task {
+                if AppNavigator.shared.takeSyncRequest() { await viewModel.startSync() }
+            }
+            // Leaving the screen must stop the streaming request, not leave it running.
+            .onDisappear { viewModel.cancelSync() }
+    }
+
+    // MARK: - View Components
+
+    private var content: some View {
         VStack(spacing: Layout.contentSpacing) {
             logContainer
             syncButton
         }
         .padding()
-        .navigationTitle(Strings.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .onDisappear {
-            // Leaving the screen must stop the streaming request, not leave it running.
-            viewModel.cancelSync()
-        }
     }
-
-    // MARK: - View Components
 
     // MARK: - Log Container
 

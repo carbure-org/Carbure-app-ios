@@ -446,3 +446,11 @@
 "Shows the next month" = "Affiche le mois suivant";
 "Hides the transactions already pointed" = "Masque les transactions déjà pointées";
 "Switches to this tab" = "Affiche cet onglet";
+"Screen" = "Écran";
+"Transactions" = "Transactions";
+"Transactions to Point" = "Transactions à pointer";
+"Budgets" = "Budgets";
+"Trends" = "Tendances";
+"Open a Screen" = "Ouvrir un écran";
+"Opens Carbure on the chosen screen." = "Ouvre Carbure sur l'écran choisi.";
+"Open ${screen}" = "Ouvrir ${screen}";

@@ -31,6 +31,11 @@ struct CarbureApp: App {
 
     // MARK: - Body
 
+    init() {
+        // Registers the Siri phrases of the shortcuts with the system
+        CarbureShortcuts.updateAppShortcutParameters()
+    }
+
     var body: some Scene {
         WindowGroup {
             rootView

@@ -469,3 +469,6 @@
 "Carbure needs your own server, installed by you or someone close to you." = "Carbure benötigt deinen eigenen Server, installiert von dir oder einer vertrauten Person.";
 "How to install a server" = "So installierst du einen Server";
 "Opens the installation guide on carbure.org" = "Öffnet die Installationsanleitung auf carbure.org";
+
+/* Minimum server version */
+"This Carbure server is too old for the app. Ask its administrator to update it to version %@ or later" = "Dieser Carbure-Server ist zu alt für die App. Bitte den Administrator, ihn auf Version %@ oder neuer zu aktualisieren";

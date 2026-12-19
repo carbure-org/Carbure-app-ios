@@ -387,6 +387,8 @@ struct LoginView: View {
             )
         case .updateRequired:
             serverStatusLabel(Strings.serverUpdateRequired, icon: "exclamationmark.triangle.fill", color: .orange)
+        case .serverTooOld:
+            serverStatusLabel(LoginError.serverTooOld.errorDescription ?? "", icon: "exclamationmark.triangle.fill", color: .orange)
         case .unreachable:
             serverStatusLabel(Strings.serverUnreachable, icon: "xmark.circle.fill", color: .red)
         }
@@ -619,8 +621,10 @@ struct LoginView: View {
         focusedField = viewModel.username.isEmpty ? .username : .password
     }
 
-    /// Ask for Face ID once the screen has settled, at launch only (not after a logout).
+    /// Check the saved server, then ask for Face ID once the screen has settled, at launch
+    /// only (not after a logout) and not on a server the app cannot work with.
     private func startBiometricLogin() async {
+        guard await viewModel.checkServerCompatibility() else { return }
         guard viewModel.shouldStartBiometricLogin else { return }
         try? await Task.sleep(for: Timing.biometricDelay)
         guard viewModel.shouldStartBiometricLogin else { return }

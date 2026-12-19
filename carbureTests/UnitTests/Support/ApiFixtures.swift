@@ -29,6 +29,12 @@ enum ApiFixtures {
 
     // MARK: - Authentication
 
+    /// `GET /health` of a server the app supports.
+    static let health = #"{"status":"ok","version":"1.13.0","database":"ok","min_mobile_version":"1.0"}"#
+    /// `GET /health` of a server older than 1.5.0, released (version) or run from its sources ("dev").
+    static let oldHealth = #"{"status":"ok","version":"1.4.0","database":"ok"}"#
+    static let oldDevHealth = #"{"status":"ok","version":"dev","database":"ok"}"#
+
     static let token = "jwt-token"
     static let session = #"{"exp":1762000000,"sub":1,"iat":1759400000,"token":"jwt-token"}"#
     static let verifyChallenge = #"{"mfa":"verify","mfa_token":"challenge-token","exp":1759400300}"#

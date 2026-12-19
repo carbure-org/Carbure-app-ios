@@ -83,6 +83,7 @@ struct ServerCompatibilityTests {
         let appVersion = AppData.version()
         #expect(!health.requiresUpdate(of: appVersion),
                 "The server needs the app \(health.minimumAppVersion ?? "?"), this is \(appVersion)")
+        #expect(!health.isTooOld, "The app needs a server \(ServerHealth.minimumServerVersion) or later")
     }
 
     // MARK: - Login

@@ -75,6 +75,21 @@ final class ApiResponseTests: XCTestCase {
         XCTAssertFalse(health.requiresUpdate(of: "0.1"))
     }
 
+    func testHealth_ServerTooOld_ByItsVersionOrWithoutMinimumAppVersion() throws {
+        let cases: [(json: String, tooOld: Bool)] = [
+            (#"{"version":"1.4.9","min_mobile_version":"1.0"}"#, true),
+            (#"{"version":"v1.4.0"}"#, true),
+            (#"{"version":"dev"}"#, true),
+            (#"{"version":"1.5.0","min_mobile_version":"1.0"}"#, false),
+            (#"{"version":"1.13.0-rc1","min_mobile_version":"1.0"}"#, false),
+            (#"{"version":"dev","min_mobile_version":"1.0"}"#, false),
+        ]
+        for testCase in cases {
+            let health = try decode(ServerHealth.self, testCase.json)
+            XCTAssertEqual(health.isTooOld, testCase.tooOld, testCase.json)
+        }
+    }
+
     // MARK: - Data
 
     func testTransaction_WithNullCardAndNumericLabel_Decodes() throws {

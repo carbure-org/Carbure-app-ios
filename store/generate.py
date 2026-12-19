@@ -1,8 +1,9 @@
 """Store visuals of Carbure: framed screenshots with a title, from the captures of raw/.
 
-Usage: python generate.py ios|android   (needs Pillow; run from this folder)
+Usage: python generate.py ios|ipad|android   (needs Pillow; run from this folder)
 
-The captures come from the demo mode, in French, with the status bar at 9:41.
+The captures come from the demo mode, in French, with the status bar at 9:41: raw/ for
+the phones, raw-ipad/ for the iPad (iPad Pro 13-inch simulator, portrait).
 """
 import sys
 from pathlib import Path
@@ -29,6 +30,9 @@ SLIDES = [
 PLATFORMS = {
     # App Store: iPhone 6.9" display
     "ios": dict(size=(1320, 2868), corner=0.125, fonts=("/System/Library/Fonts/SFNS.ttf", "Bold", "Regular")),
+    # App Store: iPad 13" display; a wider device, so a smaller title and corners
+    "ipad": dict(size=(2064, 2752), corner=0.04, text=0.75, raw="raw-ipad", output="fr-ipad-13",
+                 fonts=("/System/Library/Fonts/SFNS.ttf", "Bold", "Regular")),
     # Google Play: phone, 1:2 at most
     "android": dict(size=(1260, 2520), corner=0.085, fonts=(str(HERE / "fonts/Roboto-Bold.ttf"), None, str(HERE / "fonts/Roboto-Regular.ttf"))),
 }
@@ -125,18 +129,19 @@ def slide(platform, raw, title, subtitle, dark) -> Image.Image:
     canvas = background.convert("RGBA")
     draw = ImageDraw.Draw(canvas)
 
-    title_face = font(platform, True, round(width * 0.074))
-    subtitle_face = font(platform, False, round(width * 0.038))
+    text_scale = config.get("text", 1)
+    title_face = font(platform, True, round(width * 0.074 * text_scale))
+    subtitle_face = font(platform, False, round(width * 0.038 * text_scale))
     max_text = width * 0.84
     y = draw_centered(draw, wrap(draw, title, title_face, max_text), title_face, round(height * 0.055), width, WHITE, round(title_face.size * 0.12))
     y = draw_centered(draw, wrap(draw, subtitle, subtitle_face, max_text), subtitle_face, y + round(height * 0.012), width, (255, 255, 255, 215), round(subtitle_face.size * 0.25))
 
-    screen = Image.open(HERE / "raw" / f"{raw}.png")
+    screen = Image.open(HERE / config.get("raw", "raw") / f"{raw}.png")
     top = y + round(height * 0.035)
     bottom_margin = round(height * 0.03)
     aspect = screen.height / screen.width
     bezels = 2 * BEZEL_RATIO
-    phone_width = min(round(width * 0.80), round((height - top - bottom_margin) / ((1 - bezels) * aspect + bezels)))
+    phone_width = min(round(width * config.get("device_width", 0.80)), round((height - top - bottom_margin) / ((1 - bezels) * aspect + bezels)))
     phone = framed_phone(screen, phone_width, config["corner"])
     with_shadow(canvas, phone, ((width - phone.width) // 2, top))
     return canvas.convert("RGB")
@@ -168,9 +173,11 @@ def draw_centered_left(draw, lines, face, x, top):
 
 
 def main(platform):
-    output = HERE / "fr"
+    output = HERE / PLATFORMS[platform].get("output", "fr")
     output.mkdir(exist_ok=True)
     for raw, name, title, subtitle, dark in SLIDES:
+        if platform == "ipad":
+            subtitle = subtitle.replace("votre téléphone", "votre iPad")
         slide(platform, raw, title, subtitle, dark).save(output / f"{name}.png", optimize=True)
         print(output / f"{name}.png")
     if platform == "android":

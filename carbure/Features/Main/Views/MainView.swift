@@ -26,6 +26,9 @@ struct MainView: View {
     /// slower answer for the previous month cannot overwrite the new one.
     @State private var monthLoad: Task<Void, Never>?
     @State private var showMenu = false
+    /// Screens pushed on the menu, set by a Siri shortcut opening one of them.
+    @State private var menuPath: [MenuDestination] = []
+    @ObservedObject private var navigator = AppNavigator.shared
     @State private var selectedTab: Int = Tab.transactions
     /// Detail shown next to the lists on iPad, kept here so it survives tab switches.
     @State private var selectedTransactionId: Int?
@@ -131,8 +134,9 @@ struct MainView: View {
         // No `.task` here: `SplashScreenView` performs the initial load, and repeating
         // it on appear used to fire a second round of requests for the same month.
         .onChange(of: date) { _, _ in reloadMonth() }
-        .fullScreenCover(isPresented: $showMenu, onDismiss: reloadMonth) {
-            MenuContentView(isShowing: $showMenu)
+        .onChange(of: navigator.pendingScreen, initial: true) { _, _ in openPendingScreen() }
+        .fullScreenCover(isPresented: $showMenu, onDismiss: menuDidClose) {
+            MenuContentView(isShowing: $showMenu, path: $menuPath)
         }
     }
     
@@ -432,6 +436,46 @@ struct MainView: View {
         showMenu.toggle()
     }
     
+    /// Show the screen asked by a Siri shortcut: a tab, or a screen of the menu.
+    private func openPendingScreen() {
+        guard let screen = navigator.takePendingScreen() else { return }
+        switch screen {
+        case .transactions, .unpointedTransactions:
+            selectTab(Tab.transactions)
+            if screen == .unpointedTransactions { pointedFilter = true }
+        case .budgets:
+            selectTab(Tab.budget)
+        case .insights:
+            selectTab(Tab.insights)
+        case .trends:
+            openMenu(at: .trend)
+        case .bankSync:
+            // A read-only member cannot synchronize: the menu does not offer it
+            if UserAccess.shared.isReadOnly {
+                _ = navigator.takeSyncRequest()
+                openMenu(at: nil)
+            } else {
+                openMenu(at: .bankSync)
+            }
+        }
+    }
+
+    private func selectTab(_ tab: Int) {
+        showMenu = false
+        selectedTab = tab
+    }
+
+    private func openMenu(at destination: MenuDestination?) {
+        menuPath = destination.map { [$0] } ?? []
+        showMenu = true
+    }
+
+    /// The menu opens on its list next time; the month is reloaded (see `reloadMonth`).
+    private func menuDidClose() {
+        menuPath = []
+        reloadMonth()
+    }
+
     /// Load the displayed month again: after a month change, and when the menu closes
     /// as a bank synchronization may have brought new transactions.
     private func reloadMonth() {

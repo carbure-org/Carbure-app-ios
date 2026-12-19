@@ -446,3 +446,11 @@
 "Shows the next month" = "Shows the next month";
 "Hides the transactions already pointed" = "Hides the transactions already pointed";
 "Switches to this tab" = "Switches to this tab";
+"Screen" = "Screen";
+"Transactions" = "Transactions";
+"Transactions to Point" = "Transactions to Point";
+"Budgets" = "Budgets";
+"Trends" = "Trends";
+"Open a Screen" = "Open a Screen";
+"Opens Carbure on the chosen screen." = "Opens Carbure on the chosen screen.";
+"Open ${screen}" = "Open ${screen}";

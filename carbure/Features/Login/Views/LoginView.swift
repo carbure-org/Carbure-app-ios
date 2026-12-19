@@ -76,6 +76,8 @@ struct LoginView: View {
         static let demoHorizontalPadding: CGFloat = 14
         static let demoVerticalPadding: CGFloat = 8
         static let demoBackgroundOpacity: Double = 0.12
+        static let footerSpacing: CGFloat = 12
+        static let installHelpSpacing: CGFloat = 4
         static let settingsButtonSize: CGFloat = 44
         static let settingsButtonPadding: CGFloat = 12
         static let serverButtonSpacing: CGFloat = 12
@@ -111,6 +113,9 @@ struct LoginView: View {
         static let serverReachable = NSLocalizedString("Server reachable", comment: "Server test succeeded")
         static let serverReachableVersion = NSLocalizedString("Server reachable (version %@)", comment: "Server test succeeded, with the server version")
         static let serverUnreachable = NSLocalizedString("Unable to reach the server. Please check the URL", comment: "Server test failed")
+        static let serverRequired = NSLocalizedString("Carbure needs your own server, installed by you or someone close to you.", comment: "Login footer explaining that the app needs a Carbure server")
+        static let installServer = NSLocalizedString("How to install a server", comment: "Link to the installation page of carbure.org")
+        static let installServerHint = NSLocalizedString("Opens the installation guide on carbure.org", comment: "Install server link accessibility hint")
         static let serverUpdateRequired = NSLocalizedString("This server needs a newer version of Carbure. Please update the app", comment: "App update required error")
     }
 
@@ -173,8 +178,11 @@ struct LoginView: View {
                 Spacer(minLength: Layout.bottomSpacerMinLength)
 
                 // Kept at the bottom and small: the sign-in form is the main path.
-                demoSection
-                    .padding(.bottom, Layout.demoBottomPadding)
+                VStack(spacing: Layout.footerSpacing) {
+                    demoSection
+                    installHelpSection
+                }
+                .padding(.bottom, Layout.demoBottomPadding)
             }
             .padding(.horizontal, Layout.horizontalPadding)
             .frame(minHeight: geometry.size.height)
@@ -520,6 +528,32 @@ struct LoginView: View {
         .accessibilityLabel(Strings.tryDemo)
         .accessibilityHint(Strings.tryDemoHint)
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// Tells the many users without a server that the app needs one, and how to install it.
+    private var installHelpSection: some View {
+        VStack(spacing: Layout.installHelpSpacing) {
+            Text(Strings.serverRequired)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            Link(destination: CarbureWebsite.url(of: .installation)) {
+                // Small pink text lacks contrast on the light bottom of the gradient:
+                // only the icon is pink, the underlined text keeps the primary colour.
+                Label {
+                    Text(Strings.installServer)
+                        .fontWeight(.semibold)
+                        .underline()
+                } icon: {
+                    Image(systemName: "arrow.up.right.square")
+                        .foregroundStyle(Color.pink)
+                }
+            }
+            .tint(.primary)
+            .accessibilityLabel(Strings.installServer)
+            .accessibilityHint(Strings.installServerHint)
+        }
+        .font(Typography.caption)
     }
 
     private var biometricSection: some View {

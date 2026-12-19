@@ -293,13 +293,29 @@ final class LoginViewModel: ObservableObject {
         let result: ServerCheck
         do {
             let health = try await networkService.fetchHealth(of: testedURL)
-            result = health.requiresUpdate(of: AppData.version()) ? .updateRequired : .reachable(version: health.version ?? "")
+            result = Self.compatibility(of: health).map(ServerCheck.init) ?? .reachable(version: health.version ?? "")
         } catch {
             Logger.app.error("Server test failed: \(error.localizedDescription)")
             result = .unreachable
         }
         // The URL may have been edited while the server was answering
         if serverURL == testedURL { serverCheck = result }
+    }
+
+    /// Check, when the login screen opens, that the saved server works with this app, so
+    /// that an old server is explained before anything is typed.
+    /// - Returns: `false` when the server is not compatible: the error is shown, and the
+    ///   automatic Face ID login must not start. An unreachable server is left to the login.
+    func checkServerCompatibility() async -> Bool {
+        let checkedURL = serverURL
+        guard isValidURL(checkedURL), let health = try? await networkService.fetchHealth(of: checkedURL) else { return true }
+        guard let error = Self.compatibility(of: health) else { return true }
+        Logger.app.notice("Incompatible server \(health.version ?? "?"): \(String(describing: error))")
+        if serverURL == checkedURL {
+            serverCheck = ServerCheck(error)
+            errorMessage = error.errorDescription
+        }
+        return false
     }
 
     /// Clear any displayed error.
@@ -400,13 +416,19 @@ final class LoginViewModel: ObservableObject {
         password = ""
     }
 
-    /// Refuse to log in to a server that needs a newer app (`min_mobile_version` of `GET /health`).
-    /// A server that does not answer the health check is left to the login request.
+    /// Refuse to log in to a server too old for the app, or needing a newer app
+    /// (`version` and `min_mobile_version` of `GET /health`). A server that does not answer
+    /// the health check is left to the login request.
     private func checkServerVersion() async throws {
         guard let health = try? await networkService.fetchHealth() else { return }
-        if health.requiresUpdate(of: AppData.version()) {
-            throw LoginError.updateRequired
-        }
+        if let error = Self.compatibility(of: health) { throw error }
+    }
+
+    /// Why the app cannot work with the server of `health`, `nil` when it can.
+    private static func compatibility(of health: ServerHealth) -> LoginError? {
+        if health.isTooOld { return .serverTooOld }
+        if health.requiresUpdate(of: AppData.version()) { return .updateRequired }
+        return nil
     }
 
     private func handleMfaError(_ error: Error) {
@@ -502,7 +524,16 @@ enum ServerCheck: Equatable {
     case reachable(version: String)
     /// The server answers but needs a newer version of the app.
     case updateRequired
+    /// The server answers but is older than the app supports.
+    case serverTooOld
     case unreachable
+
+    init(_ error: LoginError) {
+        switch error {
+        case .updateRequired: self = .updateRequired
+        case .serverTooOld: self = .serverTooOld
+        }
+    }
 }
 
 // MARK: - Login Error
@@ -510,11 +541,15 @@ enum ServerCheck: Equatable {
 enum LoginError: LocalizedError {
     /// The server needs a newer version of the app.
     case updateRequired
+    /// The server is older than `ServerHealth.minimumServerVersion`.
+    case serverTooOld
 
     var errorDescription: String? {
         switch self {
         case .updateRequired:
             return NSLocalizedString("This server needs a newer version of Carbure. Please update the app", comment: "App update required error")
+        case .serverTooOld:
+            return String(format: NSLocalizedString("This Carbure server is too old for the app. Ask its administrator to update it to version %@ or later", comment: "Server too old error, with the lowest server version supported"), ServerHealth.minimumServerVersion)
         }
     }
 }

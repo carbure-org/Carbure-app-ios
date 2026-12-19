@@ -109,7 +109,9 @@ Add `.accessibilityLabel()` and `.accessibilityHint()` for interactive elements.
 
 ## Protected Files
 
-Do NOT modify files under `/carbure/Spec/` without explicit user approval.
+The specifications of this app live in `specs/ios/` of
+[carbure-org/Carbure-docs](https://github.com/carbure-org/Carbure-docs/tree/main/specs/ios)
+(formerly `/carbure/Spec/` here). Do NOT modify them without explicit user approval.
 
 ## Dependencies
 

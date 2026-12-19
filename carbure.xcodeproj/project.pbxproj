@@ -30,15 +30,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Media/icon.psd,
-				"Spec/01-overview.md",
-				"Spec/02-architecture.md",
-				"Spec/03-data-models.md",
-				"Spec/04-api-services.md",
-				"Spec/05-ui-views.md",
-				"Spec/06-features.md",
-				Spec/AMELIORATIONS_RESTANTES.md,
-				Spec/CODE_REVIEW.md,
-				Spec/README.md,
 				Support/Info.plist,
 			);
 			target = 4F7362C52AE86AF0005D7397 /* carbure */;

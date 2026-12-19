@@ -5,7 +5,7 @@ IMPORTANT: These instructions are the authoritative guidance for Copilot/assista
 ## DO NOT AUTOMATICALLY MODIFY DOCUMENTATION
 
 - Never automatically create or update documentation files unless the user explicitly asks: "Update the documentation".
-- Do NOT modify any files under `/carbure/Spec/` without explicit approval from the user.
+- Do NOT modify the specifications of the app (`specs/ios/` of carbure-org/Carbure-docs, formerly `/carbure/Spec/`) without explicit approval from the user.
 - Do NOT create new documentation files or add sections to existing spec files unless explicitly requested.
 
 Exception: If the user explicitly asks you to update documentation, follow their request and clearly record which files were changed.
@@ -117,7 +117,7 @@ All user-visible text must use `NSLocalizedString("EnglishKey", comment: "...")`
 
 ## STRICT DO NOTs
 
-- Never modify `/carbure/Spec/` automatically.
+- Never modify the specifications (`specs/ios/` of carbure-org/Carbure-docs) automatically.
 - Never change documentation files unless the user explicitly requests it.
 - Never leave magic numbers in code.
 - Never put business logic inside Views.

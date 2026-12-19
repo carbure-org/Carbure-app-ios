@@ -100,10 +100,19 @@ export CARBURE_SERVER_DIR="$SERVER_SOURCES" E2E_PORT="$PORT"
 "${COMPOSE[@]}" up --detach --wait --quiet-pull
 
 SERVER_URL="http://127.0.0.1:$PORT/api/"
+# The server answers (any HTTP status: before the first test resets it, the e2e database
+# does not exist and /health answers 500 while the API works; the tests say what is broken)
+ANSWERS=0
 for _ in $(seq 1 30); do
-    curl --silent --fail "${SERVER_URL}health" >/dev/null && break
+    [[ "$(curl --silent --output /dev/null --write-out '%{http_code}' "${SERVER_URL}health")" != 000 ]] \
+        && { ANSWERS=1; break; }
     sleep 1
 done
+if [[ $ANSWERS -eq 0 ]]; then
+    echo "The server $DESCRIPTION does not answer on ${SERVER_URL}health after 30 s" >&2
+    "${COMPOSE[@]}" logs --tail 50 >&2 || true
+    exit 1
+fi
 echo "Server health: $(curl --silent "${SERVER_URL}health" | tr -d '\n ')"
 
 rm -rf "$RESULT_BUNDLE"

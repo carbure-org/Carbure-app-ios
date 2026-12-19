@@ -14,14 +14,6 @@ import Foundation
 /// Nothing of the user's account or server is shared.
 struct AppInvitation {
 
-    // MARK: - Constants
-
-    private enum Pages {
-        static let french = "https://carbure.org/applications-mobiles/"
-        static let english = "https://carbure.org/en/applications-mobiles/"
-        static let frenchLanguageCode = "fr"
-    }
-
     // MARK: - Properties
 
     /// The page of the apps, in French for a French phone, in English otherwise (the
@@ -34,8 +26,6 @@ struct AppInvitation {
 
     /// - Parameter languageCode: Language of the phone; the current one in the app.
     init(languageCode: String? = Locale.current.language.languageCode?.identifier) {
-        let page = languageCode == Pages.frenchLanguageCode ? Pages.french : Pages.english
-        // Both pages are constant, valid URLs.
-        url = URL(string: page) ?? URL(fileURLWithPath: "/")
+        url = CarbureWebsite.url(of: .mobileApps, languageCode: languageCode)
     }
 }

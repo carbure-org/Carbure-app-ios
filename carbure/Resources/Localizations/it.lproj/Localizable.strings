@@ -458,3 +458,9 @@
 /* Recurring transactions */
 "Monthly" = "Mensile";
 "Recurring transaction: found every month" = "Transazione ricorrente: presente ogni mese";
+
+/* Sharing the app */
+"Share Carbure" = "Condividi Carbure";
+"Recommends the app to your contacts" = "Consiglia l'app ai tuoi contatti";
+"Carbure, the app to manage your budget" = "Carbure, l'app per gestire il tuo budget";
+"I manage my budget with Carbure: free, without ads, and my data stays on my own server. The iPhone and Android apps:" = "Gestisco il mio budget con Carbure: gratis, senza pubblicità, e i miei dati restano sul mio server. Le app per iPhone e Android:";

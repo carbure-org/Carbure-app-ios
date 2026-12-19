@@ -96,7 +96,18 @@ struct MenuContentView: View {
         static var openItemHint: String { NSLocalizedString("Opens %@", comment: "Menu item accessibility hint, with the screen name") }
         static var menuDescription: String { NSLocalizedString("Take back control of your budget", comment: "App slogan in menu") }
         static var readOnlyAccount: String { NSLocalizedString("Read-only account", comment: "Menu header, role viewer") }
+        static var share: String { NSLocalizedString("Share Carbure", comment: "Menu item sharing the app with contacts") }
+        static var shareHint: String { NSLocalizedString("Recommends the app to your contacts", comment: "Share menu item accessibility hint") }
     }
+
+    private enum ShareItem {
+        static let icon = "square.and.arrow.up"
+        static let color = Color.pink
+    }
+
+    // MARK: - Properties (Sharing)
+
+    private let invitation = AppInvitation()
 
     // MARK: - Body
 
@@ -105,6 +116,7 @@ struct MenuContentView: View {
             List {
                 headerSection
                 menuSection
+                shareSection
             }
             .navigationDestination(for: MenuDestination.self) { destinationView(for: $0) }
             .listStyle(.insetGrouped)
@@ -191,19 +203,45 @@ struct MenuContentView: View {
         }
     }
 
+    /// Opens the share sheet with a message and the page of the apps, to make Carbure known.
+    private var shareSection: some View {
+        Section {
+            ShareLink(
+                item: invitation.url,
+                subject: Text(invitation.subject),
+                message: Text(invitation.message),
+                preview: SharePreview(Strings.appName, image: shareIcon)
+            ) {
+                menuItemLabel(title: Strings.share, icon: ShareItem.icon, color: ShareItem.color)
+            }
+            .foregroundStyle(.primary)
+            .accessibilityLabel(Strings.share)
+            .accessibilityHint(Strings.shareHint)
+        }
+    }
+
+    /// The app icon, shown by the share sheet above its choices.
+    private var shareIcon: Image {
+        UIImage(named: AppData.icon()).map(Image.init(uiImage:)) ?? Image(systemName: ShareItem.icon)
+    }
+
     private func menuItemLabel(for destination: MenuDestination) -> some View {
+        menuItemLabel(title: destination.title, icon: destination.icon, color: destination.color)
+    }
+
+    private func menuItemLabel(title: String, icon: String, color: Color) -> some View {
         HStack(spacing: Layout.itemSpacing) {
             ZStack {
                 RoundedRectangle(cornerRadius: Layout.itemIconCornerRadius)
-                    .fill(destination.color.gradient)
+                    .fill(color.gradient)
                     .frame(width: Layout.iconContainerSize, height: Layout.iconContainerSize)
 
-                Image(systemName: destination.icon)
+                Image(systemName: icon)
                     .font(.system(size: Layout.iconSize, weight: .semibold))
                     .foregroundStyle(.white)
             }
 
-            Text(destination.title)
+            Text(title)
                 .font(Typography.body)
         }
         .padding(.vertical, Layout.itemVerticalPadding)

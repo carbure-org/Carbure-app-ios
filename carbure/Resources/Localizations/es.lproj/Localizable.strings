@@ -464,3 +464,8 @@
 "Recommends the app to your contacts" = "Recomienda la app a tus contactos";
 "Carbure, the app to manage your budget" = "Carbure, la app para gestionar tu presupuesto";
 "I manage my budget with Carbure: free, without ads, and my data stays on my own server. The iPhone and Android apps:" = "Gestiono mi presupuesto con Carbure: gratis, sin publicidad y mis datos se quedan en mi propio servidor. Las apps para iPhone y Android:";
+
+/* Server installation help */
+"Carbure needs your own server, installed by you or someone close to you." = "Carbure necesita tu propio servidor, instalado por ti o por alguien cercano.";
+"How to install a server" = "Cómo instalar un servidor";
+"Opens the installation guide on carbure.org" = "Abre la guía de instalación en carbure.org";

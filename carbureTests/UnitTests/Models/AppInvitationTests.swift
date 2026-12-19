@@ -24,6 +24,12 @@ struct AppInvitationTests {
         #expect(AppInvitation(languageCode: languageCode).url.absoluteString == "https://carbure.org/en/applications-mobiles/")
     }
 
+    @Test("The installation guide of the login screen follows the language of the phone")
+    func installationPage() {
+        #expect(CarbureWebsite.url(of: .installation, languageCode: "fr").absoluteString == "https://carbure.org/installation/")
+        #expect(CarbureWebsite.url(of: .installation, languageCode: "de").absoluteString == "https://carbure.org/en/installation/")
+    }
+
     @Test("The invitation has a subject and a message")
     func texts() {
         let invitation = AppInvitation()

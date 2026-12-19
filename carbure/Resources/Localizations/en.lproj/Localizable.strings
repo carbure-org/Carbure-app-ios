@@ -464,3 +464,8 @@
 "Recommends the app to your contacts" = "Recommends the app to your contacts";
 "Carbure, the app to manage your budget" = "Carbure, the app to manage your budget";
 "I manage my budget with Carbure: free, without ads, and my data stays on my own server. The iPhone and Android apps:" = "I manage my budget with Carbure: free, without ads, and my data stays on my own server. The iPhone and Android apps:";
+
+/* Server installation help */
+"Carbure needs your own server, installed by you or someone close to you." = "Carbure needs your own server, installed by you or someone close to you.";
+"How to install a server" = "How to install a server";
+"Opens the installation guide on carbure.org" = "Opens the installation guide on carbure.org";

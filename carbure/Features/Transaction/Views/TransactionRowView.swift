@@ -10,6 +10,8 @@ import SwiftUI
 struct TransactionRowView: View {
     // MARK: - Properties
     let transaction: Transaction
+    /// Shows the badge of a transaction found every month, as on the web portal.
+    var isRecurring = false
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
     
     // MARK: - Constants
@@ -38,6 +40,10 @@ struct TransactionRowView: View {
         static let shadowOpacity: Double = 0.1
         static let shadowRadius: CGFloat = 4
         static let shadowYOffset: CGFloat = 2
+        static let badgeSpacing: CGFloat = 2
+        static let badgeHorizontalPadding: CGFloat = 6
+        static let badgeVerticalPadding: CGFloat = 1
+        static let badgeBackgroundOpacity: Double = 0.12
     }
     
     // Thresholds for amount display logic
@@ -52,6 +58,8 @@ struct TransactionRowView: View {
         }
         static let pointedHint = NSLocalizedString("Transaction already pointed", comment: "Transaction pointed hint")
         static let notPointedHint = NSLocalizedString("Tap to view details", comment: "Not pointed hint")
+        static let recurringBadge = NSLocalizedString("Monthly", comment: "Badge of a recurring transaction")
+        static let recurringDescription = NSLocalizedString("Recurring transaction: found every month", comment: "Spoken description of a recurring transaction")
     }
     
     // MARK: - Computed Properties
@@ -88,6 +96,12 @@ struct TransactionRowView: View {
         return displayFormatter.string(from: date)
     }
     
+    /// Label read by VoiceOver: the recurrence follows the label, amount and date.
+    private var accessibilityText: String {
+        let text = Strings.accessibilityLabel(transaction.label, formattedAmount, formattedDate)
+        return isRecurring ? "\(text), \(Strings.recurringDescription)" : text
+    }
+
     private var formattedAmount: String {
         AmountFormatter.signedCurrency(transaction.amount)
     }
@@ -116,7 +130,7 @@ struct TransactionRowView: View {
             .background(rowBackground)
             .shadow(color: categoryColor.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius, x: 0, y: Layout.shadowYOffset)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(Strings.accessibilityLabel(transaction.label, formattedAmount, formattedDate))
+            .accessibilityLabel(accessibilityText)
             .accessibilityHint(isPointed ? Strings.pointedHint : Strings.notPointedHint)
             .accessibilityRemoveTraits(.isSelected)
     }
@@ -214,11 +228,43 @@ struct TransactionRowView: View {
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
             
-            Text(formattedDate)
-                .font(Typography.rowDate)
-                .foregroundStyle(.gray)
+            dateLine
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// The date, and the recurring badge beside it, or below it when the text is too
+    /// large for both on one line.
+    @ViewBuilder private var dateLine: some View {
+        if isRecurring {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Layout.infoSpacing) { dateText; recurringBadge }
+                VStack(alignment: .leading, spacing: Layout.infoSpacing) { dateText; recurringBadge }
+            }
+        } else {
+            dateText
+        }
+    }
+
+    private var dateText: some View {
+        Text(formattedDate)
+            .font(Typography.rowDate)
+            .foregroundStyle(.gray)
+    }
+
+    /// "Monthly" pill of a recurring transaction, like the one of the web portal.
+    private var recurringBadge: some View {
+        HStack(spacing: Layout.badgeSpacing) {
+            Image(systemName: SystemImage.recurring)
+            Text(Strings.recurringBadge)
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .font(Typography.rowBadge)
+        .foregroundStyle(Color.accentColor)
+        .padding(.horizontal, Layout.badgeHorizontalPadding)
+        .padding(.vertical, Layout.badgeVerticalPadding)
+        .background(Color.accentColor.opacity(Layout.badgeBackgroundOpacity), in: Capsule())
     }
     
     private var amountView: some View {
@@ -236,9 +282,9 @@ struct TransactionRowView: View {
     TransactionRowView(transaction: transaction).environmentObject(CategoryViewModel())
 }
 
-#Preview("Credit Transaction") {
+#Preview("Recurring Credit Transaction") {
     let transaction = Transaction(id: 2, date: "2025-11-14", rdate: "2025-11-14", type: 1, label: "Salary", category: 2, amount: 2000.0, card: "", pointed: 1)
-    TransactionRowView(transaction: transaction).environmentObject(CategoryViewModel())
+    TransactionRowView(transaction: transaction, isRecurring: true).environmentObject(CategoryViewModel())
 }
 
 #Preview("Pointed Transaction") {

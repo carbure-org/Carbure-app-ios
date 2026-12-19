@@ -84,6 +84,7 @@ struct Typography {
     static let rowLabel = Font.caption
     static let rowDate = Font.caption2.italic()
     static let rowAmount = Font.caption.weight(.bold)
+    static let rowBadge = Font.caption2.weight(.medium)
 
     // TransactionView empty state
     static let emptyMessage = Font.callout.weight(.medium)

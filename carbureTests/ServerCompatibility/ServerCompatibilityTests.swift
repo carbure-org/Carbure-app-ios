@@ -44,6 +44,8 @@ struct ServerCompatibilityTests {
         static let unpointedLabel = "CB SUPERMARCHE CASINO"
         static let uncategorizedLabel = "CB BOULANGERIE PAUL"
         static let uncategorized = 0
+        /// Found every month of the data set, the only recurring series.
+        static let recurringLabels: Set = ["PRLV LOYER AGENCE", "VIR SALAIRE ACME"]
     }
 
     private enum Values {
@@ -158,6 +160,16 @@ struct ServerCompatibilityTests {
         #expect(manager.transactions.count == DataSet.transactionsThisMonth)
         #expect(manager.budgets.first { $0.id == DataSet.housing }?.budget == DataSet.housingBudget)
         #expect(!manager.insights.isEmpty)
+    }
+
+    @Test("The rent and the salary are the recurring transactions of the month")
+    func recurringTransactions() async throws {
+        try await signIn()
+
+        try await manager.loadTransactions(for: Date())
+
+        let recurring = manager.transactions.filter { manager.recurringTransactionIds.contains($0.id) }
+        #expect(Set(recurring.map(\.label)) == DataSet.recurringLabels)
     }
 
     @Test("The budgets of a category's sub-categories are read")

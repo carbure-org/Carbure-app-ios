@@ -65,6 +65,11 @@ final class TransactionViewModel: ObservableObject {
         transactions.filter { !filterPointed || !$0.isPointed }.count
     }
 
+    /// Whether the transaction belongs to a recurring series of the month.
+    func isRecurring(_ transaction: Transaction) -> Bool {
+        dataManager.recurringTransactionIds.contains(transaction.id)
+    }
+
     // MARK: - Loading
 
     func loadTransactions(for date: Date) async {

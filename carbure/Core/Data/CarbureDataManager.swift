@@ -29,6 +29,8 @@ final class CarbureDataManager: ObservableObject {
     /// Kept apart from `budgets` so browsing a category never truncates the month list.
     @Published private(set) var subBudgets: [Budget] = []
     @Published private(set) var transactions: [Transaction] = []
+    /// Transactions of the month belonging to a recurring series, badged in the list.
+    @Published private(set) var recurringTransactionIds: Set<Int> = []
     @Published private(set) var insights: [Insight] = []
     /// Totals of the month loaded by `loadInsights(for:)` (income, planned budget, spending).
     @Published private(set) var monthSummary: MonthlyTrend?
@@ -69,8 +71,14 @@ final class CarbureDataManager: ObservableObject {
         subBudgets = try await load("sub-budgets") { try await networkService.fetchBudgets(for: date, category: category) }
     }
 
+    /// Load the transactions of the month and which of them are recurring.
     func loadTransactions(for date: Date) async throws {
-        transactions = try await load("transactions") { try await networkService.fetchTransactions(for: date) }
+        let (monthTransactions, recurringIds) = try await load("transactions") {
+            async let recurringIds = fetchRecurringTransactionIds(for: date)
+            return try await (networkService.fetchTransactions(for: date), recurringIds)
+        }
+        transactions = monthTransactions
+        recurringTransactionIds = recurringIds
     }
 
     /// Load the insights of the month and its totals.
@@ -133,6 +141,7 @@ final class CarbureDataManager: ObservableObject {
         budgets = []
         subBudgets = []
         transactions = []
+        recurringTransactionIds = []
         insights = []
         monthSummary = nil
         monthlyTrends = []
@@ -173,6 +182,20 @@ final class CarbureDataManager: ObservableObject {
                 Logger.data.error("Failed to load the \(dataset): \(error.localizedDescription)")
             }
             throw error
+        }
+    }
+
+    /// Transactions of the recurring series of the month. Only a badge depends on them:
+    /// a failure, or a server older than this API, leaves the transactions unbadged.
+    private func fetchRecurringTransactionIds(for date: Date) async -> Set<Int> {
+        do {
+            let series = try await networkService.fetchRecurringSeries(for: date)
+            return Set(series.flatMap(\.ids))
+        } catch {
+            if !error.isCancellation {
+                Logger.data.notice("Recurring transactions unavailable: \(error.localizedDescription)")
+            }
+            return []
         }
     }
 

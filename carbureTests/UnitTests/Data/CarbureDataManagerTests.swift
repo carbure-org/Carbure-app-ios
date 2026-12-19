@@ -76,14 +76,17 @@ struct CarbureDataManagerTests {
     @Test("Ending the session forgets every dataset")
     func reset() async throws {
         stubMonth()
+        server.on("GET", Path.recurringTransactions, json: ApiFixtures.recurringSeries)
         try await manager.loadCategories()
         try await loadTransactions()
         try await manager.loadMonthlyTrends(monthCount: 2)
+        #expect(manager.recurringTransactionIds == [2])
 
         manager.reset()
 
         #expect(manager.categories.isEmpty)
         #expect(manager.transactions.isEmpty)
+        #expect(manager.recurringTransactionIds.isEmpty)
         #expect(manager.monthlyTrends.isEmpty)
         #expect(manager.category(for: 11).id == 0)
     }

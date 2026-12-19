@@ -17,6 +17,7 @@ enum ApiFixtures {
         static let loginMfa = "user/login/mfa"
         static let health = "health"
         static let transactions = "transaction"
+        static let recurringTransactions = "transaction/recurring"
         static let pointTransaction = "transaction/pointed"
         static let updateCategory = "transaction/category"
         static let categories = "category"
@@ -42,6 +43,14 @@ enum ApiFixtures {
     [
       {"id":1,"date":"2026-12-02","rdate":"2026-12-01","type":0,"label":"CB CARREFOUR","category":11,"amount":-60.99,"card":"VISA","pointed":0},
       {"id":2,"date":"2026-12-01","rdate":"2026-12-01","type":1,"label":"VIR SALAIRE","category":20,"amount":2150,"card":null,"pointed":1}
+    ]
+    """#
+
+    /// The salary, received this month, and a subscription still expected.
+    static let recurringSeries = #"""
+    [
+      {"label":"VIR SALAIRE","category":20,"amount":2150,"average":2150,"variable":false,"day":1,"months":6,"last":"2026-12-01","ids":[2],"date":"2026-12-01","status":"received"},
+      {"label":"NETFLIX","category":11,"amount":-13.49,"average":-13.49,"variable":false,"day":20,"months":6,"last":"2026-11-20","ids":[],"date":null,"status":"expected"}
     ]
     """#
 

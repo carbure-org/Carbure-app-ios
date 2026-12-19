@@ -117,7 +117,7 @@ struct TransactionListView: View {
     }
 
     private func rowLabel(for transaction: Transaction) -> some View {
-        TransactionRowView(transaction: transaction)
+        TransactionRowView(transaction: transaction, isRecurring: transactionViewModel.isRecurring(transaction))
             .environmentObject(categoryViewModel)
             // Links and buttons center multi-line labels; a wrapped name stays left-aligned.
             .multilineTextAlignment(.leading)

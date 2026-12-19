@@ -36,6 +36,8 @@ struct SystemImage {
     // MARK: - Transactions
     static let tray = "tray"
     static let checkmarkSquareFill = "checkmark.square.fill"
+    /// Badge of a recurring transaction.
+    static let recurring = "repeat"
 
     // MARK: - Bank Sync
     static let sync = "arrow.triangle.2.circlepath"

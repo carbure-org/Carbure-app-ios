@@ -76,7 +76,6 @@ struct LoginView: View {
         static let demoHorizontalPadding: CGFloat = 14
         static let demoVerticalPadding: CGFloat = 8
         static let demoBackgroundOpacity: Double = 0.12
-        static let footerSpacing: CGFloat = 12
         static let installHelpSpacing: CGFloat = 4
         static let settingsButtonSize: CGFloat = 44
         static let settingsButtonPadding: CGFloat = 12
@@ -178,11 +177,8 @@ struct LoginView: View {
                 Spacer(minLength: Layout.bottomSpacerMinLength)
 
                 // Kept at the bottom and small: the sign-in form is the main path.
-                VStack(spacing: Layout.footerSpacing) {
-                    demoSection
-                    installHelpSection
-                }
-                .padding(.bottom, Layout.demoBottomPadding)
+                demoSection
+                    .padding(.bottom, Layout.demoBottomPadding)
             }
             .padding(.horizontal, Layout.horizontalPadding)
             .frame(minHeight: geometry.size.height)
@@ -353,6 +349,8 @@ struct LoginView: View {
                 serverDoneButton
             }
             .padding(.top, Layout.buttonTopPadding)
+
+            installHelpSection
         }
     }
 
@@ -530,16 +528,17 @@ struct LoginView: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    /// Tells the many users without a server that the app needs one, and how to install it.
+    /// Under the server URL: tells the many users without a server that the app needs
+    /// one, and how to install it.
     private var installHelpSection: some View {
         VStack(spacing: Layout.installHelpSpacing) {
             Text(Strings.serverRequired)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .multilineTextAlignment(.center)
 
             Link(destination: CarbureWebsite.url(of: .installation)) {
-                // Small pink text lacks contrast on the light bottom of the gradient:
-                // only the icon is pink, the underlined text keeps the primary colour.
+                // Small pink text lacks contrast on the translucent form: only the icon
+                // is pink, the underlined text keeps the primary colour.
                 Label {
                     Text(Strings.installServer)
                         .fontWeight(.semibold)
@@ -634,4 +633,12 @@ struct LoginView: View {
 #Preview {
     LoginView()
         .environmentObject(LoginViewModel())
+}
+
+#Preview("Server URL") {
+    let viewModel = LoginViewModel()
+    // An URL to fix shows the server settings instead of the credentials.
+    viewModel.serverURL = ""
+    return LoginView()
+        .environmentObject(viewModel)
 }

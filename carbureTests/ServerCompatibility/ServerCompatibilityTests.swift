@@ -46,6 +46,10 @@ struct ServerCompatibilityTests {
         static let uncategorized = 0
         /// Found every month of the data set, the only recurring series.
         static let recurringLabels: Set = ["PRLV LOYER AGENCE", "VIR SALAIRE ACME"]
+        static let currency = "EUR"
+        /// Accounts synchronized by the fake woob of the server: one succeeds, one fails.
+        static let syncedAccount = "DEMO0000001@bnp"
+        static let failingAccount = "fail@bank"
     }
 
     private enum Values {
@@ -84,6 +88,15 @@ struct ServerCompatibilityTests {
         #expect(!health.requiresUpdate(of: appVersion),
                 "The server needs the app \(health.minimumAppVersion ?? "?"), this is \(appVersion)")
         #expect(!health.isTooOld, "The app needs a server \(ServerHealth.minimumServerVersion) or later")
+    }
+
+    @Test("The server gives the currency of its amounts")
+    func currency() async throws {
+        let health = try await service.fetchHealth()
+
+        // Since server 1.14.0; the app shows euros without it
+        guard let currency = health.currency else { return }
+        #expect(currency == DataSet.currency)
     }
 
     // MARK: - Login
@@ -139,6 +152,26 @@ struct ServerCompatibilityTests {
             _ = try await service.verifyMfa(challenge: next, code: try #require(recoveryCodes.first))
             #expect(service.isAuthenticated)
         }
+    }
+
+    @Test("A wrong code of the second factor is refused, and the challenge can be answered again")
+    func wrongTwoFactorCode() async throws {
+        try await TestServer.requireMfa()
+        let user = TestServer.User.marie
+        guard case .challenge(let challenge) = try await service.login(username: user.rawValue, password: user.password) else {
+            Issue.record("Expected a two-factor enrollment")
+            return
+        }
+        let secret = try #require(challenge.secret)
+
+        let error = await #expect(throws: ServerError.self) {
+            try await service.verifyMfa(challenge: challenge, code: "000000")
+        }
+        #expect(error?.statusCode == ServerError.Status.unauthorized)
+        #expect(!service.isAuthenticated)
+
+        _ = try await service.verifyMfa(challenge: challenge, code: try TestServer.totp(secret: secret))
+        #expect(service.isAuthenticated)
     }
 
     // MARK: - Reading
@@ -261,6 +294,55 @@ struct ServerCompatibilityTests {
         try await service.updateTheme(.dark, userId: profile.id)
 
         #expect(try await service.fetchProfile().theme == .dark)
+    }
+
+    // MARK: - Bank Synchronization
+
+    @Test("The bank synchronization streams each account, and reports the one in error")
+    func bankSync() async throws {
+        try await signIn()
+        let sut = BankSyncViewModel(networkService: service, session: .shared)
+
+        await sut.startSync()
+
+        let lines = sut.logLines
+        #expect(lines.contains { $0.message.hasPrefix("Done \(DataSet.syncedAccount)") && $0.type == .success })
+        #expect(lines.contains { $0.message.hasPrefix("Error syncing \(DataSet.failingAccount)") && $0.type == .error })
+        #expect(lines.contains { $0.message == "Synchronization complete" })
+        #expect(sut.syncState == .failed, "An account failed")
+    }
+
+    @Test("The bank synchronization is refused to a read-only member")
+    func bankSyncReadOnly() async throws {
+        try await signIn()
+        guard try await service.fetchProfile().role != nil else { return }
+        try await TestServer.setRole(Values.viewerRole, of: .marie)
+        let sut = BankSyncViewModel(networkService: service, session: .shared)
+
+        await sut.startSync()
+
+        #expect(sut.syncState == .failed)
+        #expect(sut.logLines.last?.message.contains(BankSyncError.readOnly.localizedDescription) == true)
+    }
+
+    // MARK: - Push Notifications
+
+    @Test("The test push reports the answer of the push service for each device")
+    func testPush() async throws {
+        // The administrator has a device with a push token in the data set, besides the
+        // one of this login; the test server has no key of the push service, so nothing
+        // leaves it and every device is refused
+        try await signIn(.admin)
+
+        let results = try await service.sendTestPushNotification()
+
+        #expect(!results.isEmpty)
+        #expect(results.allSatisfy { !$0.success })
+        guard case .failure(let reason) = SettingViewModel.outcome(of: results) else {
+            Issue.record("Expected a refusal")
+            return
+        }
+        #expect(!reason.isEmpty)
     }
 
     // MARK: - Read-Only Member

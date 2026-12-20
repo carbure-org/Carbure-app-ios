@@ -128,6 +128,7 @@ struct MenuContentView: View {
             .navigationTitle(Strings.menuTitle)
             .navigationBarTitleDisplayMode(.large)
             .toolbar { closeButton }
+            .task { await profiles.loadIfNeeded() }
         }
     }
 

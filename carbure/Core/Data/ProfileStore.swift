@@ -32,6 +32,13 @@ final class ProfileStore: ObservableObject {
         self.profile = profile
     }
 
+    /// Read the profile when it is not known yet, e.g. when the reading at the sign-in
+    /// failed: the menu shows the name. Nothing without a session (demo) or on a failure.
+    func loadIfNeeded() async {
+        guard profile == nil, networkService.isAuthenticated else { return }
+        _ = try? await refresh()
+    }
+
     /// Read the profile again, as it may have changed in the portal.
     @discardableResult
     func refresh() async throws -> UserProfile {

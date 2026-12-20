@@ -94,6 +94,23 @@ final class ProfileViewModelsTests: XCTestCase {
         XCTAssertNil(sut.profile)
     }
 
+    func testStore_ReadsTheProfileOnlyWhenNotKnownAndSignedIn() async throws {
+        let server = StubServer()
+        server.on("GET", "user/me", json: Fixtures.profile)
+        let sut = store(server)
+
+        await sut.loadIfNeeded()
+        await sut.loadIfNeeded()
+
+        XCTAssertEqual(sut.profile?.displayName, "Marie Martin")
+        XCTAssertEqual(server.requests(to: "user/me").count, 1)
+
+        let signedOut = ProfileStore(networkService: CarbureNetworkService(session: server.session), keychain: keychain)
+        await signedOut.loadIfNeeded()
+        XCTAssertNil(signedOut.profile)
+        XCTAssertEqual(server.requests(to: "user/me").count, 1)
+    }
+
     func testStore_LeavesTheBiometricLoginOfAnotherUser() async throws {
         let server = StubServer()
         server.on("PUT", "user", json: Fixtures.savedWithToken)

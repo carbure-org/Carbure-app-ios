@@ -23,6 +23,7 @@ struct TransactionListView: View {
     private enum Strings {
         static let detailPlaceholder = NSLocalizedString("Select a transaction", comment: "Detail placeholder when no transaction selected")
         static let emptyState = NSLocalizedString("No transactions", comment: "Empty state when there are no transactions")
+        static let noRecurringReceived = NSLocalizedString("No recurring transaction received this month", comment: "Recurring filter without any transaction")
         static let listLabel = NSLocalizedString("Transaction list", comment: "Transaction list accessibility label")
         static let openDetailsHint = NSLocalizedString("Tap to view details", comment: "Not pointed hint")
         static let pointedHint = NSLocalizedString("Transaction already pointed", comment: "Transaction pointed hint")
@@ -36,12 +37,15 @@ struct TransactionListView: View {
         static let rowCornerRadius: CGFloat = 14
         static let emptyStateSpacing: CGFloat = 12
         static let emptyStateTopPadding: CGFloat = 32
+        static let emptyLinePadding: CGFloat = 24
     }
     
     // MARK: - Computed Properties
     
     private var filteredTransactions: [Transaction] { transactionViewModel.filteredTransactions }
-    private var isEmpty: Bool { filteredTransactions.isEmpty }
+    private var hasRecurring: Bool { !transactionViewModel.recurringSeries.isEmpty }
+    /// With recurring series, their bar stays, to leave the filter.
+    private var isEmpty: Bool { filteredTransactions.isEmpty && !hasRecurring }
     
     // MARK: - Body
     
@@ -64,8 +68,15 @@ struct TransactionListView: View {
     private var transactionList: some View {
         ScrollView {
             LazyVStack(spacing: Layout.listSpacing) {
+                if hasRecurring {
+                    RecurringBar()
+                    if filteredTransactions.isEmpty { noTransactionLine }
+                }
                 ForEach(filteredTransactions, id: \.id) { tx in
                     transactionRow(for: tx)
+                }
+                if transactionViewModel.showsRecurringOnly && !transactionViewModel.expectedSeries.isEmpty {
+                    ExpectedSeriesSection(series: transactionViewModel.expectedSeries, isPastMonth: transactionViewModel.isPastMonth)
                 }
             }
             .padding(.horizontal, Layout.listPadding)
@@ -75,6 +86,14 @@ struct TransactionListView: View {
         .accessibilityLabel(Strings.listLabel)
     }
     
+    private var noTransactionLine: some View {
+        Text(transactionViewModel.showsRecurringOnly ? Strings.noRecurringReceived : Strings.emptyState)
+            .font(Typography.subheadline)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, Layout.emptyLinePadding)
+    }
+
     private var detailPlaceholder: some View {
         Text(Strings.detailPlaceholder)
             .foregroundColor(.secondary)

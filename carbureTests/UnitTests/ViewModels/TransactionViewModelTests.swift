@@ -104,6 +104,54 @@ struct TransactionViewModelTests {
         #expect(server.requests(to: Path.recurringTransactions).last?.query["month"] != nil)
     }
 
+    @Test("Only the recurring transactions can be listed, then the series still expected")
+    func recurringFilter() async {
+        server.on("GET", Path.recurringTransactions, json: ApiFixtures.recurringSeries)
+        await viewModel.loadTransactions(for: Date())
+        #expect(viewModel.recurringSeries.count == 2)
+        #expect(viewModel.expectedSeries.map(\.label) == ["NETFLIX"])
+        #expect(viewModel.expectedSeries.first?.day == 20)
+        #expect(!viewModel.isPastMonth)
+
+        viewModel.recurringOnly = true
+        #expect(viewModel.filteredTransactions.map(\.id) == [2])
+        #expect(viewModel.monthTransactionCount == 2)
+
+        // The detail of a budget keeps all of its transactions
+        viewModel.selectedCategoryId = 10
+        #expect(viewModel.filteredTransactions.map(\.id) == [1])
+        viewModel.selectedCategoryId = TransactionViewModel.allCategories
+
+        // Without any series, the filter is not offered: it must not hide everything
+        server.on("GET", Path.recurringTransactions, json: "[]")
+        await viewModel.loadTransactions(for: Date(timeIntervalSinceNow: -60 * 24 * 3600))
+        #expect(viewModel.filteredTransactions.count == 2)
+        #expect(viewModel.isPastMonth)
+    }
+
+    @Test("The usual amount of a series is its average when it varies")
+    func usualAmount() throws {
+        let json = #"[{"ids":[],"amount":-84.5,"average":-82.1,"variable":true},{"ids":[],"amount":-84.5,"average":-82.1}]"#
+        let series = try JSONDecoder().decode([RecurringSeries].self, from: Data(json.utf8))
+        #expect(series.map(\.usualAmount) == [-82.1, -84.5])
+    }
+
+    @Test("The counts of recurring transactions follow the plural of every language", arguments: ["en", "fr", "de", "es", "it", "pt"])
+    func recurringPlurals(language: String) throws {
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let bundle = try #require(Bundle(path: path))
+        for key in ["%d recurring transactions", "%d received", "%d expected", "%d missing"] {
+            let format = bundle.localizedString(forKey: key, value: nil, table: nil)
+            let text = String(format: format, locale: Locale(identifier: language), 1)
+            #expect(text.hasPrefix("1 "), "\(language): \(text)")
+            #expect(format != key, "\(language): \(key) not translated")
+        }
+        let count = bundle.localizedString(forKey: "%d recurring transactions", value: nil, table: nil)
+        let one = String(format: count, locale: Locale(identifier: language), 1)
+        let many = String(format: count, locale: Locale(identifier: language), 3)
+        #expect(one.dropFirst(1) != many.dropFirst(1))
+    }
+
     @Test("A server without the recurring series still shows the transactions, unbadged")
     func recurringUnavailable() async {
         server.on("GET", Path.recurringTransactions, status: 404, json: ApiFixtures.serverFailure)

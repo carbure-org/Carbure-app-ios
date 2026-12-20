@@ -25,21 +25,9 @@ struct TransactionRowView: View {
         static let checkmarkPadding: CGFloat = 2
         static let rowSpacing: CGFloat = 0
         static let rowPadding: CGFloat = 12
-        static let rowCornerRadius: CGFloat = 14
         static let checkmarkOpacity: Double = 0.8
         static let infoSpacing: CGFloat = 4
         static let labelLineLimit = 2
-        static let backgroundTopOpacity: Double = 0.9
-        static let backgroundBottomOpacity: Double = 0.7
-        static let highlightStrongOpacity: Double = 0.3
-        static let highlightSoftOpacity: Double = 0.05
-        static let borderStrongOpacity: Double = 0.5
-        static let borderSoftOpacity: Double = 0.1
-        static let borderTintOpacity: Double = 0.2
-        static let borderWidth: CGFloat = 0.5
-        static let shadowOpacity: Double = 0.1
-        static let shadowRadius: CGFloat = 4
-        static let shadowYOffset: CGFloat = 2
         static let badgeSpacing: CGFloat = 2
         static let badgeHorizontalPadding: CGFloat = 6
         static let badgeVerticalPadding: CGFloat = 1
@@ -106,20 +94,12 @@ struct TransactionRowView: View {
         AmountFormatter.signedCurrency(transaction.amount)
     }
     
-    private var amountColor: Color {
-        let value = transaction.amount
-        if value < Thresholds.negativeDanger {
-            // large negative (more negative than -100€)
-            return .red
-        } else if value >= Thresholds.negativeDanger && value <= 0 {
-            // moderate negative up to zero (inclusive)
-            return .primary
-        } else {
-            // positive amounts
-            return .green
-        }
+    /// Colour of an amount of the list: a large debit in red, a credit in green.
+    static func amountColor(_ value: Double) -> Color {
+        if value < Thresholds.negativeDanger { return .red }
+        return value <= 0 ? .primary : .green
     }
-    
+
     // MARK: - Body
     
     // The pointed checkmark badge brings an automatic Selected trait; the hint already
@@ -127,9 +107,8 @@ struct TransactionRowView: View {
     var body: some View {
         rowContent
             .padding(Layout.rowPadding)
-            .background(rowBackground)
-            .shadow(color: categoryColor.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius, x: 0, y: Layout.shadowYOffset)
-            .accessibilityElement(children: .combine)
+            .background(GlassRowBackground(tint: categoryColor))
+                        .accessibilityElement(children: .combine)
             .accessibilityLabel(accessibilityText)
             .accessibilityHint(isPointed ? Strings.pointedHint : Strings.notPointedHint)
             .accessibilityRemoveTraits(.isSelected)
@@ -143,53 +122,6 @@ struct TransactionRowView: View {
             transactionInfoView
             Spacer()
             amountView
-        }
-    }
-
-    /// Glass card behind the row: a translucent base, a highlight and a gradient border.
-    private var rowBackground: some View {
-        ZStack {
-            // Base glass fill
-            RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(.systemBackground).opacity(Layout.backgroundTopOpacity),
-                            Color(.systemBackground).opacity(Layout.backgroundBottomOpacity)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-
-            // Glass highlight
-            RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(Layout.highlightStrongOpacity),
-                            Color.white.opacity(Layout.highlightSoftOpacity),
-                            Color.clear
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .center
-                    )
-                )
-
-            // Glass border
-            RoundedRectangle(cornerRadius: Layout.rowCornerRadius)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(Layout.borderStrongOpacity),
-                            Color.white.opacity(Layout.borderSoftOpacity),
-                            categoryColor.opacity(Layout.borderTintOpacity)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: Layout.borderWidth
-                )
         }
     }
 
@@ -270,7 +202,7 @@ struct TransactionRowView: View {
     private var amountView: some View {
         Text(formattedAmount)
             .font(Typography.rowAmount)
-            .foregroundColor(amountColor)
+            .foregroundColor(Self.amountColor(transaction.amount))
             .frame(alignment: .trailing)
     }
 }

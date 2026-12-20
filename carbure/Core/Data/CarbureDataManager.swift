@@ -36,8 +36,14 @@ final class CarbureDataManager: ObservableObject {
     /// What the server says of itself, nil until it answered.
     @Published private(set) var server: ServerHealth?
     @Published private(set) var transactions: [Transaction] = []
+    /// Recurring series of the month, received or expected; none on a server without them.
+    @Published private(set) var recurringSeries: [RecurringSeries] = [] {
+        didSet { recurringTransactionIds = Set(recurringSeries.flatMap(\.ids)) }
+    }
     /// Transactions of the month belonging to a recurring series, badged in the list.
-    @Published private(set) var recurringTransactionIds: Set<Int> = []
+    private(set) var recurringTransactionIds: Set<Int> = []
+    /// Whether the month of `transactions` is over.
+    @Published private(set) var isPastMonth = false
     @Published private(set) var insights: [Insight] = []
     /// Totals of the month loaded by `loadInsights(for:)` (income, planned budget, spending).
     @Published private(set) var monthSummary: MonthlyTrend?
@@ -147,12 +153,13 @@ final class CarbureDataManager: ObservableObject {
     /// Load the transactions of the month and which of them are recurring.
     func loadTransactions(for date: Date) async throws {
         lastLoads[.transactions] = { [weak self] in try await self?.loadTransactions(for: date) }
-        let (monthTransactions, recurringIds) = try await load(.transactions) {
-            async let recurringIds = fetchRecurringTransactionIds(for: date)
-            return try await (networkService.fetchTransactions(for: date), recurringIds)
+        let (monthTransactions, series) = try await load(.transactions) {
+            async let series = fetchRecurringSeries(for: date)
+            return try await (networkService.fetchTransactions(for: date), series)
         }
         transactions = monthTransactions
-        recurringTransactionIds = recurringIds
+        recurringSeries = series
+        isPastMonth = Self.monthsBeforeNow(date) > 0
     }
 
     /// Load the insights of the month and its totals.
@@ -295,7 +302,8 @@ final class CarbureDataManager: ObservableObject {
         copyableMonth = nil
         subBudgets = []
         transactions = []
-        recurringTransactionIds = []
+        recurringSeries = []
+        isPastMonth = false
         insights = []
         monthSummary = nil
         monthlyTrends = []
@@ -365,12 +373,11 @@ final class CarbureDataManager: ObservableObject {
         } catch {}
     }
 
-    /// Transactions of the recurring series of the month. Only a badge depends on them:
-    /// a failure, or a server older than this API, leaves the transactions unbadged.
-    private func fetchRecurringTransactionIds(for date: Date) async -> Set<Int> {
+    /// Recurring series of the month. Only their badge and filter depend on them: a failure,
+    /// or a server older than this API, leaves the transactions without them.
+    private func fetchRecurringSeries(for date: Date) async -> [RecurringSeries] {
         do {
-            let series = try await networkService.fetchRecurringSeries(for: date)
-            return Set(series.flatMap(\.ids))
+            return try await networkService.fetchRecurringSeries(for: date)
         } catch {
             if !error.isCancellation {
                 Logger.data.notice("Recurring transactions unavailable: \(error.localizedDescription)")

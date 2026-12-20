@@ -470,6 +470,12 @@
 /* Recurring transactions */
 "Monthly" = "Monthly";
 "Recurring transaction: found every month" = "Recurring transaction: found every month";
+"Only these" = "Only these";
+"Expected this month" = "Expected this month";
+"Missing this month" = "Missing this month";
+"around the %d" = "around the %d";
+"No recurring transaction received this month" = "No recurring transaction received this month";
+"Shows only the recurring transactions" = "Shows only the recurring transactions";
 
 /* Sharing the app */
 "Share Carbure" = "Share Carbure";

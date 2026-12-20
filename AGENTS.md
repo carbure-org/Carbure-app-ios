@@ -62,6 +62,10 @@ store/                      # App Store visuals
 xcodebuild build -project carbure.xcodeproj -scheme carbure
 xcodebuild test -project carbure.xcodeproj -scheme carbure -configuration Debug   # Xcode: ⌘U
 e2e/run.sh   # before a release: against a real server (../Carbure)
+# App Store visuals, on macOS (Pillow, SF font), from the raw screenshots of store/raw/ (iPhone)
+# and store/raw-ipad/ (iPad): demo mode, in French, status bar at 9:41
+cd store && python generate.py ios    # iPhone 6.9" (1320 × 2868) → store/fr/
+cd store && python generate.py ipad   # iPad 13" (2064 × 2752)   → store/fr-ipad-13/
 ```
 
 ## Local environment

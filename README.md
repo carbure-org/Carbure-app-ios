@@ -172,18 +172,6 @@ Strict **MVVM** architecture (SwiftUI + Combine): passive View → ViewModel (`@
 The coding rules (no magic numbers, typography tokens, localized strings, accessibility,
 view structure) are in [AGENTS.md](AGENTS.md).
 
-### App Store visuals
-
-The raw screenshots (demo mode, in French, status bar at 9:41) are in `store/raw/`
-(iPhone) and `store/raw-ipad/` (iPad); the titled visuals are generated with Pillow, on
-macOS (system SF font):
-
-```bash
-cd store
-python generate.py ios    # iPhone 6.9" (1320 × 2868) → store/fr/
-python generate.py ipad   # iPad 13" (2064 × 2752)   → store/fr-ipad-13/
-```
-
 ## Support
 
 <p>

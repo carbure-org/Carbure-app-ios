@@ -2,7 +2,7 @@
 
 Rules for coding agents and contributors on Carbure for iPhone (same conventions as
 [Carbure](https://github.com/carbure-org/Carbure/blob/main/AGENTS.md)). Pending work:
-[TODO.md](TODO.md). This file replaces `CLAUDE.md` and `.github/copilot-instructions.md`:
+the [issues](https://github.com/carbure-org/Carbure-app-ios/issues). This file replaces `CLAUDE.md` and `.github/copilot-instructions.md`:
 Claude Code, Copilot and the other agents read `AGENTS.md`.
 
 ## Project
@@ -179,6 +179,6 @@ token; nothing secret in the repository (signing, keys).
 
 - Build and unit tests green; new logic tested (models, ViewModels).
 - Change of an API call: `e2e/run.sh` green against the current server.
-- `TODO.md` updated (a finished task is removed), `README.md` updated if behavior changes,
+- Follow-up work in a GitHub issue, `README.md` updated if behavior changes,
   and the update of the page **Applications mobiles** proposed in Carbure-docs (French
   **and** English, see above).

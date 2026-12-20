@@ -62,6 +62,10 @@ store/                      # App Store visuals
 xcodebuild build -project carbure.xcodeproj -scheme carbure
 xcodebuild test -project carbure.xcodeproj -scheme carbure -configuration Debug   # Xcode: ⌘U
 e2e/run.sh   # before a release: against a real server (../Carbure)
+# App Store visuals, on macOS (Pillow, SF font), from the raw screenshots of store/raw/ (iPhone)
+# and store/raw-ipad/ (iPad): demo mode, in French, status bar at 9:41
+cd store && python generate.py ios    # iPhone 6.9" (1320 × 2868) → store/fr/
+cd store && python generate.py ipad   # iPad 13" (2064 × 2752)   → store/fr-ipad-13/
 ```
 
 ## Local environment
@@ -158,6 +162,23 @@ unreleased route.
 Credentials stay in the keychain (device only); never log a password, a token or a push
 token; nothing secret in the repository (signing, keys).
 
+## README
+
+Shared by every carbure-org repository:
+
+- `README.md` in English, `README.fr.md` its French version, changed together; a language
+  switch at the top of both.
+- Header, in this order: icon, title, language switch, tagline, highlights line, call to
+  action (demo or store buttons), badges, then the YouTube video of the project if it has
+  one (server: the teaser; mobile apps: the mobile video).
+- Badges, flat style, in this order: CI (one or more workflows) · version · platform ·
+  stack · docs · license.
+- Chapters, in this order: Features, the presentation chapters of the project, Getting
+  started, its technical chapters, Development, Support, Contributing, License (in French:
+  Fonctionnalités, Démarrer, Développement, Assistance, Contribuer, Licence).
+- The Carbure README presents the server; each mobile app is presented in its own
+  repository; the organization profile (`carbure-org/.github`) presents the whole project.
+
 ## Issues, branches, PRs and commits
 
 - Every change starts from an issue; the PR says `Closes #<n>`.
@@ -173,12 +194,13 @@ token; nothing secret in the repository (signing, keys).
   `Co-authored-by: Name <id+login@users.noreply.github.com>`, and the PR body says where
   the work comes from.
 - Label the PR with its kind (`enhancement`, `bug`, `documentation`…).
-- README in French; code, comments, commits in English.
+- README in English with its French version (see [README](#readme)); code, comments,
+  commits in English.
 
 ## Definition of done
 
 - Build and unit tests green; new logic tested (models, ViewModels).
 - Change of an API call: `e2e/run.sh` green against the current server.
-- Follow-up work in a GitHub issue, `README.md` updated if behavior changes,
+- Follow-up work in a GitHub issue, `README.md` and `README.fr.md` updated if behavior changes,
   and the update of the page **Applications mobiles** proposed in Carbure-docs (French
   **and** English, see above).

@@ -15,7 +15,12 @@
 </p>
 
 <p align="center">
-  <a href="https://apps.apple.com/fr/app/carbure/id6824057363"><img src="https://img.shields.io/badge/App_Store-iPhone_et_iPad-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Télécharger sur l'App Store"></a>
+  <strong>🔐 Face ID ou Touch ID · 🔔 Notifications push · 🌍 Six langues</strong>
+</p>
+
+<p align="center">
+  <a href="https://apps.apple.com/fr/app/carbure/id6824057363"><img src="https://img.shields.io/badge/App_Store-iPhone_et_iPad-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Télécharger sur l'App Store (iPhone et iPad)"></a><br>
+  <sub>📱 Gratuite, sans publicité ni collecte de données, connectée à <strong>votre</strong> serveur</sub>
 </p>
 
 <p align="center">
@@ -36,9 +41,11 @@
 </p>
 
 L'app se connecte à **votre** serveur Carbure, par son API REST : aucune donnée ne passe
-par un service tiers, sauf les notifications push (relais Carbure Push, puis APNs). Elle
-est gratuite, sans publicité ni collecte de données ; l'app
-[Android](https://github.com/carbure-org/Carbure-app-android) offre les mêmes écrans.
+par un service tiers, sauf les notifications push (relais
+[Carbure Push](https://carbure.org/applications-mobiles/#notifications-push), puis APNs). Elle
+est disponible sur l'[**App Store**](https://apps.apple.com/fr/app/carbure/id6824057363)
+(iOS 26) ; l'app [Android](https://github.com/carbure-org/Carbure-app-android) offre les
+mêmes écrans.
 
 👉 **Fonctionnalités détaillées, écran par écran : [carbure.org/applications-mobiles](https://carbure.org/applications-mobiles/)**
 
@@ -144,8 +151,10 @@ accessibilité, structure des vues) sont dans [AGENTS.md](AGENTS.md).
   le serveur passe par le relais Carbure Push, dont le sujet APNs doit être
   `org.carbure.app` (relais `production` pour l'App Store et TestFlight, `sandbox` pour
   une app lancée depuis Xcode).
-- **Universal Links** : `carbure.org` sert `/.well-known/apple-app-site-association`, pour
-  que les liens `https://carbure.org/app/…` ouvrent l'app.
+- **Universal Links** : le site `carbure.org` doit servir
+  `/.well-known/apple-app-site-association` (JSON, HTTP 200, sans redirection) pour que
+  les liens `https://carbure.org/app/…` ouvrent l'app ; le fichier est publié par le dépôt
+  [Carbure-docs](https://github.com/carbure-org/Carbure-docs) (`docs/.well-known/`).
 - **Compatibilité** : le serveur n'est pas mis à jour en même temps que l'app ; il
   n'ajoute que des routes et des paramètres facultatifs, et publie la version minimale de
   l'app dans `GET /health`.
@@ -164,9 +173,28 @@ python generate.py ipad   # iPad 13" (2064 × 2752)   → store/fr-ipad-13/
 
 ## État
 
-Tâches restantes : [TODO.md](TODO.md). Signaler une faille de sécurité :
-[SECURITY.md](SECURITY.md).
+Tâches restantes (synchronisation bancaire interactive…) : [TODO.md](TODO.md).
+
+## Assistance
+
+<p>
+  <a href="https://discord.gg/QsxYw4Rx9D"><img src="https://img.shields.io/badge/Discord-Rejoindre%20le%20serveur-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Rejoindre le serveur Discord de Carbure"></a>
+  <a href="https://www.youtube.com/@carbure-org"><img src="https://img.shields.io/badge/YouTube-Voir%20les%20vid%C3%A9os-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Voir les vidéos de Carbure sur YouTube"></a>
+</p>
+
+Questions et entraide sur le [Discord](https://discord.gg/QsxYw4Rx9D), FAQ dans
+l'[assistance](https://carbure.org/assistance/). Un bug de l'app ?
+[Ouvrez une issue](https://github.com/carbure-org/Carbure-app-ios/issues) ; un bug du serveur va
+dans le dépôt [Carbure](https://github.com/carbure-org/Carbure/issues). Une faille de sécurité se
+signale en privé ([SECURITY.md](SECURITY.md)).
+
+## Contribuer
+
+Les contributions sont les bienvenues : lisez [AGENTS.md](AGENTS.md) (règles du code,
+issues, branches et pull requests) et choisissez une tâche dans [TODO.md](TODO.md). Si
+Carbure vous est utile, une ⭐ sur le [dépôt principal](https://github.com/carbure-org/Carbure)
+aide d'autres personnes à le découvrir.
 
 ## Licence
 
-[MIT](LICENSE), © 2023-2026 Ludovic Toinel.
+[MIT](LICENSE) © 2023-2026 Ludovic Toinel, comme le serveur Carbure.

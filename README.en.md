@@ -15,7 +15,12 @@
 </p>
 
 <p align="center">
-  <a href="https://apps.apple.com/fr/app/carbure/id6824057363"><img src="https://img.shields.io/badge/App_Store-iPhone_and_iPad-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download on the App Store"></a>
+  <strong>🔐 Face ID or Touch ID · 🔔 Push notifications · 🌍 Six languages</strong>
+</p>
+
+<p align="center">
+  <a href="https://apps.apple.com/fr/app/carbure/id6824057363"><img src="https://img.shields.io/badge/App_Store-iPhone_and_iPad-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download on the App Store (iPhone and iPad)"></a><br>
+  <sub>📱 Free, without ads or data collection, connected to <strong>your</strong> server</sub>
 </p>
 
 <p align="center">
@@ -36,9 +41,11 @@
 </p>
 
 The app connects to **your** Carbure server, through its REST API: no data goes through a
-third-party service, except push notifications (Carbure Push relay, then APNs). It is
-free, without ads or data collection; the
-[Android](https://github.com/carbure-org/Carbure-app-android) app has the same screens.
+third-party service, except push notifications
+([Carbure Push](https://carbure.org/en/applications-mobiles/#notifications-push) relay, then
+APNs). It is available on the [**App Store**](https://apps.apple.com/fr/app/carbure/id6824057363)
+(iOS 26); the [Android](https://github.com/carbure-org/Carbure-app-android) app has the
+same screens.
 
 👉 **Features in detail, screen by screen: [carbure.org/en/applications-mobiles](https://carbure.org/en/applications-mobiles/)**
 
@@ -144,8 +151,11 @@ view structure) are in [AGENTS.md](AGENTS.md).
   goes through the Carbure Push relay, whose APNs topic must be `org.carbure.app`
   (`production` relay for the App Store and TestFlight, `sandbox` for an app run from
   Xcode).
-- **Universal Links**: `carbure.org` serves `/.well-known/apple-app-site-association`, so
-  that the `https://carbure.org/app/…` links open the app.
+- **Universal Links**: the `carbure.org` site must serve
+  `/.well-known/apple-app-site-association` (JSON, HTTP 200, no redirect) so that the
+  `https://carbure.org/app/…` links open the app; the file is published by the
+  [Carbure-docs](https://github.com/carbure-org/Carbure-docs) repository
+  (`docs/.well-known/`).
 - **Compatibility**: the server is not updated at the same time as the app; it only adds
   routes and optional parameters, and publishes the minimum version of the app in
   `GET /health`.
@@ -164,9 +174,28 @@ python generate.py ipad   # iPad 13" (2064 × 2752)   → store/fr-ipad-13/
 
 ## Status
 
-Remaining tasks: [TODO.md](TODO.md). Report a security vulnerability:
-[SECURITY.md](SECURITY.md).
+Remaining tasks (interactive bank synchronization…): [TODO.md](TODO.md).
+
+## Support
+
+<p>
+  <a href="https://discord.gg/QsxYw4Rx9D"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Carbure Discord server"></a>
+  <a href="https://www.youtube.com/@carbure-org"><img src="https://img.shields.io/badge/YouTube-Watch%20the%20videos-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the Carbure videos on YouTube"></a>
+</p>
+
+Questions and help on [Discord](https://discord.gg/QsxYw4Rx9D), FAQ in the
+[support pages](https://carbure.org/en/assistance/). A bug of the app?
+[Open an issue](https://github.com/carbure-org/Carbure-app-ios/issues); a bug of the server
+goes to the [Carbure](https://github.com/carbure-org/Carbure/issues) repository. A security
+vulnerability is reported privately ([SECURITY.md](SECURITY.md)).
+
+## Contributing
+
+Contributions are welcome: read [AGENTS.md](AGENTS.md) (coding rules, issues, branches and
+pull requests) and pick a task in [TODO.md](TODO.md). If Carbure is useful to you, a ⭐ on
+the [main repository](https://github.com/carbure-org/Carbure) helps other people discover
+it.
 
 ## License
 
-[MIT](LICENSE), © 2023-2026 Ludovic Toinel.
+[MIT](LICENSE) © 2023-2026 Ludovic Toinel, like the Carbure server.

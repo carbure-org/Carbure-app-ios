@@ -132,7 +132,7 @@ struct BudgetEditView: View {
                 .keyboardType(.numberPad)
                 .focused($isTextFieldFocused)
                 .accessibilityLabel(NSLocalizedString("Budget amount", comment: "Budget amount accessibility label"))
-                .accessibilityHint(NSLocalizedString("Enter the budget amount in euros", comment: "Budget amount input hint"))
+                .accessibilityHint(NSLocalizedString("Enter the budget amount", comment: "Budget amount input hint"))
             
             if !textValue.isEmpty && !isValidInput {
                 errorLabel(Strings.invalidInput)

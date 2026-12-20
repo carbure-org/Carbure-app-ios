@@ -98,9 +98,11 @@ struct ServerHealth: Decodable {
     let version: String?
     /// Lowest version of the app the server supports (`nil` for an older server).
     let minimumAppVersion: String?
+    /// ISO 4217 code of the amounts of the server (`nil` for an older server: the euro).
+    let currency: String?
 
     private enum CodingKeys: String, CodingKey {
-        case version
+        case version, currency
         case minimumAppVersion = "min_mobile_version"
     }
 
@@ -109,6 +111,8 @@ struct ServerHealth: Decodable {
         version = container.decodeLenientString(forKey: .version, default: "")
         let minimum = container.decodeLenientString(forKey: .minimumAppVersion)
         minimumAppVersion = minimum.isEmpty ? nil : minimum
+        let currencyCode = container.decodeLenientString(forKey: .currency)
+        currency = currencyCode.isEmpty ? nil : currencyCode
     }
 
     // MARK: - Public Methods

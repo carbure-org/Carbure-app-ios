@@ -41,8 +41,8 @@ struct InsightView: View {
     }
 
     private enum Chart {
-        /// Euros represented by one square before any scaling.
-        static let baseEuroPerSquare: Double = 100
+        /// Amount represented by one square before any scaling.
+        static let baseAmountPerSquare: Double = 100
         /// Above this many squares the scale is raised, so a large income cannot
         /// make the grid render thousands of views.
         static let maxSquares: Double = 300
@@ -67,9 +67,9 @@ struct InsightView: View {
 
     // MARK: - Computed Properties
 
-    /// Euros represented by one square, raised in steps so the grid stays bounded.
-    private var euroPerSquare: Double {
-        var scale = Chart.baseEuroPerSquare
+    /// Amount represented by one square, raised in steps so the grid stays bounded.
+    private var amountPerSquare: Double {
+        var scale = Chart.baseAmountPerSquare
         while insightViewModel.totalCredit / scale > Chart.maxSquares {
             scale *= Chart.scaleStep
         }
@@ -92,7 +92,7 @@ struct InsightView: View {
     }
 
     private func squareCount(for amount: Double) -> Int {
-        Int(ceil(amount / euroPerSquare))
+        Int(ceil(amount / amountPerSquare))
     }
 
     // MARK: - Body
@@ -165,7 +165,7 @@ struct InsightView: View {
                 )
             )
 
-            Text(Strings.legend(AmountFormatter.wholeCurrency(euroPerSquare)))
+            Text(Strings.legend(AmountFormatter.wholeCurrency(amountPerSquare)))
                 .font(Typography.detail)
                 .foregroundColor(.secondary)
         }

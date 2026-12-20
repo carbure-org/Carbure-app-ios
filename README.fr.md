@@ -44,8 +44,8 @@
 </p>
 
 L'app se connecte à **votre** serveur Carbure, par son API REST : aucune donnée ne passe
-par un service tiers, sauf les notifications push (relais
-[Carbure Push](https://carbure.org/applications-mobiles/#notifications-push), puis APNs). Elle
+par un service tiers, sauf les notifications push, désactivées par défaut : une fois
+activées, elles passent par le relais [Carbure Push](https://carbure.org/applications-mobiles/#notifications-push), puis APNs. Elle
 est disponible sur l'[**App Store**](https://apps.apple.com/fr/app/carbure/id6824057363)
 (iOS 26) ; l'app [Android](https://github.com/carbure-org/Carbure-app-android) offre les
 mêmes écrans.

@@ -146,7 +146,6 @@ struct SettingView: View {
     private var settingsList: some View {
         List {
             serverSection
-            currentServerSection
             biometricSection
             notificationsSection
             resetSection
@@ -186,6 +185,14 @@ struct SettingView: View {
                         }
                         .accessibilityLabel(Strings.serverURL)
                         .accessibilityHint(Strings.serverURLHint)
+
+                    // The address in the field is the one in use
+                    if isCurrentServer {
+                        Circle()
+                            .fill(.green)
+                            .frame(width: Layout.statusDotSize, height: Layout.statusDotSize)
+                            .accessibilityLabel(Strings.currentServer)
+                    }
                 }
                 .padding(.vertical, Layout.fieldVerticalPadding)
 
@@ -223,9 +230,22 @@ struct SettingView: View {
         } header: {
             Text(Strings.serverSection)
         } footer: {
-            Text(Strings.serverDescription)
+            VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+                Text(Strings.serverDescription)
+                // While another address is typed, the one in use stays in sight
+                if !isCurrentServer {
+                    VStack(alignment: .leading) {
+                        Text(Strings.currentServer).fontWeight(.semibold)
+                        Text(serverURL).lineLimit(1).truncationMode(.middle)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
         }
     }
+
+    /// The field holds the address of the server in use.
+    private var isCurrentServer: Bool { !hasChanges }
 
     private var testServerButton: some View {
         let isChecking = viewModel.serverCheck == .checking
@@ -252,31 +272,6 @@ struct SettingView: View {
         .disabled(isChecking)
         .accessibilityLabel(isChecking ? Strings.testingServer : Strings.testServer)
         .accessibilityHint(Strings.testServerHint)
-    }
-
-    private var currentServerSection: some View {
-        Section {
-            HStack {
-                VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                    Text(Strings.currentServer)
-                        .font(Typography.subheadline)
-                        .foregroundStyle(.secondary)
-
-                    Text(serverURL)
-                        .font(Typography.footnote)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-
-                Spacer()
-
-                // Connection status indicator
-                Circle()
-                    .fill(.green)
-                    .frame(width: Layout.statusDotSize, height: Layout.statusDotSize)
-            }
-        }
     }
 
     private var biometricSection: some View {

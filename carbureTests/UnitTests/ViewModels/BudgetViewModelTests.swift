@@ -63,6 +63,18 @@ struct BudgetViewModelTests {
         #expect(viewModel.hasNotes == expected)
     }
 
+    @Test("The refresh loads the last sub-budgets again, and none before")
+    func reloadSubBudgets() async {
+        server.on("GET", Path.budgets, json: ApiFixtures.subBudgets)
+        await viewModel.reloadSubBudgets()
+        #expect(server.requests(to: Path.budgets).isEmpty)
+
+        await viewModel.loadSubBudgets(for: Date(), category: 10)
+        await viewModel.reloadSubBudgets()
+
+        #expect(server.requests(to: Path.budgets).map { $0.query["category"] } == ["10", "10"])
+    }
+
     @Test("A refused budget is thrown to the editor, which then stays open")
     func createRefused() async {
         server.on("POST", Path.budgets, status: 500, json: ApiFixtures.serverFailure)

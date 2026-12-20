@@ -1,0 +1,163 @@
+# Build and unit tests of each pull request and of main, on the Xcode of the app.
+# No secret: the app is built without signing. The server compatibility tests
+# (e2e/run.sh) need Docker, which the macOS runners do not have: they skip themselves
+# without CARBURE_E2E_SERVER and stay a local check.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  SIMULATOR: platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2
+  # Swift packages kept between runs, resolved only from Package.resolved
+  PACKAGES: .spm
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PACKAGES }}
+          key: spm-${{ hashFiles('carbure.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      # Fails when Package.resolved does not match the project, instead of updating it
+      - name: Resolve the Swift packages
+        run: >
+          xcodebuild -resolvePackageDependencies -project carbure.xcodeproj -scheme carbure
+          -clonedSourcePackagesDirPath "$PACKAGES" -onlyUsePackageVersionsFromResolvedFile
+
+      - name: Unit tests
+        run: >
+          xcodebuild test -project carbure.xcodeproj -scheme carbure
+          -destination "$SIMULATOR" -clonedSourcePackagesDirPath "$PACKAGES"
+          -disableAutomaticPackageResolution -enableCodeCoverage YES
+          -resultBundlePath TestResults.xcresult -quiet
+
+      - name: Test report
+        if: ${{ !cancelled() && hashFiles('TestResults.xcresult/Info.plist') != '' }}
+        run: |
+          xcrun xcresulttool get test-results summary --path TestResults.xcresult --compact > summary.json
+          python3 - <<'REPORT' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          summary = json.load(open("summary.json"))
+          print("### Unit tests:", summary["result"])
+          print()
+          print("| Passed | Failed | Skipped |")
+          print("|---|---|---|")
+          print("|", summary["passedTests"], "|", summary["failedTests"], "|", summary["skippedTests"], "|")
+          for failure in summary.get("testFailures", []):
+              print("- ❌", failure["testIdentifierString"] + ":", failure["failureText"])
+          REPORT
+          {
+            echo "### Coverage"
+            echo '```'
+            xcrun xccov view --report --only-targets TestResults.xcresult
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Coverage of the app (not of the tests), for the badge of the README
+      - name: Coverage badge
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: |
+          mkdir -p badges
+          xcrun xccov view --report --only-targets --json TestResults.xcresult > coverage.json
+          python3 - <<'BADGE'
+          import json
+          app = next(target for target in json.load(open("coverage.json")) if target["name"] == "carbure.app")
+          percent = round(app["lineCoverage"] * 100)
+          color = "brightgreen" if percent >= 80 else "green" if percent >= 60 else "yellow" if percent >= 40 else "orange"
+          badge = {"schemaVersion": 1, "label": "coverage", "message": f"{percent}%", "color": color}
+          json.dump(badge, open("badges/coverage.json", "w"))
+          BADGE
+
+      - name: Keep the coverage badge
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: badges
+          path: badges
+          retention-days: 1
+
+      - name: Keep the test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: TestResults.xcresult
+          path: TestResults.xcresult
+          retention-days: 7
+
+  release:
+    name: Release build for devices
+    # The App Store build (Release, arm64e with Enhanced Security) breaks in ways the
+    # simulator build does not show, e.g. Swift packages not built for arm64e
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PACKAGES }}
+          key: spm-${{ hashFiles('carbure.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Resolve the Swift packages
+        run: >
+          xcodebuild -resolvePackageDependencies -project carbure.xcodeproj -scheme carbure
+          -clonedSourcePackagesDirPath "$PACKAGES" -onlyUsePackageVersionsFromResolvedFile
+
+      - name: Release build, unsigned
+        run: >
+          xcodebuild build -project carbure.xcodeproj -scheme carbure -configuration Release
+          -destination generic/platform=iOS -clonedSourcePackagesDirPath "$PACKAGES"
+          -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO -quiet
+
+  badges:
+    name: Publish the badges
+    # The data of the badges of the README, read by shields.io on the branch badges: no
+    # service or secret outside GitHub
+    needs: test
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: badges
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: badges
+          path: badges
+
+      - name: Push to the branch badges
+        working-directory: badges
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.json
+          git commit -q -m "Badges of ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges

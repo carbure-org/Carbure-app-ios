@@ -1,0 +1,201 @@
+<p align="center">
+  <img src="icon.png" alt="Carbure" width="96">
+</p>
+
+<h1 align="center">Carbure for iPhone and iPad</h1>
+
+<p align="center">
+  <a href="README.md">Français</a> · <strong>English</strong>
+</p>
+
+<p align="center">
+  <strong>Take back control of your budget.</strong><br>
+  The iPhone and iPad app of <a href="https://github.com/carbure-org/Carbure">Carbure</a>,
+  the self-hosted household budget manager.
+</p>
+
+<p align="center">
+  <strong>🔐 Face ID or Touch ID · 🔔 Push notifications · 🌍 Six languages</strong>
+</p>
+
+<p align="center">
+  <a href="https://apps.apple.com/fr/app/carbure/id6824057363"><img src="https://img.shields.io/badge/App_Store-iPhone_and_iPad-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download on the App Store (iPhone and iPad)"></a><br>
+  <sub>📱 Free, without ads or data collection, connected to <strong>your</strong> server</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/carbure-org/Carbure-app-ios/actions/workflows/ci.yml"><img src="https://github.com/carbure-org/Carbure-app-ios/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/carbure-org/Carbure-app-ios/actions/workflows/ci.yml"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcarbure-org%2FCarbure-app-ios%2Fbadges%2Fcoverage.json" alt="Test coverage"></a>
+  <a href="https://apps.apple.com/fr/app/carbure/id6824057363"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fitunes.apple.com%2Flookup%3Fid%3D6824057363%26country%3Dfr&query=%24.results%5B0%5D.version&label=App%20Store&logo=apple&color=blue" alt="Version on the App Store"></a>
+  <img src="https://img.shields.io/badge/iOS-26%2B-black?logo=apple" alt="iOS 26 and later">
+  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
+  <a href="https://carbure.org/en/applications-mobiles/"><img src="https://img.shields.io/badge/docs-carbure.org-EF4860" alt="Documentation"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+</p>
+
+<p align="center">
+  <img src="store/raw/tx.png" alt="Transactions of the month" width="22%">
+  <img src="store/raw/budget.png" alt="Budgets of the month" width="22%">
+  <img src="store/raw/insights.png" alt="Insights of the month" width="22%">
+  <img src="store/raw/trend.png" alt="Trends over 24 months" width="22%">
+</p>
+
+The app connects to **your** Carbure server, through its REST API: no data goes through a
+third-party service, except push notifications
+([Carbure Push](https://carbure.org/en/applications-mobiles/#notifications-push) relay, then
+APNs). It is available on the [**App Store**](https://apps.apple.com/fr/app/carbure/id6824057363)
+(iOS 26); the [Android](https://github.com/carbure-org/Carbure-app-android) app has the
+same screens.
+
+👉 **Features in detail, screen by screen: [carbure.org/en/applications-mobiles](https://carbure.org/en/applications-mobiles/)**
+
+## Features
+
+- **Login** to your server (API address), with **Face ID / Touch ID** (credentials in the
+  Keychain, limited to the device), **two-factor authentication** (TOTP code or recovery
+  code, enrollment with recovery codes) and a **demo mode** on
+  [demo.carbure.org](https://demo.carbure.org/). Below the server address, a link to
+  [installing a server](https://carbure.org/en/installation/).
+- **Login link** (Universal Link `https://carbure.org/app/?server=…&user=…`, or a QR code
+  scanned by the camera): server and username filled in after confirmation.
+- **Version check**: before each login, `GET /health`; the app refuses a server older than
+  1.5.0, or one that requires a newer version of the app (`min_mobile_version`).
+- **Transactions** of the month: categorization (category tree), checking off, filter of
+  the transactions already checked, badge on recurring transactions.
+- **Budgets**: progress per category, ring of the budget spent, sub-budgets, transactions
+  of the category, change of the amount of the month.
+- **Insights**: insights of the server and a square chart (spent, planned, left).
+- **Trends** over 24 months (Swift Charts): income, spending, balance, selection of a
+  month, summary (averages, cumulative balance, months over budget).
+- **Bank synchronization** with a live log (SSE).
+- **Settings**: server, system / light / dark theme (saved in the profile), biometrics,
+  test push notification.
+- **Push notifications** (APNs): synchronization, large expense, watched rule, budget
+  reached; badge = transactions to review.
+- **Siri Shortcuts**: open a screen of the app (transactions, transactions to check off,
+  budgets, insights, trends, synchronization) by voice or from the Shortcuts app.
+- **Share** the app with your contacts, from the menu.
+- **Currency**: the one set on the server (`currency` of `GET /health`), the euro by
+  default.
+- **Read-only members**: the actions that change data are hidden.
+- **Languages**: French, English, German, Spanish, Italian and Portuguese, like the web
+  portal (the language of the phone).
+
+## Requirements
+
+- **Xcode 27** (Swift 6), iOS **26.0** or later, iPhone (portrait) and iPad.
+- A Carbure server **1.5.0** or later (or the demo server); for local development, the
+  server starts with `./start.sh` in the [Carbure](https://github.com/carbure-org/Carbure)
+  repository (`http://<mac-ip>:8000/api/`).
+- Dependency (Swift Package Manager): [Alamofire](https://github.com/Alamofire/Alamofire).
+
+## Build and test
+
+```bash
+# Build
+xcodebuild build -project carbure.xcodeproj -scheme carbure
+
+# Unit tests (models, ViewModels, rendering of the trends)
+xcodebuild test -project carbure.xcodeproj -scheme carbure \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+```
+
+In Xcode: open `carbure.xcodeproj`, scheme **carbure**, ⌘R to run, ⌘U for the tests. Xcode
+Cloud is configured (`carbure.xcodeproj/xcshareddata/xcodecloud/`).
+
+**Continuous integration** ([GitHub Actions](.github/workflows/ci.yml)), on each pull
+request and on `main`:
+
+- unit tests on the simulator, with the code coverage in the summary of the run;
+- Release build for devices (arm64e, unsigned), which shows the errors the simulator does
+  not;
+- Swift packages resolved only from `Package.resolved`;
+- actions pinned by SHA and updated by Dependabot.
+
+Before a release, check the compatibility with the server (a real Carbure server in
+Docker, see [e2e/README.md](e2e/README.md)); these tests do not run in CI, as the macOS
+machines of GitHub have no Docker:
+
+```bash
+e2e/run.sh
+```
+
+## Code organization
+
+Strict **MVVM** architecture (SwiftUI + Combine): passive View → ViewModel (`@Published`)
+→ `CarbureDataManager` (data of the month, in memory) → `CarbureNetworkService`
+(Alamofire).
+
+| Folder | Content |
+|---|---|
+| `carbure/App/` | Entry point (`CarbureApp`), `AppDelegate` (push notifications) |
+| `carbure/Features/<Screen>/` | `Models/`, `ViewModels/`, `Views/` of each screen: Login, SplashScreen, Main, Transaction, Category, Budget, Insight, Trend, BankSync, Setting, Menu, About, Logout, Shortcuts |
+| `carbure/Core/` | `Data/` (`CarbureDataManager`, currency of the server, rights of the user), `Networking/` (API, server configuration, login links), `Navigation/`, `Services/` (biometrics, Keychain, device), `Theme/` |
+| `carbure/Shared/` | Components (`Typography`, amounts, *Liquid Glass* effect) and extensions |
+| `carbure/Resources/` | Images and translations (6 languages) |
+| `carbureTests/UnitTests/` | Tests of the models, ViewModels and views |
+| `e2e/` | Compatibility tests with a real server (Docker) |
+| `store/` | App Store visuals |
+
+The coding rules (no magic numbers, typography tokens, localized strings, accessibility,
+view structure) are in [AGENTS.md](AGENTS.md).
+
+## Configuration
+
+- **Server**: entered in the app (⚙ button of the login screen, or **Settings**); the
+  default value is `ServerConfiguration.defaultBaseURL`.
+- **Identifier**: `org.carbure.app`, Apple team `M5QBT9H9V7`, **Push Notifications** and
+  **Associated Domains** (`applinks:carbure.org`) capabilities, see
+  `carbure/carbure.entitlements`.
+- **Push notifications**: the APNs token is sent to the server at each login; the server
+  goes through the Carbure Push relay, whose APNs topic must be `org.carbure.app`
+  (`production` relay for the App Store and TestFlight, `sandbox` for an app run from
+  Xcode).
+- **Universal Links**: the `carbure.org` site must serve
+  `/.well-known/apple-app-site-association` (JSON, HTTP 200, no redirect) so that the
+  `https://carbure.org/app/…` links open the app; the file is published by the
+  [Carbure-docs](https://github.com/carbure-org/Carbure-docs) repository
+  (`docs/.well-known/`).
+- **Compatibility**: the server is not updated at the same time as the app; it only adds
+  routes and optional parameters, and publishes the minimum version of the app in
+  `GET /health`.
+
+## App Store visuals
+
+The raw screenshots (demo mode, in French, status bar at 9:41) are in `store/raw/`
+(iPhone) and `store/raw-ipad/` (iPad); the titled visuals are generated with Pillow, on
+macOS (system SF font):
+
+```bash
+cd store
+python generate.py ios    # iPhone 6.9" (1320 × 2868) → store/fr/
+python generate.py ipad   # iPad 13" (2064 × 2752)   → store/fr-ipad-13/
+```
+
+## Status
+
+Remaining tasks (interactive bank synchronization…): [TODO.md](TODO.md).
+
+## Support
+
+<p>
+  <a href="https://discord.gg/QsxYw4Rx9D"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Carbure Discord server"></a>
+  <a href="https://www.youtube.com/@carbure-org"><img src="https://img.shields.io/badge/YouTube-Watch%20the%20videos-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the Carbure videos on YouTube"></a>
+</p>
+
+Questions and help on [Discord](https://discord.gg/QsxYw4Rx9D), FAQ in the
+[support pages](https://carbure.org/en/assistance/). A bug of the app?
+[Open an issue](https://github.com/carbure-org/Carbure-app-ios/issues); a bug of the server
+goes to the [Carbure](https://github.com/carbure-org/Carbure/issues) repository. A security
+vulnerability is reported privately ([SECURITY.md](SECURITY.md)).
+
+## Contributing
+
+Contributions are welcome: read [AGENTS.md](AGENTS.md) (coding rules, issues, branches and
+pull requests) and pick a task in [TODO.md](TODO.md). If Carbure is useful to you, a ⭐ on
+the [main repository](https://github.com/carbure-org/Carbure) helps other people discover
+it.
+
+## License
+
+[MIT](LICENSE) © 2023-2026 Ludovic Toinel, like the Carbure server.

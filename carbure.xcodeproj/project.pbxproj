@@ -6,10 +6,6 @@
 	objectVersion = 90;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		4F1AFF942B02DA5D00DCF197 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 4F1AFF932B02DA5D00DCF197 /* Alamofire */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXContainerItemProxy section */
 		4FC89D572EC8F5D400101605 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -71,7 +67,6 @@
 		4F7362C32AE86AF0005D7397 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
-				4F1AFF942B02DA5D00DCF197 /* Alamofire in Frameworks */,
 			);
 		};
 		4FC89D502EC8F5D400101605 /* Frameworks */ = {
@@ -119,9 +114,6 @@
 				4FC89C632EC8F27300101605 /* carbure */,
 			);
 			name = carbure;
-			packageProductDependencies = (
-				4F1AFF932B02DA5D00DCF197 /* Alamofire */,
-			);
 			productName = carbure;
 			productReference = 4F7362C62AE86AF0005D7397 /* carbure.app */;
 			productType = "com.apple.product-type.application";
@@ -179,9 +171,6 @@
 				es,
 			);
 			mainGroup = 4F7362BD2AE86AF0005D7397;
-			packageReferences = (
-				4F1AFF922B02DA5D00DCF197 /* XCRemoteSwiftPackageReference "Alamofire" */,
-			);
 			preferredProjectObjectVersion = 90;
 			productRefGroup = 4F7362C72AE86AF0005D7397 /* Products */;
 			projectDirPath = "";
@@ -519,25 +508,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		4F1AFF922B02DA5D00DCF197 /* XCRemoteSwiftPackageReference "Alamofire" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/Alamofire/Alamofire";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 5.8.1;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		4F1AFF932B02DA5D00DCF197 /* Alamofire */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 4F1AFF922B02DA5D00DCF197 /* XCRemoteSwiftPackageReference "Alamofire" */;
-			productName = Alamofire;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 4F7362BE2AE86AF0005D7397 /* Project object */;
 }

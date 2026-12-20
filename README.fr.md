@@ -119,7 +119,7 @@ mêmes écrans.
 - Un serveur Carbure **1.5.0** ou plus récent (ou le serveur de démo) ; pour développer en
   local, le serveur se lance avec `./start.sh` dans le dépôt
   [Carbure](https://github.com/carbure-org/Carbure) (`http://<ip-du-mac>:8000/api/`).
-- Dépendance (Swift Package Manager) : [Alamofire](https://github.com/Alamofire/Alamofire).
+- Aucune dépendance externe : le réseau passe par `URLSession` (async/await).
 
 ### Compiler et tester
 
@@ -141,7 +141,6 @@ request et sur `main` :
 - tests unitaires sur le simulateur, avec la couverture du code dans le résumé du run ;
 - compilation Release pour les appareils (arm64e, non signée), qui révèle les erreurs que
   le simulateur ne montre pas ;
-- paquets Swift résolus uniquement depuis `Package.resolved` ;
 - actions épinglées par SHA et mises à jour par Dependabot.
 
 Avant une release, vérifier la compatibilité avec le serveur (vrai serveur Carbure dans
@@ -156,7 +155,7 @@ e2e/run.sh
 
 Architecture **MVVM** stricte (SwiftUI + Combine) : View passive → ViewModel
 (`@Published`) → `CarbureDataManager` (données du mois, en mémoire) →
-`CarbureNetworkService` (Alamofire).
+`CarbureNetworkService` (`URLSession`).
 
 | Dossier | Contenu |
 |---|---|

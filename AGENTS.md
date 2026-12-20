@@ -2,7 +2,7 @@
 
 Rules for coding agents and contributors on Carbure for iPhone (same conventions as
 [Carbure](https://github.com/carbure-org/Carbure/blob/main/AGENTS.md)). Pending work:
-[TODO.md](TODO.md). This file replaces `CLAUDE.md` and `.github/copilot-instructions.md`:
+the [issues](https://github.com/carbure-org/Carbure-app-ios/issues). This file replaces `CLAUDE.md` and `.github/copilot-instructions.md`:
 Claude Code, Copilot and the other agents read `AGENTS.md`.
 
 ## Project
@@ -10,7 +10,7 @@ Claude Code, Copilot and the other agents read `AGENTS.md`.
 iOS app of Carbure (SwiftUI, Swift 6, strict MVVM), client of the REST API of a Carbure
 server; same screens as the Android app (`carbure-org/Carbure-app-android`). Push
 notifications by APNs through the Carbure Push relay. Xcode 26, iOS 26.0 minimum, iPhone
-only, portrait. Dependency (Swift Package Manager): Alamofire.
+only, portrait. No external dependency (network: `URLSession`).
 
 ## Specifications and documentation
 
@@ -42,7 +42,7 @@ carbure/
 ├── Core/
 │   ├── Data/               # CarbureDataManager.swift (data of the month, in memory)
 │   ├── Navigation/
-│   ├── Networking/         # CarbureNetworkService.swift (Alamofire), server configuration, login links
+│   ├── Networking/         # CarbureNetworkService.swift (URLSession), server configuration, login links
 │   ├── Services/           # Biometrics, keychain, device
 │   └── Theme/
 ├── Shared/
@@ -197,6 +197,6 @@ Shared by every carbure-org repository:
 
 - Build and unit tests green; new logic tested (models, ViewModels).
 - Change of an API call: `e2e/run.sh` green against the current server.
-- `TODO.md` updated (a finished task is removed), `README.md` and `README.fr.md` updated if behavior changes,
+- Follow-up work in a GitHub issue, `README.md` and `README.fr.md` updated if behavior changes,
   and the update of the page **Applications mobiles** proposed in Carbure-docs (French
   **and** English, see above).

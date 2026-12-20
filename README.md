@@ -120,7 +120,7 @@ same screens.
 - A Carbure server **1.5.0** or later (or the demo server); for local development, the
   server starts with `./start.sh` in the [Carbure](https://github.com/carbure-org/Carbure)
   repository (`http://<mac-ip>:8000/api/`).
-- Dependency (Swift Package Manager): [Alamofire](https://github.com/Alamofire/Alamofire).
+- No external dependency: the network goes through `URLSession` (async/await).
 
 ### Build and test
 
@@ -142,7 +142,6 @@ request and on `main`:
 - unit tests on the simulator, with the code coverage in the summary of the run;
 - Release build for devices (arm64e, unsigned), which shows the errors the simulator does
   not;
-- Swift packages resolved only from `Package.resolved`;
 - actions pinned by SHA and updated by Dependabot.
 
 Before a release, check the compatibility with the server (a real Carbure server in
@@ -157,7 +156,7 @@ e2e/run.sh
 
 Strict **MVVM** architecture (SwiftUI + Combine): passive View → ViewModel (`@Published`)
 → `CarbureDataManager` (data of the month, in memory) → `CarbureNetworkService`
-(Alamofire).
+(`URLSession`).
 
 | Folder | Content |
 |---|---|

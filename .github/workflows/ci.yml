@@ -20,8 +20,6 @@ concurrency:
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
   SIMULATOR: platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2
-  # Swift packages kept between runs, resolved only from Package.resolved
-  PACKAGES: .spm
 
 jobs:
   test:
@@ -33,22 +31,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.PACKAGES }}
-          key: spm-${{ hashFiles('carbure.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-
-      # Fails when Package.resolved does not match the project, instead of updating it
-      - name: Resolve the Swift packages
-        run: >
-          xcodebuild -resolvePackageDependencies -project carbure.xcodeproj -scheme carbure
-          -clonedSourcePackagesDirPath "$PACKAGES" -onlyUsePackageVersionsFromResolvedFile
-
       - name: Unit tests
         run: >
           xcodebuild test -project carbure.xcodeproj -scheme carbure
-          -destination "$SIMULATOR" -clonedSourcePackagesDirPath "$PACKAGES"
-          -disableAutomaticPackageResolution -enableCodeCoverage YES
+          -destination "$SIMULATOR" -enableCodeCoverage YES
           -resultBundlePath TestResults.xcresult -quiet
 
       - name: Test report
@@ -107,7 +93,7 @@ jobs:
   release:
     name: Release build for devices
     # The App Store build (Release, arm64e with Enhanced Security) breaks in ways the
-    # simulator build does not show, e.g. Swift packages not built for arm64e
+    # simulator build does not show, e.g. code not built for arm64e
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -115,21 +101,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.PACKAGES }}
-          key: spm-${{ hashFiles('carbure.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-
-      - name: Resolve the Swift packages
-        run: >
-          xcodebuild -resolvePackageDependencies -project carbure.xcodeproj -scheme carbure
-          -clonedSourcePackagesDirPath "$PACKAGES" -onlyUsePackageVersionsFromResolvedFile
-
       - name: Release build, unsigned
         run: >
           xcodebuild build -project carbure.xcodeproj -scheme carbure -configuration Release
-          -destination generic/platform=iOS -clonedSourcePackagesDirPath "$PACKAGES"
-          -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO -quiet
+          -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO -quiet
 
   badges:
     name: Publish the badges

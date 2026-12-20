@@ -182,6 +182,14 @@ unreleased route.
 Credentials stay in the keychain (device only); never log a password, a token or a push
 token; nothing secret in the repository (signing, keys).
 
+## Tests
+
+- **Tests**: the CI of every carbure-org repository runs only the lint and the unit tests
+  (and builds). End-to-end tests run only in
+  [Carbure-release](https://github.com/carbure-org/Carbure-release), on the complete
+  environment (`./run.sh`: every component together, before a release); a component keeps
+  its end-to-end tests in its repository, but no CI job of its own runs them.
+
 ## README
 
 Shared by every carbure-org repository:

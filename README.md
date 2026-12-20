@@ -141,7 +141,8 @@ request and on `main`:
 
 - unit tests on the simulator, with the coverage of the logic in the summary of the run
   (view models, data, network, services and models, as for the Android app; the SwiftUI
-  views are left out, see [scripts/coverage.py](scripts/coverage.py));
+  views are left out, see [scripts/coverage.py](scripts/coverage.py)); the CI fails
+  under 90 %;
 - Release build for devices (arm64e, unsigned), which shows the errors the simulator does
   not;
 - actions pinned by SHA and updated by Dependabot.

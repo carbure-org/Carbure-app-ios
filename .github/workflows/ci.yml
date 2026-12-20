@@ -53,13 +53,13 @@ jobs:
               print("- ❌", failure["testIdentifierString"] + ":", failure["failureText"])
           REPORT
 
-      # Coverage of the logic, as for the Android app (views and platform left out); on
-      # main, the data of the badge of the README
+      # Coverage of the logic, as for the Android app (views and platform left out), at
+      # least 90 %; on main, the data of the badge of the README
       - name: Coverage of the logic
         if: ${{ !cancelled() && hashFiles('TestResults.xcresult/Info.plist') != '' }}
         run: |
           mkdir -p badges
-          scripts/coverage.py TestResults.xcresult --badge badges/coverage.json >> "$GITHUB_STEP_SUMMARY"
+          scripts/coverage.py TestResults.xcresult --minimum 90 --badge badges/coverage.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the coverage badge
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}

@@ -69,8 +69,18 @@ final class BankSyncViewModel: ObservableObject {
 
     // MARK: - Private Properties
 
+    private let networkService: CarbureNetworkService
+    /// Session of the streaming request: `URLSession.shared` in the app.
+    private let session: URLSession
     private var streamTask: Task<Void, Never>?
     private var outcome = Outcome()
+
+    // MARK: - Initialization
+
+    init(networkService: CarbureNetworkService = .shared, session: URLSession = .shared) {
+        self.networkService = networkService
+        self.session = session
+    }
 
     // MARK: - Public Methods
 
@@ -136,8 +146,6 @@ final class BankSyncViewModel: ObservableObject {
 
     /// Stream bank sync data using URLSession with async bytes.
     private func streamBankSync() async throws {
-        let networkService = CarbureNetworkService.shared
-
         guard networkService.isAuthenticated else {
             throw BankSyncError.notAuthenticated
         }
@@ -154,7 +162,7 @@ final class BankSyncViewModel: ObservableObject {
 
         addLog(Strings.connecting, type: .info)
 
-        let (bytes, response) = try await URLSession.shared.bytes(for: request)
+        let (bytes, response) = try await session.bytes(for: request)
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw BankSyncError.invalidResponse

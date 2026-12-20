@@ -21,7 +21,7 @@ final class ThemeViewModel: ObservableObject {
     /// Why the last choice could not be saved on the server; it still applies on this device.
     @Published var saveError: String?
 
-    private let networkService = CarbureNetworkService.shared
+    private let networkService: CarbureNetworkService
     private let defaults: UserDefaults
     private var userId: Int?
 
@@ -44,8 +44,13 @@ final class ThemeViewModel: ObservableObject {
         static let conflict = 409
     }
 
-    init(defaults: UserDefaults = .standard) {
+    /// - Parameters:
+    ///   - defaults: Store of the last theme.
+    ///   - networkService: The shared service in the app, one answered by a stubbed server
+    ///     in the tests.
+    init(defaults: UserDefaults = .standard, networkService: CarbureNetworkService = .shared) {
         self.defaults = defaults
+        self.networkService = networkService
         theme = defaults.string(forKey: Keys.theme).flatMap(AppTheme.init(rawValue:)) ?? .system
     }
 

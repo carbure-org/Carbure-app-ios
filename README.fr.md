@@ -138,7 +138,9 @@ tests. Xcode Cloud est configuré (`carbure.xcodeproj/xcshareddata/xcodecloud/`)
 **Intégration continue** ([GitHub Actions](.github/workflows/ci.yml)), à chaque pull
 request et sur `main` :
 
-- tests unitaires sur le simulateur, avec la couverture du code dans le résumé du run ;
+- tests unitaires sur le simulateur, avec la couverture de la logique dans le résumé du
+  run (ViewModels, données, réseau, services et modèles, comme l'app Android ; les vues
+  SwiftUI n'y entrent pas, voir [scripts/coverage.py](scripts/coverage.py)) ;
 - compilation Release pour les appareils (arm64e, non signée), qui révèle les erreurs que
   le simulateur ne montre pas ;
 - actions épinglées par SHA et mises à jour par Dependabot.

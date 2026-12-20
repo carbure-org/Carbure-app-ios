@@ -52,27 +52,14 @@ jobs:
           for failure in summary.get("testFailures", []):
               print("- ❌", failure["testIdentifierString"] + ":", failure["failureText"])
           REPORT
-          {
-            echo "### Coverage"
-            echo '```'
-            xcrun xccov view --report --only-targets TestResults.xcresult
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
 
-      # Coverage of the app (not of the tests), for the badge of the README
-      - name: Coverage badge
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      # Coverage of the logic, as for the Android app (views and platform left out); on
+      # main, the data of the badge of the README
+      - name: Coverage of the logic
+        if: ${{ !cancelled() && hashFiles('TestResults.xcresult/Info.plist') != '' }}
         run: |
           mkdir -p badges
-          xcrun xccov view --report --only-targets --json TestResults.xcresult > coverage.json
-          python3 - <<'BADGE'
-          import json
-          app = next(target for target in json.load(open("coverage.json")) if target["name"] == "carbure.app")
-          percent = round(app["lineCoverage"] * 100)
-          color = "brightgreen" if percent >= 80 else "green" if percent >= 60 else "yellow" if percent >= 40 else "orange"
-          badge = {"schemaVersion": 1, "label": "coverage", "message": f"{percent}%", "color": color}
-          json.dump(badge, open("badges/coverage.json", "w"))
-          BADGE
+          scripts/coverage.py TestResults.xcresult --badge badges/coverage.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the coverage badge
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}

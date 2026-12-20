@@ -25,9 +25,15 @@ enum AmountFormatter {
         value.formatted(.currency(code: code).precision(.fractionLength(0)))
     }
 
-    /// Amount carrying an explicit sign, e.g. `"+12,34 €"` / `"-12,34 €"`.
+    /// Amount carrying an explicit sign, none for zero, e.g. `"+12,34 €"` / `"-12,34 €"`.
     static func signedCurrency(_ value: Double, code: String = ServerCurrency.shared.code) -> String {
-        value.formatted(.currency(code: code).sign(strategy: .always()))
+        value.formatted(.currency(code: code).sign(strategy: .always(showZero: false)))
+    }
+
+    /// Amount rounded to whole units with an explicit sign, none once rounded to zero,
+    /// e.g. `"-350 €"`.
+    static func signedWholeCurrency(_ value: Double, code: String = ServerCurrency.shared.code) -> String {
+        value.formatted(.currency(code: code).precision(.fractionLength(0)).sign(strategy: .always(showZero: false)))
     }
 
     /// Shortened amount for dense places such as chart axes, e.g. `"1,2 k€"`.

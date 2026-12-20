@@ -77,24 +77,29 @@ final class BudgetViewModel: ObservableObject {
     // MARK: - Formatting
 
     func formattedBudget(for budget: Budget) -> String { AmountFormatter.currency(budget.budget) }
-    func formattedConsumed(for budget: Budget) -> String { AmountFormatter.currency(budget.consummed) }
+    func formattedConsumed(for budget: Budget) -> String { AmountFormatter.signedCurrency(budget.signedConsumed) }
     func formattedProgress(for budget: Budget) -> String { AmountFormatter.percent(budget.progress) }
 
-    /// Colour of the consumption of a budget: red once exceeded, orange near its limit,
-    /// else `healthy`. Without a budget there is nothing to judge: `healthy` too.
-    static func progressColor(for budget: Budget, healthy: Color) -> Color {
-        if budget.isExceeded {
-            return .red
-        } else if budget.isWarning {
-            return .orange
+    /// Colour of the progress bar of the row and of the ring of the detail: green within the
+    /// budget, orange for a small overrun, red beyond; `categoryColor` without a budget.
+    static func progressColor(for budget: Budget, categoryColor: Color) -> Color {
+        switch budget.status {
+        case .within: return .green
+        case .slightlyOver: return .orange
+        case .over: return .red
+        case nil: return categoryColor
         }
-        return healthy
     }
 
-    /// Colour of the consumption of a budget, green while within its limit.
-    func progressColor(for budget: Budget) -> Color {
-        guard budget.budget > 0 else { return categoryColor(for: budget) }
-        return Self.progressColor(for: budget, healthy: .green)
+    /// `progressColor` for the texts: darker shades on a light background, to stay readable
+    /// (WCAG AA).
+    static func amountColor(for budget: Budget, categoryColor: Color) -> Color {
+        switch budget.status {
+        case .within: return Color(uiColor: .readableGreen)
+        case .slightlyOver: return Color(uiColor: .readableOrange)
+        case .over: return Color(uiColor: .readableRed)
+        case nil: return categoryColor
+        }
     }
 
     func categoryColor(for budget: Budget) -> Color {

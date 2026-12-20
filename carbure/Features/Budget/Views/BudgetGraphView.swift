@@ -27,11 +27,6 @@ struct BudgetGraphView: View {
         static let progressPadding: CGFloat = 10
     }
     
-    private enum ProgressThresholds {
-        static let warning: Double = 0.90
-        static let danger: Double = 1.00
-    }
-    
     // Typography tokens are centralized in `Shared/Components/Typography.swift`
     // Local Typography enum removed to prevent shadowing the global `Typography`.
     
@@ -59,7 +54,11 @@ struct BudgetGraphView: View {
     }
     
     private var progressColor: Color {
-        budgetViewModel.progressColor(for: budget)
+        BudgetViewModel.progressColor(for: budget, categoryColor: categoryColor)
+    }
+
+    private var amountColor: Color {
+        BudgetViewModel.amountColor(for: budget, categoryColor: categoryColor)
     }
     
     private var formattedProgress: String {
@@ -150,7 +149,7 @@ struct BudgetGraphView: View {
             if hasBudget {
                 Text(formattedProgress)
                     .font(Typography.progressBold)
-                    .foregroundColor(progressColor)
+                    .foregroundColor(amountColor)
             } else {
                 Text(formattedConsumed)
                     .font(Typography.progressBold)
@@ -173,7 +172,7 @@ struct BudgetGraphView: View {
 
                 Text(formattedConsumed)
                     .font(Typography.amountBold)
-                    .foregroundColor(progressColor)
+                    .foregroundColor(amountColor)
             }
 
             Spacer()

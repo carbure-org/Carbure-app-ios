@@ -22,6 +22,20 @@ struct Budget: Codable, Identifiable, Hashable {
     var budget: Double
     let consummed: Double
     let progress: Double
+    /// Signed sum of the transactions of the month, positive when the refunds exceed the
+    /// expenses; servers older than 1.14.0 do not send it.
+    var net: Double?
+    /// Type of the category: `DEBIT`, `CREDIT` (income) or `HORS-BUDGET`.
+    var type: String?
+
+    // MARK: - Constants
+
+    private enum Constants {
+        static let percent: Double = 100
+        /// Consumption (in % of the budget) up to which an overrun is small.
+        static let toleratedProgress: Double = 105
+        static let incomeType = "CREDIT"
+    }
     
     // MARK: - Computed Properties
     
@@ -35,11 +49,28 @@ struct Budget: Codable, Identifiable, Hashable {
         budget > 0 && consummed > budget
     }
     
-    /// Consumption (in %) beyond which a budget is near its limit.
-    static let warningProgress: Double = 80
-
-    /// Whether a defined budget is near its limit without being exceeded yet.
-    var isWarning: Bool {
-        budget > 0 && progress > Self.warningProgress && !isExceeded
+    /// Whether the budget holds, nil without a budget: there is nothing to judge.
+    var status: BudgetStatus? {
+        guard budget > 0 else { return nil }
+        guard isExceeded else { return .within }
+        let isSmall = consummed * Constants.percent <= budget * Constants.toleratedProgress
+        return isSmall ? .slightlyOver : .over
     }
+
+    /// What was spent, with its sign: negative for an expense, positive for an income or
+    /// when the refunds of the month exceed the expenses. Without `net`, the direction is
+    /// the one of the type of the category.
+    var signedConsumed: Double {
+        net ?? (type == Constants.incomeType ? consummed : 0 - consummed)
+    }
+}
+
+/// Whether a defined budget holds.
+enum BudgetStatus {
+    /// Up to 100 % of the budget.
+    case within
+    /// Over by 5 % of the budget at most.
+    case slightlyOver
+    /// Over by more than 5 % of the budget.
+    case over
 }

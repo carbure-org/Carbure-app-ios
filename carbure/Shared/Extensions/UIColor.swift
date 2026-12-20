@@ -27,6 +27,18 @@ extension UIColor {
         }
     }
 
+    // MARK: - Status colors of the texts
+
+    /// Green, orange and red for small texts: the system colors on a dark background, darker
+    /// shades on a light one (contrast of at least 4.5).
+    static let readableGreen = readable(.systemGreen, light: UIColor(red: 0.12, green: 0.48, blue: 0.21, alpha: 1))
+    static let readableOrange = readable(.systemOrange, light: UIColor(red: 0.70, green: 0.28, blue: 0, alpha: 1))
+    static let readableRed = readable(.systemRed, light: UIColor(red: 0.84, green: 0, blue: 0.08, alpha: 1))
+
+    private static func readable(_ color: UIColor, light: UIColor) -> UIColor {
+        UIColor { $0.userInterfaceStyle == .dark ? color : light }
+    }
+
     /// `self` blended with white in proportion to how dark it is.
     func lightenedForDarkMode() -> UIColor {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0

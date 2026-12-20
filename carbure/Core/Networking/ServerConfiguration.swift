@@ -47,6 +47,11 @@ enum ServerConfiguration {
         return true
     }
 
+    /// Whether `urlString` sends the passwords and the banking data in clear text.
+    static func isInsecure(_ urlString: String) -> Bool {
+        urlString.trimmingCharacters(in: .whitespaces).lowercased().hasPrefix("http://")
+    }
+
     /// `urlString` with a trailing slash, so endpoints can be appended.
     static func normalized(_ urlString: String) -> String {
         urlString.hasSuffix("/") ? urlString : urlString + "/"

@@ -28,6 +28,8 @@ final class LoginViewModel: ObservableObject {
     }
     /// Result of the last test of the server URL, reset when the URL changes.
     @Published private(set) var serverCheck: ServerCheck = .idle
+    /// Whether a server was ever saved: until then, the app welcomes a new user.
+    @Published private(set) var isServerConfigured = false
     @Published var isLoading = false
     @Published var errorMessage: String?
     @Published var isAuthenticated = false
@@ -301,14 +303,7 @@ final class LoginViewModel: ObservableObject {
         let testedURL = serverURL
         guard isValidURL(testedURL) else { return }
         serverCheck = .checking
-        let result: ServerCheck
-        do {
-            let health = try await networkService.fetchHealth(of: testedURL)
-            result = Self.compatibility(of: health).map(ServerCheck.init) ?? .reachable(version: health.version ?? "")
-        } catch {
-            Logger.app.error("Server test failed: \(error.localizedDescription)")
-            result = .unreachable
-        }
+        let result = await networkService.checkServer(testedURL)
         // The URL may have been edited while the server was answering
         if serverURL == testedURL { serverCheck = result }
     }
@@ -320,7 +315,7 @@ final class LoginViewModel: ObservableObject {
     func checkServerCompatibility() async -> Bool {
         let checkedURL = serverURL
         guard isValidURL(checkedURL), let health = try? await networkService.fetchHealth(of: checkedURL) else { return true }
-        guard let error = Self.compatibility(of: health) else { return true }
+        guard let error = LoginError(health) else { return true }
         Logger.app.notice("Incompatible server \(health.version ?? "?"): \(String(describing: error))")
         if serverURL == checkedURL {
             serverCheck = ServerCheck(error)
@@ -432,14 +427,7 @@ final class LoginViewModel: ObservableObject {
     /// the health check is left to the login request.
     private func checkServerVersion() async throws {
         guard let health = try? await networkService.fetchHealth() else { return }
-        if let error = Self.compatibility(of: health) { throw error }
-    }
-
-    /// Why the app cannot work with the server of `health`, `nil` when it can.
-    private static func compatibility(of health: ServerHealth) -> LoginError? {
-        if health.isTooOld { return .serverTooOld }
-        if health.requiresUpdate(of: AppData.version()) { return .updateRequired }
-        return nil
+        if let error = LoginError(health) { throw error }
     }
 
     private func handleMfaError(_ error: Error) {
@@ -463,10 +451,12 @@ final class LoginViewModel: ObservableObject {
     private func loadServerURL() {
         let storedURL = defaults.string(forKey: ServerConfiguration.userDefaultsKey)
         serverURL = storedURL ?? ServerConfiguration.defaultBaseURL
+        isServerConfigured = storedURL != nil
     }
 
     private func saveServerURL() {
         defaults.set(serverURL, forKey: ServerConfiguration.userDefaultsKey)
+        isServerConfigured = true
     }
 
     private func loadUsername() {
@@ -526,27 +516,6 @@ final class LoginViewModel: ObservableObject {
     }
 }
 
-// MARK: - Server Check
-
-/// Result of the test of a server URL from the login screen.
-enum ServerCheck: Equatable {
-    case idle
-    case checking
-    case reachable(version: String)
-    /// The server answers but needs a newer version of the app.
-    case updateRequired
-    /// The server answers but is older than the app supports.
-    case serverTooOld
-    case unreachable
-
-    init(_ error: LoginError) {
-        switch error {
-        case .updateRequired: self = .updateRequired
-        case .serverTooOld: self = .serverTooOld
-        }
-    }
-}
-
 // MARK: - Login Error
 
 enum LoginError: LocalizedError {
@@ -554,6 +523,17 @@ enum LoginError: LocalizedError {
     case updateRequired
     /// The server is older than `ServerHealth.minimumServerVersion`.
     case serverTooOld
+
+    /// Why the app cannot work with the server of `health`, `nil` when it can.
+    init?(_ health: ServerHealth) {
+        if health.isTooOld {
+            self = .serverTooOld
+        } else if health.requiresUpdate(of: AppData.version()) {
+            self = .updateRequired
+        } else {
+            return nil
+        }
+    }
 
     var errorDescription: String? {
         switch self {

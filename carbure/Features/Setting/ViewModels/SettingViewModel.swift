@@ -22,6 +22,7 @@ enum PushTestResult: Equatable {
 /// ViewModel backing the settings screen.
 ///
 /// Responsibilities:
+/// - Test the typed server.
 /// - Expose the state of the test push notification request.
 /// - Route the request through `CarbureNetworkService` rather than letting the view
 ///   build its own `URLRequest`, so base URL normalization and auth headers are shared.
@@ -35,8 +36,13 @@ final class SettingViewModel: ObservableObject {
     /// Outcome of the last test push notification request, if any.
     @Published private(set) var pushTestResult: PushTestResult?
 
+    /// Result of the last test of the typed server, reset when it changes.
+    @Published private(set) var serverCheck: ServerCheck = .idle
+
     // MARK: - Properties
 
+    /// Server of the test in progress or of its result.
+    private var testedServer: String?
     private let networkService: CarbureNetworkService
     private let deviceService = DeviceService.shared
 
@@ -66,6 +72,22 @@ final class SettingViewModel: ObservableObject {
     }
 
     // MARK: - Public Methods
+
+    /// Test the server at `url`, without saving it.
+    func testServer(_ url: String) async {
+        guard ServerConfiguration.isValidServerURL(url), serverCheck != .checking else { return }
+        testedServer = url
+        serverCheck = .checking
+        let result = await networkService.checkServer(url)
+        // The URL may have been edited while the server was answering
+        if testedServer == url { serverCheck = result }
+    }
+
+    /// Forget the result of the test: it was about another URL than the one now typed.
+    func clearServerCheck() {
+        testedServer = nil
+        serverCheck = .idle
+    }
 
     /// Ask the server to send a test push notification to this device.
     func sendTestPushNotification() async {

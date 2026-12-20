@@ -90,12 +90,12 @@ Architecture **MVVM** stricte (SwiftUI + Combine) : View passive → ViewModel
 | `carbure/Features/<Écran>/` | `Models/`, `ViewModels/`, `Views/` de chaque écran : Login, SplashScreen, Main, Transaction, Category, Budget, Insight, Trend, BankSync, Setting, Menu, About, Logout |
 | `carbure/Core/` | `Data/` (`CarbureDataManager`), `Networking/` (API, configuration du serveur, liens de connexion), `Services/` (biométrie, trousseau, appareil), `Theme/` |
 | `carbure/Shared/` | Composants (`Typography`, montants, effet *Liquid Glass*) et extensions |
-| `carbure/Resources/` | Images et traductions (`Base`, `en`, `fr`) |
+| `carbure/Resources/` | Images et traductions (`Base`, `en`, `fr`, `de`, `es`, `it`, `pt`) |
 | `carbureTests/UnitTests/` | Tests des modèles, des ViewModels et des vues |
 | `store/` | Visuels de l'App Store |
 
 Les règles de code (pas de nombres magiques, jetons de typographie, textes localisés,
-accessibilité, structure des vues) sont dans [CLAUDE.md](CLAUDE.md).
+accessibilité, structure des vues) sont dans [AGENTS.md](AGENTS.md).
 
 ## Configuration
 

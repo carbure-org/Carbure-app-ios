@@ -17,3 +17,6 @@ DerivedData/
 
 # macOS
 .DS_Store
+
+# Machine-specific notes of the coding agents (see AGENTS.md)
+CLAUDE.local.md

@@ -180,6 +180,11 @@ final class CarbureDataManager: ObservableObject {
         monthlyTrends = rows.compactMap { MonthlyTrend(row: $0) }
     }
 
+    /// Load the last sub-budgets again, if any were loaded.
+    func reloadSubBudgets() async throws {
+        try await lastLoads[.subBudgets]?()
+    }
+
     // MARK: - Writes
 
     /// Mark a transaction pointed on the server, then in the loaded list.

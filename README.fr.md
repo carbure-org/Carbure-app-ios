@@ -151,6 +151,13 @@ request et sur `main` :
   le simulateur ne montre pas ;
 - actions épinglées par SHA et mises à jour par Dependabot.
 
+**Release** ([release.yml](.github/workflows/release.yml)) : fixer `MARKETING_VERSION` dans
+le projet Xcode, puis pousser le tag `vX.Y.Z` de cette version (`v1.15.0` pour `1.15`). Le
+workflow lance les tests unitaires, signe l'app, l'envoie sur TestFlight et crée la release
+GitHub ; le numéro de build est celui du run. La soumission à l'App Store reste manuelle, dans
+App Store Connect. Lancé à la main, le workflow signe l'app et la fait valider par Apple, sans
+l'envoyer. Les secrets de signature sont listés en tête du fichier.
+
 Avant une release, vérifier la compatibilité avec le serveur (vrai serveur Carbure dans
 Docker, voir [e2e/README.md](e2e/README.md)) ; ces tests ne tournent pas dans la CI, les
 machines macOS de GitHub n'ayant pas Docker :

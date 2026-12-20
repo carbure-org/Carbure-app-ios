@@ -6,13 +6,13 @@
 //
 
 import Foundation
-import Alamofire
 @testable import carbure
 
 /// A fake Carbure API answering the requests of one test, without any network.
 ///
-/// Each server owns an Alamofire `Session` whose requests carry its identifier, so tests
-/// running in parallel (Swift Testing's default) never see each other's routes.
+/// Each server owns a `URLSession` whose requests carry its identifier (a header of the
+/// session), so tests running in parallel (Swift Testing's default) never see each other's
+/// routes.
 final class StubServer: @unchecked Sendable {
 
     // MARK: - Types
@@ -52,24 +52,21 @@ final class StubServer: @unchecked Sendable {
 
     let id = UUID().uuidString
     /// Session to hand to `CarbureNetworkService(session:)`.
-    let session: Session
+    let session: URLSession
 
     private let lock = NSLock()
     private var routes: [Route] = []
     private var received: [Request] = []
+    /// Whether the server cannot be reached: every request fails with `URLError`.
+    private var unreachable = false
 
     // MARK: - Initialization
 
     init() {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubURLProtocol.self]
-        let id = id
-        let tagRequests = Adapter { request, _, completion in
-            var request = request
-            request.setValue(id, forHTTPHeaderField: StubURLProtocol.serverHeader)
-            completion(.success(request))
-        }
-        session = Session(configuration: configuration, interceptor: Interceptor(adapters: [tagRequests]))
+        configuration.httpAdditionalHeaders = [StubURLProtocol.serverHeader: id]
+        session = URLSession(configuration: configuration)
         StubURLProtocol.register(self)
     }
 
@@ -85,6 +82,15 @@ final class StubServer: @unchecked Sendable {
         lock.withLock {
             routes.append(Route(method: method, path: path, reply: Reply(status: status, body: Data(json.utf8))))
         }
+    }
+
+    /// Make the server unreachable: the requests fail like without a network.
+    func goOffline() {
+        lock.withLock { unreachable = true }
+    }
+
+    fileprivate var isUnreachable: Bool {
+        lock.withLock { unreachable }
     }
 
     /// Requests received so far, optionally only those sent to the endpoint `path`.
@@ -173,6 +179,7 @@ final class StubURLProtocol: URLProtocol {
 
     override func startLoading() {
         guard let server = Self.server(for: request),
+              !server.isUnreachable,
               let url = request.url else {
             client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
             return

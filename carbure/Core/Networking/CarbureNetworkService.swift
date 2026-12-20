@@ -7,7 +7,6 @@
 
 import Foundation
 import OSLog
-import Alamofire
 
 // MARK: - Network Service
 
@@ -15,8 +14,8 @@ import Alamofire
 ///
 /// - Every request goes through `get`, `write` or `post`, which validate the status, decode
 ///   the answer and turn a refusal of the server into a `ServerError`.
-/// - Requests are cancelled with the task awaiting them (Alamofire's async API), which then
-///   throws `CancellationError`.
+/// - Requests are cancelled with the task awaiting them (`URLSession`'s async API), which
+///   then throws `CancellationError`.
 /// - The JWT is kept in memory only, for the duration of the session.
 final class CarbureNetworkService: @unchecked Sendable {
 
@@ -25,9 +24,9 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// Shared singleton instance for application-wide use.
     static let shared = CarbureNetworkService()
 
-    /// Alamofire session sending the requests: `AF` in the app, one answered by a
-    /// stubbed server in the tests.
-    private let session: Session
+    /// Session sending the requests: `makeSession()` in the app, one answered by a stubbed
+    /// server in the tests.
+    private let session: URLSession
 
     /// Server used instead of the configured one: the server compatibility tests point
     /// the service at a test server without touching the user's settings.
@@ -44,12 +43,21 @@ final class CarbureNetworkService: @unchecked Sendable {
 
     private enum Configuration {
         static let validStatusCodes = 200..<300
-        /// Answers of the writes, which may have no body.
-        static let emptyResponseCodes: Set<Int> = [200, 201, 204]
         /// Seconds before a health check gives up: it runs before each login, so an
         /// unreachable server is reported quickly.
         static let healthCheckTimeout: TimeInterval = 10
+        static let jsonContentType = "application/json"
     }
+
+    /// HTTP methods of the API.
+    private enum Method: String {
+        case get = "GET"
+        case post = "POST"
+        case put = "PUT"
+    }
+
+    /// Parameters of the query string: numbers and texts, written with `description`.
+    typealias Parameters = [String: any CustomStringConvertible & Sendable]
 
     private enum Endpoints {
         static let login = "user/login"
@@ -71,11 +79,23 @@ final class CarbureNetworkService: @unchecked Sendable {
     // MARK: - Initialization
 
     /// - Parameters:
-    ///   - session: Session sending the requests; the app uses the shared instance.
+    ///   - session: Session sending the requests; the app uses `makeSession()`.
     ///   - baseURL: Server to use instead of the configured one (`nil` in the app).
-    init(session: Session = AF, baseURL: String? = nil) {
+    init(session: URLSession = makeSession(), baseURL: String? = nil) {
         self.session = session
         self.fixedBaseURL = baseURL.map(ServerConfiguration.normalized)
+    }
+
+    /// Session of the app: ephemeral, without cookies or HTTP cache, so that no financial
+    /// data and no session of the portal is kept on the device. The API is authenticated by
+    /// the `Authorization` header only.
+    static func makeSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
     }
 
     // MARK: - Session State
@@ -100,11 +120,6 @@ final class CarbureNetworkService: @unchecked Sendable {
     }
 
     var isAuthenticated: Bool { currentToken?.isEmpty == false }
-
-    private var authHeaders: HTTPHeaders {
-        guard let token = currentToken else { return [] }
-        return [.authorization(bearerToken: token)]
-    }
 
     /// Open the session with a token kept from a previous login (biometric login).
     func setSessionToken(_ token: String) {
@@ -213,10 +228,9 @@ final class CarbureNetworkService: @unchecked Sendable {
     ///   on the login screen before being saved.
     func fetchHealth(of server: String? = nil) async throws -> ServerHealth {
         let base = server.map(ServerConfiguration.normalized) ?? baseURL
-        let request = session.request(base + Endpoints.health, method: .get) { request in
-            request.timeoutInterval = Configuration.healthCheckTimeout
-        }
-        return try await decode(request, endpoint: Endpoints.health)
+        var request = try makeRequest(Endpoints.health, method: .get, base: base, authenticated: false)
+        request.timeoutInterval = Configuration.healthCheckTimeout
+        return try Self.decode(await send(request, endpoint: Endpoints.health), endpoint: Endpoints.health)
     }
 
     // MARK: - Household Data
@@ -283,12 +297,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// Ask the server to send a test push notification to the devices of the user.
     /// - Returns: The result of each device; none when no device is registered.
     func sendTestPushNotification() async throws -> [PushDeviceResult] {
-        let request = session.request(baseURL + Endpoints.testPush, method: .post, headers: authHeaders)
-        let data = try Self.value(
-            of: await request.validate(statusCode: Configuration.validStatusCodes)
-                .serializingData(emptyResponseCodes: Configuration.emptyResponseCodes).response,
-            endpoint: Endpoints.testPush
-        )
+        let data = try await send(makeRequest(Endpoints.testPush, method: .post), endpoint: Endpoints.testPush)
         // Results by device token; the PHP server encodes "no device" as an empty list
         if data.isEmpty || (try? JSONDecoder().decode([PushDeviceResult].self, from: data))?.isEmpty == true {
             return []
@@ -299,62 +308,79 @@ final class CarbureNetworkService: @unchecked Sendable {
     // MARK: - Requests
 
     /// GET an authenticated route and decode its answer.
-    private func get<Response: Decodable & Sendable>(_ endpoint: String, parameters: Parameters? = nil) async throws -> Response {
-        let request = session.request(
-            baseURL + endpoint,
-            method: .get,
-            parameters: parameters,
-            encoding: URLEncoding.queryString,
-            headers: authHeaders
-        )
-        return try await decode(request, endpoint: endpoint)
+    private func get<Response: Decodable>(_ endpoint: String, parameters: Parameters? = nil) async throws -> Response {
+        let request = try makeRequest(endpoint, method: .get, parameters: parameters)
+        return try Self.decode(await send(request, endpoint: endpoint), endpoint: endpoint)
     }
 
-    /// Send a write to an authenticated route, its parameters in the query string as the API expects.
-    private func write(_ endpoint: String, method: HTTPMethod, parameters: Parameters) async throws {
-        let request = session.request(
-            baseURL + endpoint,
-            method: method,
-            parameters: parameters,
-            encoding: URLEncoding.queryString,
-            headers: authHeaders
-        )
-        _ = try Self.value(
-            of: await request.validate(statusCode: Configuration.validStatusCodes)
-                .serializingData(emptyResponseCodes: Configuration.emptyResponseCodes).response,
-            endpoint: endpoint
-        )
+    /// Send a write to an authenticated route, its parameters in the query string as the
+    /// API expects. Its answer, possibly empty, is not read.
+    private func write(_ endpoint: String, method: Method, parameters: Parameters) async throws {
+        _ = try await send(makeRequest(endpoint, method: method, parameters: parameters), endpoint: endpoint)
     }
 
     /// POST a JSON body to a public route (login) and decode the answer.
-    private func post<Body: Encodable & Sendable, Response: Decodable & Sendable>(_ endpoint: String, body: Body) async throws -> Response {
-        let request = session.request(
-            baseURL + endpoint,
-            method: .post,
-            parameters: body,
-            encoder: JSONParameterEncoder.default
-        )
-        return try await decode(request, endpoint: endpoint)
+    private func post<Body: Encodable, Response: Decodable>(_ endpoint: String, body: Body) async throws -> Response {
+        var request = try makeRequest(endpoint, method: .post, authenticated: false)
+        // Without it the server would read a form (`application/x-www-form-urlencoded`,
+        // the default of URLSession for a body)
+        request.setValue(Configuration.jsonContentType, forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+        return try Self.decode(await send(request, endpoint: endpoint), endpoint: endpoint)
     }
 
-    private func decode<Response: Decodable & Sendable>(_ request: DataRequest, endpoint: String) async throws -> Response {
-        try Self.value(
-            of: await request.validate(statusCode: Configuration.validStatusCodes)
-                .serializingDecodable(Response.self).response,
-            endpoint: endpoint
-        )
+    /// The request of `endpoint` on `base` (the current server by default), its parameters
+    /// in the query string in a stable order, with the session token when `authenticated`.
+    private func makeRequest(
+        _ endpoint: String,
+        method: Method,
+        parameters: Parameters? = nil,
+        base: String? = nil,
+        authenticated: Bool = true
+    ) throws -> URLRequest {
+        guard var components = URLComponents(string: (base ?? baseURL) + endpoint) else { throw URLError(.badURL) }
+        if let parameters, !parameters.isEmpty {
+            components.queryItems = parameters.keys.sorted().map { URLQueryItem(name: $0, value: parameters[$0]?.description) }
+        }
+        guard let url = components.url else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
+        request.httpMethod = method.rawValue
+        request.setValue(Configuration.jsonContentType, forHTTPHeaderField: "Accept")
+        if authenticated, let token = currentToken {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        return request
     }
 
-    /// The value of a response, or the error to throw: `CancellationError` when the task
-    /// was cancelled, the server's `ServerError` when it refused, else Alamofire's error.
-    private static func value<Value>(of response: DataResponse<Value, AFError>, endpoint: String) throws -> Value {
-        switch response.result {
-        case .success(let value):
-            return value
-        case .failure(let error):
-            if error.isExplicitlyCancelledError { throw CancellationError() }
+    /// Send `request` and return the body of its answer.
+    /// - Throws: `CancellationError` when the task was cancelled, the server's `ServerError`
+    ///   when it refused (status outside 2xx), else the `URLError` of the connection.
+    private func send(_ request: URLRequest, endpoint: String) async throws -> Data {
+        try Task.checkCancellation()
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            if error.isCancellation || Task.isCancelled { throw CancellationError() }
             Logger.network.error("\(endpoint) failed: \(error.localizedDescription)")
-            throw ServerError(response: response.response, data: response.data) ?? error
+            throw error
+        }
+        guard let httpResponse = response as? HTTPURLResponse else { throw NetworkError.unexpectedResponse }
+        guard Configuration.validStatusCodes.contains(httpResponse.statusCode) else {
+            Logger.network.error("\(endpoint) failed: HTTP \(httpResponse.statusCode)")
+            throw ServerError(response: httpResponse, data: data) ?? ServerError(statusCode: httpResponse.statusCode)
+        }
+        return data
+    }
+
+    /// The JSON answer of `endpoint` decoded, or `NetworkError.unexpectedResponse`.
+    private static func decode<Response: Decodable>(_ data: Data, endpoint: String) throws -> Response {
+        do {
+            return try JSONDecoder().decode(Response.self, from: data)
+        } catch {
+            Logger.network.error("\(endpoint) answered an unexpected body: \(error.localizedDescription)")
+            throw NetworkError.unexpectedResponse
         }
     }
 

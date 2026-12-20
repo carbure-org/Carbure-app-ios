@@ -74,6 +74,26 @@ struct CarbureNetworkServiceTests {
         #expect(device["platform"] as? String == "ios")
     }
 
+    @Test("Login posts JSON, without the token of a previous session")
+    func loginHeaders() async throws {
+        try await signIn()
+        try await signIn()
+
+        let request = try #require(server.requests(to: Path.login).last)
+        // The server reads a body of another type as a form
+        #expect(request.headers["Content-Type"] == "application/json")
+        #expect(request.headers["Authorization"] == nil)
+    }
+
+    @Test("The session of the app keeps no cookie and no HTTP cache")
+    func ephemeralSession() {
+        let configuration = CarbureNetworkService.makeSession().configuration
+
+        #expect(configuration.httpCookieStorage == nil)
+        #expect(!configuration.httpShouldSetCookies)
+        #expect(configuration.urlCache == nil)
+    }
+
     @Test("Login asking for a second factor returns the challenge without opening the session")
     func loginWithChallenge() async throws {
         server.on("POST", Path.login, json: ApiFixtures.verifyChallenge)
@@ -184,7 +204,17 @@ struct CarbureNetworkServiceTests {
     func fetchFailure() async throws {
         server.on("GET", Path.transactions, status: 500, json: ApiFixtures.serverFailure)
 
-        await #expect(throws: (any Error).self) {
+        let error = await #expect(throws: ServerError.self) {
+            try await service.fetchTransactions(for: Fixtures.date)
+        }
+        #expect(error?.statusCode == 500)
+    }
+
+    @Test("An unreachable server throws the error of the connection")
+    func unreachableServer() async throws {
+        server.goOffline()
+
+        await #expect(throws: URLError.self) {
             try await service.fetchTransactions(for: Fixtures.date)
         }
     }
@@ -193,7 +223,7 @@ struct CarbureNetworkServiceTests {
     func malformedBody() async throws {
         server.on("GET", Path.transactions, json: #"{"unexpected":true}"#)
 
-        await #expect(throws: (any Error).self) {
+        await #expect(throws: NetworkError.unexpectedResponse) {
             try await service.fetchTransactions(for: Fixtures.date)
         }
     }

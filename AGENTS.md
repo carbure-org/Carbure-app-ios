@@ -10,7 +10,7 @@ Claude Code, Copilot and the other agents read `AGENTS.md`.
 iOS app of Carbure (SwiftUI, Swift 6, strict MVVM), client of the REST API of a Carbure
 server; same screens as the Android app (`carbure-org/Carbure-app-android`). Push
 notifications by APNs through the Carbure Push relay. Xcode 26, iOS 26.0 minimum, iPhone
-only, portrait. Dependency (Swift Package Manager): Alamofire.
+only, portrait. No external dependency (network: `URLSession`).
 
 ## Specifications and documentation
 
@@ -42,7 +42,7 @@ carbure/
 ├── Core/
 │   ├── Data/               # CarbureDataManager.swift (data of the month, in memory)
 │   ├── Navigation/
-│   ├── Networking/         # CarbureNetworkService.swift (Alamofire), server configuration, login links
+│   ├── Networking/         # CarbureNetworkService.swift (URLSession), server configuration, login links
 │   ├── Services/           # Biometrics, keychain, device
 │   └── Theme/
 ├── Shared/

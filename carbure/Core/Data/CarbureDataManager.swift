@@ -42,22 +42,30 @@ final class CarbureDataManager: ObservableObject {
     static let shared = CarbureDataManager()
 
     private let networkService: CarbureNetworkService
+    private let currency: ServerCurrency
 
     /// Categories by id, for the lookups of every row.
     private var categoryLookup: [Int: Category] = [:]
 
     // MARK: - Initialization
 
-    /// - Parameter networkService: Service performing the API calls; the app uses the
-    ///   shared instance, the tests one talking to a stubbed server.
-    init(networkService: CarbureNetworkService = .shared) {
+    /// - Parameters:
+    ///   - networkService: Service performing the API calls; the app uses the shared
+    ///     instance, the tests one talking to a stubbed server.
+    ///   - currency: Where the currency of the server is kept for the amounts.
+    init(networkService: CarbureNetworkService = .shared, currency: ServerCurrency = .shared) {
         self.networkService = networkService
+        self.currency = currency
     }
 
     // MARK: - Loading
 
+    /// Load the categories, and the currency of the server with them: they are the first
+    /// data loaded, before any amount is shown.
     func loadCategories() async throws {
+        async let currencyRefresh: Void = refreshCurrency()
         let fetched = try await load("categories") { try await networkService.fetchCategories() }
+        await currencyRefresh
         categories = fetched
         categoryLookup = Dictionary(fetched.map { ($0.id, $0) }) { first, _ in first }
     }
@@ -182,6 +190,16 @@ final class CarbureDataManager: ObservableObject {
                 Logger.data.error("Failed to load the \(dataset): \(error.localizedDescription)")
             }
             throw error
+        }
+    }
+
+    /// Apply the currency of the server (`GET /health`). A failed check keeps the saved one:
+    /// the amounts still show, in the currency of the last answer.
+    private func refreshCurrency() async {
+        do {
+            currency.update(to: try await networkService.fetchHealth().currency)
+        } catch {
+            Logger.data.notice("Server currency not loaded: \(error.localizedDescription)")
         }
     }
 

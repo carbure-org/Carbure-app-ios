@@ -69,6 +69,12 @@ final class ApiResponseTests: XCTestCase {
         XCTAssertFalse(health.requiresUpdate(of: "1.10"))
     }
 
+    func testHealth_Currency_OfTheServerOrNone() throws {
+        let health = try decode(ServerHealth.self, #"{"status":"ok","version":"1.15.0","currency":"CHF"}"#)
+        XCTAssertEqual(health.currency, "CHF")
+        XCTAssertNil(try decode(ServerHealth.self, #"{"status":"ok","version":"1.5.0"}"#).currency)
+    }
+
     func testHealth_OfAnOlderServer_NeverRequiresUpdate() throws {
         let health = try decode(ServerHealth.self, #"{"status":"ok"}"#)
 

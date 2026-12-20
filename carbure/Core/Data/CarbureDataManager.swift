@@ -14,8 +14,11 @@ import OSLog
 ///
 /// - Loads and writes throw: each ViewModel keeps the error of its own requests, so the
 ///   failure of one never shows up on another screen.
-/// - A cancelled load changes nothing, so a load superseded by a newer one (e.g. after a
-///   month change) cannot overwrite it.
+/// - A cancelled load changes nothing, and neither does a load superseded by a newer one
+///   of the same data (e.g. after a month change).
+/// - Only the data changed on the server is reloaded: every response tells the versions
+///   of the household data (`DataChangeReport`), and the loads of the data that moved
+///   are run again, without polling.
 /// - `reset()` forgets everything when the session ends.
 @MainActor
 final class CarbureDataManager: ObservableObject {
@@ -47,15 +50,47 @@ final class CarbureDataManager: ObservableObject {
     /// Categories by id, for the lookups of every row.
     private var categoryLookup: [Int: Category] = [:]
 
+    /// Versions of the data loaded, from the responses of the server.
+    private var versions = DataVersions()
+    /// Markers of the responses, received on their threads and taken in their order.
+    private let reports = ReportQueue()
+    /// The last load of each dataset, run again when its data changes on the server.
+    private var lastLoads: [Dataset: @MainActor () async throws -> Void] = [:]
+    /// Number of the latest load of each dataset: an older one is not applied.
+    private var loadNumbers: [Dataset: Int] = [:]
+    /// Kinds that moved, reloaded once the responses of a loading in progress are in.
+    private var pendingKinds = Set<DataKind>()
+    /// The latest reload of the kinds that moved, waiting or running.
+    private var pendingReload: Task<Void, Never>?
+    /// Whether `pendingReload` still waits: a newer change then replaces it.
+    private var isReloadWaiting = false
+    /// Wait before reloading the kinds that moved.
+    private let reloadDelay: Duration
+
+    /// Wait of the app before reloading the data changed on the server.
+    static let defaultReloadDelay: Duration = .milliseconds(300)
+
     // MARK: - Initialization
 
     /// - Parameters:
     ///   - networkService: Service performing the API calls; the app uses the shared
     ///     instance, the tests one talking to a stubbed server.
     ///   - currency: Where the currency of the server is kept for the amounts.
-    init(networkService: CarbureNetworkService = .shared, currency: ServerCurrency = .shared) {
+    ///   - reloadDelay: Wait before reloading the data changed on the server.
+    init(
+        networkService: CarbureNetworkService = .shared,
+        currency: ServerCurrency = .shared,
+        reloadDelay: Duration = defaultReloadDelay
+    ) {
         self.networkService = networkService
         self.currency = currency
+        self.reloadDelay = reloadDelay
+        // Taken when the load or the write that received them ends, so in the order of
+        // the responses; the task only catches those of a request ending otherwise.
+        networkService.observeDataChanges { [reports, weak self] report in
+            reports.append(report)
+            Task { @MainActor in self?.receivePendingReports() }
+        }
     }
 
     // MARK: - Loading
@@ -63,25 +98,29 @@ final class CarbureDataManager: ObservableObject {
     /// Load the categories, and the currency of the server with them: they are the first
     /// data loaded, before any amount is shown.
     func loadCategories() async throws {
+        lastLoads[.categories] = { [weak self] in try await self?.loadCategories() }
         async let currencyRefresh: Void = refreshCurrency()
-        let fetched = try await load("categories") { try await networkService.fetchCategories() }
+        let fetched = try await load(.categories) { try await networkService.fetchCategories() }
         await currencyRefresh
         categories = fetched
         categoryLookup = Dictionary(fetched.map { ($0.id, $0) }) { first, _ in first }
     }
 
     func loadBudgets(for date: Date) async throws {
-        budgets = try await load("budgets") { try await networkService.fetchBudgets(for: date) }
+        lastLoads[.budgets] = { [weak self] in try await self?.loadBudgets(for: date) }
+        budgets = try await load(.budgets) { try await networkService.fetchBudgets(for: date) }
     }
 
     /// Load the budgets of the sub-categories of `category` into `subBudgets`.
     func loadSubBudgets(for date: Date, category: Int) async throws {
-        subBudgets = try await load("sub-budgets") { try await networkService.fetchBudgets(for: date, category: category) }
+        lastLoads[.subBudgets] = { [weak self] in try await self?.loadSubBudgets(for: date, category: category) }
+        subBudgets = try await load(.subBudgets) { try await networkService.fetchBudgets(for: date, category: category) }
     }
 
     /// Load the transactions of the month and which of them are recurring.
     func loadTransactions(for date: Date) async throws {
-        let (monthTransactions, recurringIds) = try await load("transactions") {
+        lastLoads[.transactions] = { [weak self] in try await self?.loadTransactions(for: date) }
+        let (monthTransactions, recurringIds) = try await load(.transactions) {
             async let recurringIds = fetchRecurringTransactionIds(for: date)
             return try await (networkService.fetchTransactions(for: date), recurringIds)
         }
@@ -91,7 +130,8 @@ final class CarbureDataManager: ObservableObject {
 
     /// Load the insights of the month and its totals.
     func loadInsights(for date: Date) async throws {
-        let (monthInsights, summary) = try await load("insights") {
+        lastLoads[.insights] = { [weak self] in try await self?.loadInsights(for: date) }
+        let (monthInsights, summary) = try await load(.insights) {
             async let monthInsights = networkService.fetchInsights(for: date)
             async let summary = fetchMonthSummary(for: date)
             return try await (monthInsights, summary)
@@ -107,8 +147,9 @@ final class CarbureDataManager: ObservableObject {
     ///   - date: Most recent month to include.
     func loadMonthlyTrends(monthCount: Int, endingAt date: Date = Date()) async throws {
         guard monthCount > 0 else { return }
+        lastLoads[.trends] = { [weak self] in try await self?.loadMonthlyTrends(monthCount: monthCount, endingAt: date) }
         let offset = max(0, Self.monthsBeforeNow(date))
-        let rows = try await load("trends") { try await networkService.fetchTrends(months: monthCount, offset: offset) }
+        let rows = try await load(.trends) { try await networkService.fetchTrends(months: monthCount, offset: offset) }
         monthlyTrends = rows.compactMap { MonthlyTrend(row: $0) }
     }
 
@@ -140,10 +181,74 @@ final class CarbureDataManager: ObservableObject {
         try await loadBudgets(for: date)
     }
 
+    // MARK: - Changes on the Server
+
+    /// On a return to the foreground: reload the data changed meanwhile on the server
+    /// (`GET /changes`), or all of it when the server is older than the change markers.
+    func reloadChangedData() async {
+        defer { receivePendingReports() }
+        do {
+            receive(try await networkService.fetchChanges())
+            Logger.data.info("Changes checked on the server")
+        } catch let error as ServerError where error.statusCode == ServerError.Status.notFound {
+            Logger.data.info("No change markers on the server: everything is reloaded")
+            await reload(Dataset.allCases)
+        } catch {
+            if !error.isCancellation {
+                Logger.data.notice("Changes not checked: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Take the change markers of a response: the data changed by someone else is reloaded
+    /// a moment later, so that the responses of a loading in progress are handled first.
+    func receive(_ report: DataChangeReport) {
+        let moved = versions.receive(report)
+        guard !moved.isEmpty else { return }
+        pendingKinds.formUnion(moved)
+        let previous = pendingReload
+        if isReloadWaiting { previous?.cancel() }
+        isReloadWaiting = true
+        pendingReload = Task { [weak self, reloadDelay] in
+            try? await Task.sleep(for: reloadDelay)
+            guard !Task.isCancelled else { return }
+            // One reload at a time: the one in progress ends first
+            await previous?.value
+            guard !Task.isCancelled, let self else { return }
+            self.isReloadWaiting = false
+            let kinds = self.pendingKinds
+            self.pendingKinds = []
+            await self.reload(Dataset.affected(by: kinds))
+        }
+    }
+
+    /// Take the markers of the responses received so far.
+    private func receivePendingReports() {
+        for report in reports.takeAll() { receive(report) }
+    }
+
+    /// Wait for the reload of the data changed on the server, if one is due (tests).
+    func waitForPendingReload() async {
+        var awaited: Task<Void, Never>?
+        while let pending = pendingReload, pending != awaited {
+            awaited = pending
+            await pending.value
+        }
+    }
+
     // MARK: - Session
 
     /// Forget the data of the ended session, so the next one never shows it.
     func reset() {
+        _ = reports.takeAll()
+        versions.reset()
+        lastLoads = [:]
+        pendingReload?.cancel()
+        pendingReload = nil
+        isReloadWaiting = false
+        pendingKinds = []
+        // The loads still running belong to the ended session: never apply them
+        for dataset in loadNumbers.keys { loadNumbers[dataset, default: 0] += 1 }
         categories = []
         categoryLookup = [:]
         budgets = []
@@ -178,18 +283,32 @@ final class CarbureDataManager: ObservableObject {
 
     // MARK: - Private Methods
 
-    /// Run a load, and throw `CancellationError` if its task was cancelled meanwhile so
-    /// that a superseded answer is never applied.
-    private func load<Value>(_ dataset: String, _ request: () async throws -> Value) async throws -> Value {
+    /// Run a load, and throw `CancellationError` if its task was cancelled meanwhile or a
+    /// newer load of the same data started, so that a superseded answer is never applied.
+    private func load<Value>(_ dataset: Dataset, _ request: () async throws -> Value) async throws -> Value {
+        let number = loadNumbers[dataset, default: 0] + 1
+        loadNumbers[dataset] = number
+        defer { receivePendingReports() }
         do {
             let value = try await request()
             try Task.checkCancellation()
+            guard loadNumbers[dataset] == number else { throw CancellationError() }
             return value
         } catch {
             if !(error is CancellationError) {
-                Logger.data.error("Failed to load the \(dataset): \(error.localizedDescription)")
+                Logger.data.error("Failed to load the \(dataset.rawValue): \(error.localizedDescription)")
             }
             throw error
+        }
+    }
+
+    /// Run again the last load of each of `datasets` that was loaded. A failure keeps the
+    /// data shown; it is logged by `load`.
+    private func reload(_ datasets: [Dataset]) async {
+        for dataset in datasets {
+            guard let lastLoad = lastLoads[dataset] else { continue }
+            Logger.data.info("Reloading the \(dataset.rawValue), changed on the server")
+            try? await lastLoad()
         }
     }
 
@@ -198,9 +317,9 @@ final class CarbureDataManager: ObservableObject {
     private func refreshCurrency() async {
         do {
             currency.update(to: try await networkService.fetchHealth().currency)
-        } catch {
+        } catch where !error.isCancellation {
             Logger.data.notice("Server currency not loaded: \(error.localizedDescription)")
-        }
+        } catch {}
     }
 
     /// Transactions of the recurring series of the month. Only a badge depends on them:
@@ -219,6 +338,7 @@ final class CarbureDataManager: ObservableObject {
 
     /// Run a write; a `403 read_only` refusal turns the app read-only.
     private func write(_ action: String, _ request: () async throws -> Void) async throws {
+        defer { receivePendingReports() }
         do {
             try await request()
         } catch {
@@ -254,4 +374,25 @@ final class CarbureDataManager: ObservableObject {
         categoryLookup = Dictionary(sample.map { ($0.id, $0) }) { first, _ in first }
     }
     #endif
+}
+
+// MARK: - Report Queue
+
+/// Change markers handed over by the requests, from any thread.
+private final class ReportQueue: @unchecked Sendable {
+
+    private let lock = NSLock()
+    /// Guarded by `lock`.
+    private var reports: [DataChangeReport] = []
+
+    func append(_ report: DataChangeReport) {
+        lock.withLock { reports.append(report) }
+    }
+
+    func takeAll() -> [DataChangeReport] {
+        lock.withLock {
+            defer { reports = [] }
+            return reports
+        }
+    }
 }

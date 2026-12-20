@@ -32,12 +32,15 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// the service at a test server without touching the user's settings.
     private let fixedBaseURL: String?
 
-    /// Guards `sessionToken` and `demoSession`, read from any thread by the requests.
+    /// Guards `sessionToken`, `demoSession` and `changeHandler`, read from any thread by
+    /// the requests.
     private let stateLock = NSLock()
     /// JWT of the session; intentionally never persisted.
     private var sessionToken: String?
     /// Whether the session runs on the public demo server instead of the configured one.
     private var demoSession = false
+    /// Receives the change markers of every response that carries them.
+    private var changeHandler: (@Sendable (DataChangeReport) -> Void)?
 
     // MARK: - Constants
 
@@ -74,6 +77,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         static let testPush = "device/push"
         static let user = "user"
         static let profile = "user/me"
+        static let changes = "changes"
     }
 
     // MARK: - Initialization
@@ -282,6 +286,29 @@ final class CarbureNetworkService: @unchecked Sendable {
         try await write(Endpoints.budgets, method: .post, parameters: parameters)
     }
 
+    // MARK: - Data Changes
+
+    /// Pass the change markers of every response (`X-Carbure-Changes`) to `handler`, called
+    /// on the thread of the response.
+    func observeDataChanges(_ handler: @escaping @Sendable (DataChangeReport) -> Void) {
+        stateLock.withLock { changeHandler = handler }
+    }
+
+    /// Versions of every kind of data (`GET /changes`, Carbure ≥ 1.11).
+    /// - Throws: `ServerError` 404 on an older server.
+    func fetchChanges() async throws -> DataChangeReport {
+        let markers: [String: ChangeMarker] = try await get(Endpoints.changes)
+        let versions = markers.reduce(into: [DataKind: Int]()) { versions, marker in
+            if let kind = DataKind(rawValue: marker.key) { versions[kind] = marker.value.version }
+        }
+        return DataChangeReport(versions: versions)
+    }
+
+    /// A kind of `GET /changes`: `{"version": 97, "updated_at": "…"}`.
+    private struct ChangeMarker: Decodable {
+        let version: Int
+    }
+
     // MARK: - Profile and Devices
 
     /// Profile of the signed-in user, with the display theme chosen in the app or the portal.
@@ -367,6 +394,9 @@ final class CarbureNetworkService: @unchecked Sendable {
             throw error
         }
         guard let httpResponse = response as? HTTPURLResponse else { throw NetworkError.unexpectedResponse }
+        if let report = DataChangeReport(response: httpResponse) {
+            stateLock.withLock { changeHandler }?(report)
+        }
         guard Configuration.validStatusCodes.contains(httpResponse.statusCode) else {
             Logger.network.error("\(endpoint) failed: HTTP \(httpResponse.statusCode)")
             throw ServerError(response: httpResponse, data: data) ?? ServerError(statusCode: httpResponse.statusCode)

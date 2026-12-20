@@ -34,6 +34,7 @@ final class StubServer: @unchecked Sendable {
     struct Reply {
         let status: Int
         let body: Data
+        var headers: [String: String] = [:]
     }
 
     private struct Route {
@@ -76,11 +77,12 @@ final class StubServer: @unchecked Sendable {
 
     // MARK: - Routes
 
-    /// Answers `method` requests to the endpoint `path` (e.g. `"transaction/pointed"`).
+    /// Answers `method` requests to the endpoint `path` (e.g. `"transaction/pointed"`),
+    /// with `headers` added to the response (e.g. `X-Carbure-Changes`).
     /// The latest route registered for an endpoint wins.
-    func on(_ method: String, _ path: String, status: Int = 200, json: String = "{}") {
+    func on(_ method: String, _ path: String, status: Int = 200, json: String = "{}", headers: [String: String] = [:]) {
         lock.withLock {
-            routes.append(Route(method: method, path: path, reply: Reply(status: status, body: Data(json.utf8))))
+            routes.append(Route(method: method, path: path, reply: Reply(status: status, body: Data(json.utf8), headers: headers)))
         }
     }
 
@@ -189,7 +191,7 @@ final class StubURLProtocol: URLProtocol {
             url: url,
             statusCode: reply.status,
             httpVersion: "HTTP/1.1",
-            headerFields: ["Content-Type": "application/json"]
+            headerFields: reply.headers.merging(["Content-Type": "application/json"]) { own, _ in own }
         ) else {
             client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
             return

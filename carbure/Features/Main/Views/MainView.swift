@@ -17,6 +17,8 @@ struct MainView: View {
     @EnvironmentObject var categoryViewModel: CategoryViewModel
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var viewModel = MainViewModel()
 
     // MARK: - State
 
@@ -134,6 +136,7 @@ struct MainView: View {
         // No `.task` here: `SplashScreenView` performs the initial load, and repeating
         // it on appear used to fire a second round of requests for the same month.
         .onChange(of: date) { _, _ in reloadMonth() }
+        .onChange(of: scenePhase) { _, phase in sceneDidChange(to: phase) }
         .onChange(of: navigator.pendingScreen, initial: true) { _, _ in openPendingScreen() }
         .fullScreenCover(isPresented: $showMenu, onDismiss: menuDidClose) {
             MenuContentView(isShowing: $showMenu, path: $menuPath)
@@ -254,6 +257,8 @@ struct MainView: View {
                 EmptyView()
             }
         }
+        // Pull to refresh: everything is loaded again, whatever the server says changed
+        .refreshable { await refresh() }
         // The content runs under the floating bar, so its background reaches the screen
         // edge; scroll views and fixed layouts keep their last items clear of the bar.
         .contentMargins(.bottom, tabBarClearance, for: .scrollContent)
@@ -474,6 +479,23 @@ struct MainView: View {
     private func menuDidClose() {
         menuPath = []
         reloadMonth()
+    }
+
+    /// Back from the background, reload the data changed meanwhile on the server.
+    private func sceneDidChange(to phase: ScenePhase) {
+        Task { await viewModel.sceneDidChange(to: phase) }
+    }
+
+    /// Pull to refresh: the categories and the displayed month, loaded again.
+    /// SwiftUI cancels the refresh task when the content changes while it runs: the reload
+    /// runs in a task of its own, awaited so that the spinner stays until it ends.
+    private func refresh() async {
+        reloadMonth()
+        let month = monthLoad
+        await Task {
+            async let categories: () = categoryViewModel.loadCategories()
+            _ = await (categories, month?.value)
+        }.value
     }
 
     /// Load the displayed month again: after a month change, and when the menu closes

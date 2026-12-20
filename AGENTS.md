@@ -74,6 +74,26 @@ cd store && python generate.py ipad   # iPad 13" (2064 × 2752)   → store/fr-i
 - Machine-specific notes (Xcode path, simulators, signing) go in an untracked
   `CLAUDE.local.md`, not here.
 
+## Feature parity
+
+The iOS app and the Android app (`carbure-org/Carbure-app-android`) offer **the same features**:
+same screens, same behaviors, same data shown, same texts in the 6 languages. Only the look
+and the conventions of each platform differ.
+
+- **The first app that implements a feature is the reference.** The second app follows
+  it: read its pull request and its code first, then reproduce its behavior, its texts
+  (same wording in every language) and its API calls. Diverge only for a platform constraint, and
+  say why in the pull requests of both apps.
+- A feature, or a change of behavior, in this app opens an issue in
+  `carbure-org/Carbure-app-android` (same title, link to this PR, same milestone), unless it
+  exists; the PR links it. A feature is finished when both apps ship it.
+- When the second app finds a gap or a better solution, it says so in an issue of the
+  first app instead of silently doing something else.
+- The page **Applications mobiles** of Carbure-docs describes the feature once for both
+  apps.
+- Only a feature that cannot exist on the other platform (for example a flavor, a store or
+  a system integration) stays in one app; its PR says so.
+
 ## Architecture
 
 ### MVVM (mandatory)
@@ -85,7 +105,7 @@ View (declarative, passive) → ViewModel (@Published state) → CarbureDataMana
 - **Views**: passive and declarative, no business logic.
 - **ViewModels**: all UI logic; created with `@StateObject`, state in `@Published`.
 - Subviews that change a state receive it as `@Binding`.
-- A feature added to one app is added to the other (Android).
+- A feature added to one app is added to the other (see [Feature parity](#feature-parity)).
 
 ### Data flow
 
@@ -199,6 +219,8 @@ Shared by every carbure-org repository:
 
 ## Definition of done
 
+- Feature parity: the Android app already has the feature, or its issue in
+  `carbure-org/Carbure-app-android` is open and linked (or the PR says why the feature is iOS-only).
 - Build and unit tests green; new logic tested (models, ViewModels).
 - Change of an API call: `e2e/run.sh` green against the current server.
 - Follow-up work in a GitHub issue, `README.md` and `README.fr.md` updated if behavior changes,

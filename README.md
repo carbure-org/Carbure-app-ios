@@ -5,6 +5,12 @@
 <h1 align="center">Carbure pour iPhone</h1>
 
 <p align="center">
+  <a href="https://github.com/carbure-org/Carbure-app-ios/actions/workflows/ci.yml"><img src="https://github.com/carbure-org/Carbure-app-ios/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/carbure-org/Carbure-app-ios/actions/workflows/codeql.yml"><img src="https://github.com/carbure-org/Carbure-app-ios/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="Licence MIT"></a>
+</p>
+
+<p align="center">
   <strong>Reprenez le contrôle de votre budget.</strong><br>
   L'application iPhone de <a href="https://github.com/carbure-org/Carbure">Carbure</a>, le
   gestionnaire de budget du foyer auto-hébergé.

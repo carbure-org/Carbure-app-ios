@@ -17,3 +17,5 @@ DerivedData/
 
 # macOS
 .DS_Store
+.spm/
+TestResults.xcresult/

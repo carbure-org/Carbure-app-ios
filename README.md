@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Reprenez le contrôle de votre budget.</strong><br>
-  L'application iPhone de <a href="https://github.com/ltoinel/Carbure">Carbure</a>, le
+  L'application iPhone de <a href="https://github.com/carbure-org/Carbure">Carbure</a>, le
   gestionnaire de budget du foyer auto-hébergé.
 </p>
 
@@ -19,8 +19,8 @@
 
 L'app se connecte à **votre** serveur Carbure, par son API REST : aucune donnée ne passe
 par un service tiers, sauf les notifications push (relais
-[Carbure Push](https://github.com/ltoinel/Carbure-push), puis APNs). Elle sera
-prochainement disponible sur l'**App Store** ; l'app [Android](https://github.com/ltoinel/Carbure-app-android)
+Carbure Push, puis APNs). Elle sera
+prochainement disponible sur l'**App Store** ; l'app [Android](https://github.com/carbure-org/Carbure-app-android)
 offre les mêmes écrans.
 
 👉 **Fonctionnalités détaillées, écran par écran : [carbure.org/applications-mobiles](https://carbure.org/applications-mobiles/)**
@@ -54,7 +54,7 @@ offre les mêmes écrans.
 
 - **Xcode 26** (Swift 6), iOS **26.0** minimum, iPhone uniquement, en portrait.
 - Un serveur Carbure (ou le serveur de démo) ; pour développer en local, le serveur se
-  lance avec `./start.sh` dans le dépôt [Carbure](https://github.com/ltoinel/Carbure)
+  lance avec `./start.sh` dans le dépôt [Carbure](https://github.com/carbure-org/Carbure)
   (`http://<ip-du-mac>:8000/api/`).
 - Dépendance (Swift Package Manager) : [Alamofire](https://github.com/Alamofire/Alamofire).
 
@@ -132,4 +132,4 @@ Tâches restantes (App ID, sujet APNs du relais, vérification des Universal Lin
 
 ## Licence
 
-Dépôt privé, tous droits réservés. © 2023-2026 Ludovic Toinel.
+[MIT](LICENSE), © 2023-2026 Ludovic Toinel.

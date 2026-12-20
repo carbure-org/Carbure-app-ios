@@ -87,7 +87,7 @@ struct BudgetRowView: View {
         return min(budget.consummed / budget.budget, 1.0)
     }
 
-    /// Whole-euro rendering: rounds instead of truncating, which displayed 99 for 99.99.
+    /// Whole-number rendering: rounds instead of truncating, which displayed 99 for 99.99.
     private func wholeNumber(_ value: Double) -> String {
         String(Int(value.rounded()))
     }
@@ -96,12 +96,13 @@ struct BudgetRowView: View {
         wholeNumber(budget.progress)
     }
 
+    /// Amounts read by VoiceOver with the currency of the server, e.g. "500 francs suisses".
     private var consummedAmount: String {
-        wholeNumber(budget.consummed)
+        AmountFormatter.wholeCurrency(budget.consummed)
     }
 
     private var budgetAmount: String {
-        wholeNumber(budget.budget)
+        AmountFormatter.wholeCurrency(budget.budget)
     }
 
     private var accessibilityLabel: String {

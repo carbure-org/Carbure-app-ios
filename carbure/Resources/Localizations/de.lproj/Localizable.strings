@@ -72,7 +72,7 @@
 "Apply" = "Anwenden";
 "Please enter a valid whole number" = "Bitte geben Sie eine gültige ganze Zahl ein";
 "Budget amount" = "Budgetbetrag";
-"Enter the budget amount in euros" = "Geben Sie den Budgetbetrag in Euro ein";
+"Enter the budget amount" = "Geben Sie den Budgetbetrag ein";
 "Cancel budget editing" = "Budgetbearbeitung abbrechen";
 "Apply budget changes" = "Budgetänderungen anwenden";
 
@@ -81,8 +81,8 @@
    ============================================ */
 "BUDGET_LABEL_WITH_PROGRESS" = "%@: %@%%";
 "BUDGET_LABEL_WITH_AMOUNT" = "%@: %@€";
-"BUDGET_ACCESSIBILITY_WITH_BUDGET" = "%@, %@ Euro von %@ Euro ausgegeben, %@ Prozent verbraucht";
-"BUDGET_ACCESSIBILITY_WITHOUT_BUDGET" = "%@, %@ Euro ausgegeben, kein Budget festgelegt";
+"BUDGET_ACCESSIBILITY_WITH_BUDGET" = "%@, %@ von %@ ausgegeben, %@ Prozent verbraucht";
+"BUDGET_ACCESSIBILITY_WITHOUT_BUDGET" = "%@, %@ ausgegeben, kein Budget festgelegt";
 "AMOUNT_EURO" = "%@€";
 
 /* ============================================

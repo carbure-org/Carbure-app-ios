@@ -19,6 +19,8 @@ struct CarbureDataManagerTests {
 
     private let server = StubServer()
     private let manager: CarbureDataManager
+    /// Currency saved in a suite of this test, not in the app's settings.
+    private let currency = ServerCurrency(defaults: UserDefaults(suiteName: "CarbureDataManagerTests.\(UUID())") ?? .standard)
 
     private typealias Path = ApiFixtures.Path
 
@@ -34,7 +36,7 @@ struct CarbureDataManagerTests {
     // MARK: - Initialization
 
     init() {
-        manager = CarbureDataManager(networkService: CarbureNetworkService(session: server.session))
+        manager = CarbureDataManager(networkService: CarbureNetworkService(session: server.session), currency: currency)
     }
 
     // MARK: - Helpers
@@ -71,6 +73,29 @@ struct CarbureDataManagerTests {
         #expect(manager.budgets.map(\.id) == [10, 20])
         #expect(manager.transactions.map(\.id) == [1, 2])
         #expect(manager.insights.count == 1)
+    }
+
+    @Test("Loading the categories applies the currency of the server")
+    func loadCurrency() async throws {
+        server.on("GET", Path.categories, json: ApiFixtures.categories)
+        server.on("GET", Path.health, json: #"{"status":"ok","version":"1.15.0","min_mobile_version":"1.0","currency":"CHF"}"#)
+
+        try await manager.loadCategories()
+
+        #expect(currency.code == "CHF")
+    }
+
+    @Test("A server without currency means the euro; a failed check keeps the saved one")
+    func currencyOfOlderOrUnreachableServer() async throws {
+        server.on("GET", Path.categories, json: ApiFixtures.categories)
+        currency.update(to: "USD")
+        server.on("GET", Path.health, status: 500)
+        try await manager.loadCategories()
+        #expect(currency.code == "USD")
+
+        server.on("GET", Path.health, json: ApiFixtures.health)
+        try await manager.loadCategories()
+        #expect(currency.code == ServerCurrency.defaultCode)
     }
 
     @Test("Ending the session forgets every dataset")

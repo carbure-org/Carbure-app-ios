@@ -109,6 +109,8 @@ struct BudgetDetailView: View {
             }
         }
         .navigationBarBackButtonHidden(true)
+        // Side by side with the list the bar is empty: without it the ⚙ sits at the top right
+        .toolbar(showsBackButton ? .automatic : .hidden, for: .navigationBar)
         // Again for each month: the sub-budgets are those of the displayed month
         .task(id: date) {
             await loadData()

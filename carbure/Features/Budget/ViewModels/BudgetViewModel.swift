@@ -58,6 +58,11 @@ final class BudgetViewModel: ObservableObject {
         await load { try await self.dataManager.loadSubBudgets(for: date, category: category) }
     }
 
+    /// Load the last sub-budgets again, those of the open budget, if any were loaded.
+    func reloadSubBudgets() async {
+        await load { try await self.dataManager.reloadSubBudgets() }
+    }
+
     // MARK: - Actions
 
     /// Set the budget of a category for the month of `date`; the month's budgets are

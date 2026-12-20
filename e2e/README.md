@@ -46,11 +46,14 @@ Les tests passent par le code réseau de l'app (`CarbureNetworkService`,
 
 | Domaine | Vérification |
 |---|---|
-| Version | Le serveur accepte cette version de l'app (`min_mobile_version` de `/health`), et il n'est pas plus ancien que la version minimale de l'app (`ServerHealth.minimumServerVersion`, 1.5.0) |
+| Version | Le serveur accepte cette version de l'app (`min_mobile_version` de `/health`), et il n'est pas plus ancien que la version minimale de l'app (`ServerHealth.minimumServerVersion`, 1.5.0) ; devise des montants (`currency`, serveur 1.14.0 et suivants) |
 | Connexion | Connexion, profil, mauvais mot de passe (message affichable) |
-| Double authentification | Enrôlement d'une app d'authentification quand le serveur l'exige, codes de secours, connexion suivante |
+| Double authentification | Enrôlement d'une app d'authentification quand le serveur l'exige, codes de secours, connexion suivante ; code faux refusé (401), puis le bon accepté |
 | Lecture | Données du mois (catégories, transactions, budgets, indicateurs), sous-budgets, tendances |
 | Écriture | Pointage, recatégorisation, budget, thème : relus sur le serveur |
+| Modifications | Versions des données sur chaque réponse (`X-Carbure-Changes`), types modifiés par une écriture (`X-Carbure-Changed`), `GET /changes` |
+| Synchronisation | Flux SSE de `bank/sync` avec le faux woob du serveur : un compte synchronisé, un compte en erreur (`fail@bank`), fin de la synchronisation ; refus à un membre en lecture seule |
+| Notification de test | Réponse du service de push pour chaque appareil (le serveur de test n'a pas de clé : aucune notification ne part) |
 | Lecture seule | Un membre `viewer` lit le mois ; ses écritures sont refusées en `403 read_only` (serveur 1.14.0 et suivants) |
 
 ## Prérequis

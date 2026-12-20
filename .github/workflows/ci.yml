@@ -34,7 +34,7 @@ jobs:
       - name: Unit tests
         run: >
           xcodebuild test -project carbure.xcodeproj -scheme carbure
-          -destination "$SIMULATOR" -enableCodeCoverage YES
+          -destination "$SIMULATOR" -enableCodeCoverage YES -skip-testing:carbureUITests
           -resultBundlePath TestResults.xcresult -quiet
 
       - name: Test report

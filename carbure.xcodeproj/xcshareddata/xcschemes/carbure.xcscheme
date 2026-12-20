@@ -41,6 +41,17 @@
                ReferencedContainer = "container:carbure.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "4FD4E81D30D822A00081FBC4"
+               BuildableName = "carbureUITests.xctest"
+               BlueprintName = "carbureUITests"
+               ReferencedContainer = "container:carbure.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

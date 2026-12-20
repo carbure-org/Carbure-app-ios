@@ -173,7 +173,7 @@ python generate.py ipad   # iPad 13" (2064 × 2752)   → store/fr-ipad-13/
 
 ## État
 
-Tâches restantes (synchronisation bancaire interactive…) : [TODO.md](TODO.md).
+Tâches restantes : [issues](https://github.com/carbure-org/Carbure-app-ios/issues).
 
 ## Assistance
 
@@ -191,7 +191,8 @@ signale en privé ([SECURITY.md](SECURITY.md)).
 ## Contribuer
 
 Les contributions sont les bienvenues : lisez [AGENTS.md](AGENTS.md) (règles du code,
-issues, branches et pull requests) et choisissez une tâche dans [TODO.md](TODO.md). Si
+issues, branches et pull requests) et choisissez une tâche dans les
+[issues](https://github.com/carbure-org/Carbure-app-ios/issues). Si
 Carbure vous est utile, une ⭐ sur le [dépôt principal](https://github.com/carbure-org/Carbure)
 aide d'autres personnes à le découvrir.
 

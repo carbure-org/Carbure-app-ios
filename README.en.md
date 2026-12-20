@@ -174,7 +174,7 @@ python generate.py ipad   # iPad 13" (2064 × 2752)   → store/fr-ipad-13/
 
 ## Status
 
-Remaining tasks (interactive bank synchronization…): [TODO.md](TODO.md).
+Remaining tasks: [issues](https://github.com/carbure-org/Carbure-app-ios/issues).
 
 ## Support
 
@@ -192,7 +192,8 @@ vulnerability is reported privately ([SECURITY.md](SECURITY.md)).
 ## Contributing
 
 Contributions are welcome: read [AGENTS.md](AGENTS.md) (coding rules, issues, branches and
-pull requests) and pick a task in [TODO.md](TODO.md). If Carbure is useful to you, a ⭐ on
+pull requests) and pick a task in the
+[issues](https://github.com/carbure-org/Carbure-app-ios/issues). If Carbure is useful to you, a ⭐ on
 the [main repository](https://github.com/carbure-org/Carbure) helps other people discover
 it.
 

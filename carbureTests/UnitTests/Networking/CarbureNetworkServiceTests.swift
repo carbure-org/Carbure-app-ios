@@ -264,6 +264,7 @@ struct CarbureNetworkServiceTests {
         #expect(request.query["year"] == "2026")
         #expect(request.query["category"] == "10")
         #expect(Double(request.query["amount"] ?? "") == Fixtures.budgetAmount)
+        #expect(request.query["note"] == nil, "The current note is kept")
     }
 
     @Test("A refused write throws", arguments: [401, 403, 500])

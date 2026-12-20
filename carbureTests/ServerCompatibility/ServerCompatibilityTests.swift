@@ -266,6 +266,21 @@ struct ServerCompatibilityTests {
         #expect(manager.subBudgets.first { $0.id == DataSet.restaurant }?.budget == Values.newBudget)
     }
 
+    @Test("A parent category has its own budget, or the sum of those of its sub-categories")
+    func ownBudgetOrSum() async throws {
+        try await signIn()
+
+        try await manager.createBudget(categoryId: DataSet.food, amount: 0, date: Date())
+        let sum = try #require(manager.budgets.first { $0.id == DataSet.food })
+        #expect(sum.isSumOfChildren)
+        #expect(sum.budget == sum.children_budget)
+
+        try await manager.createBudget(categoryId: DataSet.food, amount: Values.newBudget, date: Date())
+        let own = try #require(manager.budgets.first { $0.id == DataSet.food })
+        #expect(!own.isSumOfChildren)
+        #expect(own.budget == Values.newBudget)
+    }
+
     @Test("Every response tells the versions of the data, and a write the kinds it bumped")
     func dataChanges() async throws {
         let reports = ReportRecorder()

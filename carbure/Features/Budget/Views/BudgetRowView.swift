@@ -45,6 +45,7 @@ struct BudgetRowView: View {
     }
 
     private enum Strings {
+        static let sumOfChildren = NSLocalizedString("Sum of the budgets of the sub-categories", comment: "Budget computed from its sub-categories, read by VoiceOver")
         static func labelWithAmount(_ name: String, _ amount: String) -> String {
             let format = NSLocalizedString("BUDGET_LABEL_WITH_AMOUNT", comment: "Format: name : amount€")
             return String(format: format, name, amount)
@@ -139,6 +140,7 @@ struct BudgetRowView: View {
         .shadow(color: categoryColor.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius, x: 0, y: Layout.shadowYOffset)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(hasBudget && budget.isSumOfChildren ? Strings.sumOfChildren : "")
     }
 
     // MARK: - View Components
@@ -227,7 +229,7 @@ struct BudgetRowView: View {
 
                 Spacer()
 
-                Text(AmountFormatter.wholeCurrency(budget.budget))
+                Text(BudgetViewModel.displayedAmount(of: budget) { AmountFormatter.wholeCurrency($0) })
                     .font(Typography.caption2)
                     .foregroundColor(.secondary)
             }

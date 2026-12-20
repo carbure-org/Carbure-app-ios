@@ -242,6 +242,20 @@ struct CarbureDataManagerTests {
         #expect(server.requests(to: Path.budgets).map(\.method) == ["POST", "GET"])
     }
 
+    @Test("The budget of a sub-category reloads the sub-budgets too, and sends its note")
+    func createSubBudget() async throws {
+        server.on("POST", Path.budgets)
+        server.on("GET", Path.budgets, json: ApiFixtures.subBudgets)
+        try await manager.loadSubBudgets(for: Fixtures.date, category: 10)
+
+        try await manager.createBudget(categoryId: 11, amount: 0, note: "canteen", date: Fixtures.date)
+
+        let requests = server.requests(to: Path.budgets)
+        #expect(requests.map(\.method) == ["GET", "POST", "GET", "GET"])
+        #expect(requests[1].query["note"] == "canteen")
+        #expect(requests.last?.query["category"] == "10")
+    }
+
     @Test("A refused budget throws and nothing is reloaded")
     func createBudgetRefused() async {
         server.on("POST", Path.budgets, status: 500, json: ApiFixtures.serverFailure)

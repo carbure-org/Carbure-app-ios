@@ -25,6 +25,7 @@ struct BudgetGraphView: View {
         static let iconSize: CGFloat = 40
         static let iconPadding: CGFloat = 8
         static let progressPadding: CGFloat = 10
+        static let labelSpacing: CGFloat = 4
     }
     
     // Typography tokens are centralized in `Shared/Components/Typography.swift`
@@ -33,6 +34,8 @@ struct BudgetGraphView: View {
     private enum Strings {
         static var consumed: String { NSLocalizedString("Consumed", comment: "Label for consumed amount in budget view") }
         static var budget: String { NSLocalizedString("Budget", comment: "Label for budget amount in budget view") }
+        static var note: String { NSLocalizedString("Note", comment: "Label of the note of a budget") }
+        static var sumOfChildren: String { NSLocalizedString("Sum of the budgets of the sub-categories", comment: "Budget computed from its sub-categories, read by VoiceOver") }
     }
     
     // MARK: - Computed Properties
@@ -80,6 +83,10 @@ struct BudgetGraphView: View {
             progressCircle
             
             amountInfo
+
+            if let note = budget.note {
+                noteInfo(note)
+            }
         }
         .padding(GraphMetrics.padding)
     }
@@ -186,10 +193,30 @@ struct BudgetGraphView: View {
                     Text(formattedBudget)
                         .font(Typography.amountBold)
                         .foregroundColor(categoryColor)
+                        // VoiceOver says in words that it is a sum
+                        .accessibilityLabel(AmountFormatter.currency(budget.budget))
+                        .accessibilityValue(budget.isSumOfChildren ? Strings.sumOfChildren : "")
                 }
             }
         }
         .padding(.horizontal, GraphMetrics.progressPadding)
+    }
+
+    /// The reminder of what the budget covers.
+    private func noteInfo(_ note: String) -> some View {
+        VStack(alignment: .leading, spacing: GraphMetrics.labelSpacing) {
+            Text(Strings.note)
+                .font(Typography.amountRegular)
+                .foregroundColor(.secondary)
+
+            Text(note)
+                .font(Typography.label)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, GraphMetrics.progressPadding)
+        .padding(.top, GraphMetrics.labelSpacing)
+        .accessibilityElement(children: .combine)
     }
 }
 

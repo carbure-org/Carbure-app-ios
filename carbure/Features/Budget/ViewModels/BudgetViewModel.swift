@@ -60,11 +60,11 @@ final class BudgetViewModel: ObservableObject {
 
     // MARK: - Actions
 
-    /// Set the budget of a category for the month of `date`; the month's budgets are
-    /// then reloaded.
+    /// Set the budget of a category for the month of `date`, 0 for none of its own; the
+    /// month's budgets are then reloaded. A nil `note` keeps the current one.
     /// - Throws: The refusal of the server, to show to the user.
-    func createBudget(categoryId: Int, amount: Double, date: Date) async throws {
-        try await dataManager.createBudget(categoryId: categoryId, amount: amount, date: date)
+    func createBudget(categoryId: Int, amount: Double, note: String? = nil, date: Date) async throws {
+        try await dataManager.createBudget(categoryId: categoryId, amount: amount, note: note, date: date)
     }
 
     // MARK: - Lookups
@@ -76,9 +76,15 @@ final class BudgetViewModel: ObservableObject {
 
     // MARK: - Formatting
 
-    func formattedBudget(for budget: Budget) -> String { AmountFormatter.currency(budget.budget) }
+    func formattedBudget(for budget: Budget) -> String { Self.displayedAmount(of: budget) { AmountFormatter.currency($0) } }
     func formattedConsumed(for budget: Budget) -> String { AmountFormatter.signedCurrency(budget.signedConsumed) }
     func formattedProgress(for budget: Budget) -> String { AmountFormatter.percent(budget.progress) }
+
+    /// The amount of the budget in `format`, marked as the sum of those of the
+    /// sub-categories when it is one.
+    static func displayedAmount(of budget: Budget, _ format: (Double) -> String) -> String {
+        budget.isSumOfChildren ? "Σ \(format(budget.budget))" : format(budget.budget)
+    }
 
     /// Colour of the progress bar of the row and of the ring of the detail: green within the
     /// budget, orange for a small overrun, red beyond; `categoryColor` without a budget.

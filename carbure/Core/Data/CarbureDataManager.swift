@@ -173,12 +173,17 @@ final class CarbureDataManager: ObservableObject {
         }
     }
 
-    /// Set the budget of a category for the month of `date`, then reload the month's budgets.
-    func createBudget(categoryId: Int, amount: Double, date: Date) async throws {
+    /// Set the budget of a category for the month of `date`, then reload the budgets it
+    /// changes. With the `amount` 0, the budget is the sum of those of the sub-categories, if
+    /// any, else there is none. A nil `note` keeps the current one, an empty one removes it.
+    func createBudget(categoryId: Int, amount: Double, note: String? = nil, date: Date) async throws {
         try await write("create budget") {
-            try await networkService.createBudget(categoryId: categoryId, amount: amount, date: date)
+            try await networkService.createBudget(categoryId: categoryId, amount: amount, note: note, date: date)
         }
         try await loadBudgets(for: date)
+        if subBudgets.contains(where: { $0.id == categoryId }) {
+            try await lastLoads[.subBudgets]?()
+        }
     }
 
     // MARK: - Changes on the Server

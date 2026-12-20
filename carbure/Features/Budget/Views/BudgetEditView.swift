@@ -20,10 +20,12 @@ struct BudgetEditView: View {
     @EnvironmentObject private var budgetViewModel: BudgetViewModel
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
 
-    @State private var textValue: String
+    @State private var draft: BudgetDraft
     @FocusState private var isTextFieldFocused: Bool
     @State private var isSaving = false
-    /// Refusal of the last save, shown under the amount.
+    /// Height of the fields: the editor takes no more, and scrolls when the keyboard leaves less.
+    @State private var contentHeight: CGFloat?
+    /// Refusal of the last save, shown above the buttons.
     @State private var saveError: Error?
     
     // MARK: - Constants
@@ -37,6 +39,9 @@ struct BudgetEditView: View {
         static let shadowRadius: CGFloat = 10
         static let buttonSpacing: CGFloat = 12
         static let labelSpacing: CGFloat = 4
+        static let choiceSpacing: CGFloat = 8
+        static let choiceVerticalPadding: CGFloat = 8
+        static let noteMaximumLines = 2
         static let buttonHorizontalPadding: CGFloat = 20
         static let buttonVerticalPadding: CGFloat = 10
         static let dismissDuration: Double = 0.2
@@ -50,6 +55,14 @@ struct BudgetEditView: View {
         static let invalidInput = NSLocalizedString("Please enter a valid whole number", comment: "Budget amount validation error")
         static let applyHint = NSLocalizedString("Saves the new budget amount", comment: "Apply button accessibility hint")
         static let applyDisabledHint = NSLocalizedString("Enter a valid amount to enable", comment: "Disabled apply button accessibility hint")
+        static let setAmount = NSLocalizedString("Set amount", comment: "Choice: the category has a budget of its own")
+        static let childrenHelp = NSLocalizedString("Without a set amount, the budget of the category is the sum of the budgets of its sub-categories.", comment: "Help of the choice of the budget of a parent category")
+        static let noBudget = NSLocalizedString("No budget for this category", comment: "Switch removing the budget of a category")
+        static let note = NSLocalizedString("Note", comment: "Label of the note of a budget")
+        static let notePlaceholder = NSLocalizedString("E.g. school canteen + holiday club", comment: "Example of a note of a budget")
+        static func sumOfChildren(_ amount: String) -> String {
+            String(format: NSLocalizedString("Sum of the sub-categories (%@)", comment: "Choice: the budget is the sum of those of the sub-categories"), amount)
+        }
         static func currentBudget(_ amount: String) -> String {
             String(format: NSLocalizedString("Current: %@", comment: "Current budget amount"), amount)
         }
@@ -62,15 +75,11 @@ struct BudgetEditView: View {
     }
     
     private var isValidInput: Bool {
-        (parsedValue ?? 0) > 0
-    }
-    
-    private var parsedValue: Int? {
-        Int(textValue)
+        draft.amount != nil
     }
     
     private var formattedCurrentBudget: String {
-        Strings.currentBudget(AmountFormatter.wholeCurrency(budget.budget))
+        Strings.currentBudget(BudgetViewModel.displayedAmount(of: budget) { AmountFormatter.wholeCurrency($0) })
     }
     
     // MARK: - Initialization
@@ -79,7 +88,7 @@ struct BudgetEditView: View {
         self._showPopup = showPopup
         self.budget = budget
         self._date = date
-        self._textValue = State(initialValue: String(Int(budget.budget.rounded())))
+        self._draft = State(initialValue: BudgetDraft(budget: budget))
     }
     
     // MARK: - Body
@@ -89,20 +98,20 @@ struct BudgetEditView: View {
             modalContent
         }
         .onAppear {
-            isTextFieldFocused = true
+            isTextFieldFocused = !draft.isWithoutAmount
         }
     }
     
     // MARK: - View Components
 
     private var modalContent: some View {
-        VStack(spacing: Layout.contentSpacing) {
-            titleView
-            currentBudgetLabel
-            textFieldView
-            buttonBar
+        ScrollView {
+            fields
+                .padding()
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
-        .padding()
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: contentHeight ?? .infinity)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Layout.modalCornerRadius))
         .compositingGroup()
         .shadow(radius: Layout.shadowRadius)
@@ -111,6 +120,87 @@ struct BudgetEditView: View {
         .accessibilityLabel(String(format: NSLocalizedString("Budget editor for %@", comment: "Budget editor accessibility label format"), category.name))
     }
     
+    private var fields: some View {
+        VStack(spacing: Layout.contentSpacing) {
+            titleView
+            currentBudgetLabel
+            if draft.hasSubcategories {
+                childrenChoice
+            } else {
+                Toggle(Strings.noBudget, isOn: withoutAmount)
+                    .font(Typography.label)
+            }
+            if !draft.isWithoutAmount {
+                textFieldView
+            }
+            noteView
+            if let saveError {
+                errorLabel(saveError.localizedDescription)
+            }
+            buttonBar
+        }
+    }
+
+    /// Whether the budget has no amount of its own; the amount takes the keyboard as soon as it shows.
+    private var withoutAmount: Binding<Bool> {
+        Binding {
+            draft.isWithoutAmount
+        } set: { isWithout in
+            draft.isWithoutAmount = isWithout
+            isTextFieldFocused = !isWithout
+        }
+    }
+
+    /// For a category with sub-categories: the sum of their budgets, or an amount of its own.
+    private var childrenChoice: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            choiceRow(
+                Strings.sumOfChildren(AmountFormatter.wholeCurrency(budget.children_budget ?? 0)),
+                isSelected: draft.isWithoutAmount
+            ) { withoutAmount.wrappedValue = true }
+            choiceRow(Strings.setAmount, isSelected: !draft.isWithoutAmount) { withoutAmount.wrappedValue = false }
+            Text(Strings.childrenHelp)
+                .font(Typography.caption)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, Layout.labelSpacing)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func choiceRow(_ title: String, isSelected: Bool, select: @escaping () -> Void) -> some View {
+        Button(action: select) {
+            HStack(spacing: Layout.choiceSpacing) {
+                Image(systemName: isSelected ? SystemImage.choiceSelected : SystemImage.choiceUnselected)
+                    .foregroundColor(isSelected ? .blue : .secondary)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(Typography.label)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, Layout.choiceVerticalPadding)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var noteView: some View {
+        VStack(alignment: .leading, spacing: Layout.labelSpacing) {
+            Text(Strings.note)
+                .font(Typography.caption)
+                .foregroundColor(.secondary)
+                .accessibilityHidden(true)
+            TextField(Strings.notePlaceholder, text: $draft.note, axis: .vertical)
+                .lineLimit(1...Layout.noteMaximumLines)
+                .padding(Layout.textFieldPadding)
+                .background(Color(UIColor.systemGray6))
+                .cornerRadius(Layout.cornerRadius)
+                .accessibilityLabel(Strings.note)
+        }
+    }
+
     private var titleView: some View {
         Text(Strings.title)
             .font(Typography.editTitle)
@@ -125,7 +215,7 @@ struct BudgetEditView: View {
     
     private var textFieldView: some View {
         VStack(alignment: .leading, spacing: Layout.labelSpacing) {
-            TextField(Strings.placeholder, text: $textValue)
+            TextField(Strings.placeholder, text: $draft.amountText)
                 .padding(Layout.textFieldPadding)
                 .background(Color(UIColor.systemGray6))
                 .cornerRadius(Layout.cornerRadius)
@@ -134,10 +224,8 @@ struct BudgetEditView: View {
                 .accessibilityLabel(NSLocalizedString("Budget amount", comment: "Budget amount accessibility label"))
                 .accessibilityHint(NSLocalizedString("Enter the budget amount", comment: "Budget amount input hint"))
             
-            if !textValue.isEmpty && !isValidInput {
+            if draft.isAmountInvalid {
                 errorLabel(Strings.invalidInput)
-            } else if let saveError {
-                errorLabel(saveError.localizedDescription)
             }
         }
     }
@@ -192,13 +280,18 @@ struct BudgetEditView: View {
     /// Save the new amount, and close once the server accepted it; the month's budgets
     /// are then reloaded from the server.
     private func applyChanges() {
-        guard let value = parsedValue, value > 0 else { return }
+        guard let amount = draft.amount else { return }
         isSaving = true
         saveError = nil
         Task {
             defer { isSaving = false }
             do {
-                try await budgetViewModel.createBudget(categoryId: budget.id, amount: Double(value), date: date)
+                try await budgetViewModel.createBudget(
+                    categoryId: budget.id,
+                    amount: amount,
+                    note: draft.changedNote,
+                    date: date
+                )
                 dismissModal()
             } catch {
                 saveError = error

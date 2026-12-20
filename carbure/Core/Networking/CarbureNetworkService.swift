@@ -278,11 +278,12 @@ final class CarbureNetworkService: @unchecked Sendable {
         try await write(Endpoints.updateCategory, method: .put, parameters: ["id": id, "category": categoryId])
     }
 
-    /// Set the budget of a category for the month of `date`.
-    func createBudget(categoryId: Int, amount: Double, date: Date) async throws {
+    /// Set the budget of a category for the month of `date`; a nil `note` is not sent.
+    func createBudget(categoryId: Int, amount: Double, note: String? = nil, date: Date) async throws {
         var parameters = Self.monthParameters(of: date)
         parameters["amount"] = amount
         parameters["category"] = categoryId
+        parameters["note"] = note
         try await write(Endpoints.budgets, method: .post, parameters: parameters)
     }
 

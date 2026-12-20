@@ -470,6 +470,12 @@
 /* Recurring transactions */
 "Monthly" = "Mensile";
 "Recurring transaction: found every month" = "Transazione ricorrente: presente ogni mese";
+"Only these" = "Solo queste";
+"Expected this month" = "Attese questo mese";
+"Missing this month" = "Mancanti questo mese";
+"around the %d" = "verso il %d";
+"No recurring transaction received this month" = "Nessuna transazione ricorrente ricevuta questo mese";
+"Shows only the recurring transactions" = "Mostra solo le transazioni ricorrenti";
 
 /* Sharing the app */
 "Share Carbure" = "Condividi Carbure";

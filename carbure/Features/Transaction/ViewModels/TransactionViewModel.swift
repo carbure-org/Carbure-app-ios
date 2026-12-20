@@ -21,6 +21,8 @@ final class TransactionViewModel: ObservableObject {
     @Published var selectedCategoryId = TransactionViewModel.allCategories
     /// With `selectedCategoryId`, not the transactions of its sub-categories.
     @Published var ownOnly = false
+    /// When `true`, the list of the month shows only the recurring transactions.
+    @Published var recurringOnly = false
     @Published private(set) var isLoading = false
     /// Error of the last load.
     @Published private(set) var error: Error?
@@ -48,11 +50,29 @@ final class TransactionViewModel: ObservableObject {
 
     var transactions: [Transaction] { dataManager.transactions }
 
+    /// Recurring series of the month, offered with the transactions of every category only.
+    var recurringSeries: [RecurringSeries] {
+        selectedCategoryId == Self.allCategories ? dataManager.recurringSeries : []
+    }
+
+    /// Recurring series not seen in the month.
+    var expectedSeries: [RecurringSeries] { recurringSeries.filter(\.isExpected) }
+
+    /// Whether the filter applies: it is ignored in a month without any recurring series,
+    /// where it is not offered.
+    var showsRecurringOnly: Bool { recurringOnly && !recurringSeries.isEmpty }
+
+    /// The month shown is over: a series not seen is missing, no longer expected.
+    var isPastMonth: Bool { dataManager.isPastMonth }
+
     /// Transactions of the selected category (and its sub-categories unless `ownOnly`),
-    /// without the pointed ones when `filterPointed` is set.
+    /// without the pointed ones when `filterPointed` is set, and only the recurring ones of
+    /// the month when `recurringOnly` is.
     var filteredTransactions: [Transaction] {
-        transactions.filter { transaction in
+        let recurringOnly = showsRecurringOnly
+        return transactions.filter { transaction in
             guard !filterPointed || !transaction.isPointed else { return false }
+            guard !recurringOnly || isRecurring(transaction) else { return false }
             guard selectedCategoryId != Self.allCategories,
                   transaction.category != selectedCategoryId else { return true }
             return !ownOnly && dataManager.category(for: transaction.category).parent_category == selectedCategoryId

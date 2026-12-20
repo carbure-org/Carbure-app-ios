@@ -35,7 +35,8 @@ struct TransactionView: View {
     // MARK: - Computed Properties
     
     private var hasTransactions: Bool {
-        !transactionViewModel.filteredTransactions.isEmpty
+        // With recurring series, their bar stays, to leave the filter
+        !transactionViewModel.filteredTransactions.isEmpty || !transactionViewModel.recurringSeries.isEmpty
     }
     
     // MARK: - Body

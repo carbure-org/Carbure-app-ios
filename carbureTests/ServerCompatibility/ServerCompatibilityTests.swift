@@ -204,6 +204,8 @@ struct ServerCompatibilityTests {
 
         let recurring = manager.transactions.filter { manager.recurringTransactionIds.contains($0.id) }
         #expect(Set(recurring.map(\.label)) == DataSet.recurringLabels)
+        #expect(Set(manager.recurringSeries.map(\.label)) == DataSet.recurringLabels)
+        #expect(manager.recurringSeries.allSatisfy { (1...31).contains($0.day) })
     }
 
     @Test("The budgets of a category's sub-categories are read")

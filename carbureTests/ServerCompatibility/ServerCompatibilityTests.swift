@@ -233,6 +233,26 @@ struct ServerCompatibilityTests {
         #expect(manager.subBudgets.first { $0.id == DataSet.restaurant }?.budget == Values.newBudget)
     }
 
+    @Test("Every response tells the versions of the data, and a write the kinds it bumped")
+    func dataChanges() async throws {
+        let reports = ReportRecorder()
+        let observed = CarbureNetworkService(baseURL: TestServer.baseURL)
+        _ = try await observed.login(username: TestServer.User.marie.rawValue, password: TestServer.User.marie.password)
+        observed.observeDataChanges { reports.append($0) }
+
+        let before = try await observed.fetchChanges()
+        _ = try await observed.fetchCategories()
+        try await observed.createBudget(categoryId: DataSet.restaurant, amount: Values.newBudget, date: Date())
+        let after = try await observed.fetchChanges()
+
+        let read = try #require(reports.all.dropFirst().first, "No X-Carbure-Changes on a read")
+        #expect(Set(before.versions.keys).isSuperset(of: [.transactions, .budgets, .categories, .insights]))
+        #expect(read.versions == before.versions)
+        let write = try #require(reports.all.dropFirst(2).first)
+        #expect(write.changed.contains(.budgets))
+        #expect(after.versions[.budgets] == (before.versions[.budgets] ?? 0) + 1)
+    }
+
     @Test("The theme chosen in the app is saved in the profile")
     func saveTheme() async throws {
         try await signIn()
@@ -261,5 +281,19 @@ struct ServerCompatibilityTests {
             try await service.pointTransaction(id: unpointed.id)
         }
         #expect(error?.isReadOnly == true)
+    }
+}
+
+// MARK: - Report Recorder
+
+/// Change markers received by a service, from the threads of its responses.
+private final class ReportRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var reports: [DataChangeReport] = []
+
+    var all: [DataChangeReport] { lock.withLock { reports } }
+
+    func append(_ report: DataChangeReport) {
+        lock.withLock { reports.append(report) }
     }
 }

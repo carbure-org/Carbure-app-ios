@@ -11,6 +11,7 @@ import SwiftUI
 
 /// Navigation destinations available from the menu.
 enum MenuDestination: String, CaseIterable, Identifiable {
+    case profile
     case trend
     case bankSync
     case settings
@@ -21,6 +22,7 @@ enum MenuDestination: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .profile: return "person.fill"
         case .trend: return SystemImage.trendChart
         case .bankSync: return "arrow.triangle.2.circlepath"
         case .settings: return "gearshape.fill"
@@ -31,6 +33,7 @@ enum MenuDestination: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .profile: return NSLocalizedString("My profile", comment: "My profile title")
         case .trend: return NSLocalizedString("Trend", comment: "Trend menu item")
         case .bankSync: return NSLocalizedString("Sync", comment: "Bank sync menu item")
         case .settings: return NSLocalizedString("Settings", comment: "Settings menu item")
@@ -49,6 +52,7 @@ enum MenuDestination: String, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
+        case .profile: return .blue
         case .trend: return .orange
         case .bankSync: return .green
         case .settings: return .blue
@@ -69,6 +73,7 @@ struct MenuContentView: View {
     /// Screens pushed on the menu, e.g. the bank sync opened by a Siri shortcut.
     @Binding var path: [MenuDestination]
     @ObservedObject private var userAccess = UserAccess.shared
+    @ObservedObject private var profiles = ProfileStore.shared
 
     // MARK: - Constants
 
@@ -225,11 +230,18 @@ struct MenuContentView: View {
         UIImage(named: AppData.icon()).map(Image.init(uiImage:)) ?? Image(systemName: ShareItem.icon)
     }
 
+    /// The profile shows the name of the user, above "My profile".
     private func menuItemLabel(for destination: MenuDestination) -> some View {
-        menuItemLabel(title: destination.title, icon: destination.icon, color: destination.color)
+        let name = destination == .profile ? profiles.profile.map(\.displayName).flatMap { $0.isEmpty ? nil : $0 } : nil
+        return menuItemLabel(
+            title: name ?? destination.title,
+            subtitle: name == nil ? nil : destination.title,
+            icon: destination.icon,
+            color: destination.color
+        )
     }
 
-    private func menuItemLabel(title: String, icon: String, color: Color) -> some View {
+    private func menuItemLabel(title: String, subtitle: String? = nil, icon: String, color: Color) -> some View {
         HStack(spacing: Layout.itemSpacing) {
             ZStack {
                 RoundedRectangle(cornerRadius: Layout.itemIconCornerRadius)
@@ -241,8 +253,15 @@ struct MenuContentView: View {
                     .foregroundStyle(.white)
             }
 
-            Text(title)
-                .font(Typography.body)
+            VStack(alignment: .leading) {
+                Text(title)
+                    .font(Typography.body)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(Typography.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
         .padding(.vertical, Layout.itemVerticalPadding)
     }
@@ -250,6 +269,8 @@ struct MenuContentView: View {
     @ViewBuilder
     private func destinationView(for destination: MenuDestination) -> some View {
         switch destination {
+        case .profile:
+            ProfileView()
         case .trend:
             TrendView()
         case .bankSync:

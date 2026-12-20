@@ -57,6 +57,7 @@ struct ServerCompatibilityTests {
         static let trendMonths = 3
         static let viewerRole = "viewer"
         static let memberRole = "member"
+        static let newPassword = "marie-new-password"
     }
 
     // MARK: - Initialization
@@ -342,6 +343,108 @@ struct ServerCompatibilityTests {
         try await service.updateTheme(.dark, userId: profile.id)
 
         #expect(try await service.fetchProfile().theme == .dark)
+    }
+
+    // MARK: - My Profile
+
+    @Test("A member changes their profile, then their password without losing the session")
+    func saveProfile() async throws {
+        try await signIn()
+        let keychain = KeychainService(service: "com.carbure.tests.e2e.profile")
+        defer { keychain.deleteCredentials() }
+        keychain.saveCredentials(username: "marie", password: TestServer.User.marie.password, server: "server")
+        let store = ProfileStore(networkService: service, keychain: keychain)
+        let before = try await store.refresh()
+
+        let saved = try await store.save(ProfileUpdate(firstname: "Maria", language: "en"))
+        #expect(saved.firstname == "Maria")
+        #expect(try await service.fetchProfile().language == "en")
+        #expect(saved.email == before.email)
+
+        do {
+            _ = try await store.save(ProfileUpdate(password: Values.newPassword))
+            Issue.record("The current password is asked")
+        } catch {
+            #expect((error as? ServerError)?.code == "current_password_required")
+        }
+
+        _ = try await store.save(ProfileUpdate(password: Values.newPassword, currentPassword: TestServer.User.marie.password))
+        #expect(try await service.fetchProfile().username == "marie", "the session goes on with its new token")
+        #expect(keychain.getCredentials()?.password == Values.newPassword)
+        service.logout()
+        let result = try await service.login(username: "marie", password: Values.newPassword)
+        #expect(result == .session(token: try #require(service.currentToken)))
+    }
+
+    @Test("The notifications of a member are read, and saved setting by setting")
+    func saveNotifications() async throws {
+        try await signIn()
+        let settings = try await service.fetchNotificationSettings()
+        #expect(Set(settings.kinds).isSuperset(of: ["sync", "expense", "budget"]))
+
+        let saved = try await service.updateNotificationSettings(
+            NotificationsUpdate(preferences: ["sync": ["push": false]], budgetThreshold: 90, alertThreshold: "150.5")
+        )
+        #expect(saved.preferences["sync"]?.push == false)
+        #expect(saved.budgetThreshold == 90)
+        #expect(saved.alertThreshold == 150.5)
+        #expect(try await service.updateNotificationSettings(NotificationsUpdate(alertThreshold: "")).alertThreshold == nil)
+
+        do {
+            _ = try await service.updateNotificationSettings(NotificationsUpdate(budgetThreshold: 300))
+            Issue.record("A threshold out of range is refused")
+        } catch {
+            #expect((error as? ServerError)?.statusCode == 400)
+        }
+        #expect(try await service.fetchNotificationSettings().budgetThreshold == 90)
+
+        if settings.hasCategoryThresholds, let budget = settings.budgets.first {
+            let thresholds = [CategoryThreshold(category: budget.id, threshold: 80)]
+            let withCategory = try await service.updateNotificationSettings(NotificationsUpdate(budgetAll: false, budgetThresholds: thresholds))
+            #expect(withCategory.budgetAll == false)
+            #expect(withCategory.budgetThresholds == thresholds)
+        }
+    }
+
+    @Test("A member sets up two-factor authentication from their profile, then disables it")
+    func profileMfa() async throws {
+        try await signIn()
+        let status = try await service.fetchMfaStatus()
+        try #require(status.available, "No two-factor authentication on this server")
+        #expect(!status.enabled)
+
+        let setup = try await service.setupMfa()
+        let codes = try await service.enableMfa(code: TestServer.totp(secret: setup.secret))
+        #expect(!codes.isEmpty)
+        #expect(try await service.fetchMfaStatus().enabled)
+
+        do {
+            try await service.disableMfa(code: "000000")
+            Issue.record("A wrong code is refused")
+        } catch {
+            #expect(ProfileErrors.message(error) == NSLocalizedString(
+                "Invalid code. Please try again", bundle: Bundle(for: ProfileStore.self), comment: ""
+            ))
+        }
+        try await service.disableMfa(code: try #require(codes.first))
+        #expect(try await !service.fetchMfaStatus().enabled)
+    }
+
+    @Test("The devices of a member are listed, and removed")
+    func devices() async throws {
+        try await signIn()
+        let device = try #require(try await service.fetchDevices().first { $0.platform == "ios" }, "the device of the login is listed")
+        // Before their migration, the browsers answer 404 or an empty list
+        if let browsers = try? await service.fetchBrowsers() { #expect(browsers.isEmpty) }
+
+        try await service.deleteDevice(id: device.id)
+        #expect(try await service.fetchDevices().allSatisfy { $0.id != device.id })
+        do {
+            try await service.deleteDevice(id: device.id)
+            Issue.record("A removed device is no longer found")
+        } catch {
+            #expect((error as? ServerError)?.statusCode == 404)
+        }
     }
 
     // MARK: - Bank Synchronization

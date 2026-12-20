@@ -66,5 +66,21 @@
             <string>%d ausentes</string>
         </dict>
     </dict>
+    <key>%d recovery codes left.</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>Queda %d código de recuperación.</string>
+            <key>other</key>
+            <string>Quedan %d códigos de recuperación.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

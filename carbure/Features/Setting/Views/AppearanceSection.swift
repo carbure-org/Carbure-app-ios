@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// Settings section choosing the display theme: system, light or dark.
+/// Section of My profile choosing the display theme: system, light or dark.
 struct AppearanceSection: View {
 
     @EnvironmentObject private var themeViewModel: ThemeViewModel

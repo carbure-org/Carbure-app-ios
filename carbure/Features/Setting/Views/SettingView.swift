@@ -147,7 +147,6 @@ struct SettingView: View {
         List {
             serverSection
             currentServerSection
-            AppearanceSection()
             biometricSection
             notificationsSection
             resetSection

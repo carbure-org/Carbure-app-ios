@@ -543,7 +543,6 @@
 "Verification code" = "Code de vérification";
 "Code of the app or recovery code" = "Code de l'application ou code de secours";
 "Enable" = "Activer";
-"Choose how to receive each notification: push on the mobile app (iOS, Android), email to the address of your profile." = "Choisissez comment recevoir chaque notification : push sur l'app mobile (iOS, Android), email à l'adresse de votre profil.";
 "Mobile app push" = "Push app mobile";
 "%1$@: %2$@" = "%1$@ : %2$@";
 "Push unavailable: the administrator has not configured the push notification service." = "Push indisponible : l'administrateur n'a pas configuré le service de notifications push.";

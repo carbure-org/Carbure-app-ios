@@ -19,10 +19,6 @@ struct NotificationsView: View {
 
     enum Strings {
         static let title = NSLocalizedString("Notifications", comment: "Notifications section of My profile")
-        static let help = NSLocalizedString(
-            "Choose how to receive each notification: push on the mobile app (iOS, Android), email to the address of your profile.",
-            comment: "Notifications help"
-        )
         static let push = NSLocalizedString("Mobile app push", comment: "Push channel of the notifications")
         static let email = NSLocalizedString("Email", comment: "Email channel of the notifications")
         static let toggle = NSLocalizedString("%1$@: %2$@", comment: "Channel and kind of a notification switch")
@@ -86,18 +82,21 @@ struct NotificationsView: View {
     private var content: some View {
         if let settings = viewModel.settings {
             List {
+                // One line per kind, a button per channel; no legend: the icons and their
+                // accessibility labels name the channels, the unavailable ones are said below
                 Section {
-                    channelsNotice(settings)
-                } footer: {
-                    ProfileResultText(message: viewModel.error, failed: true)
-                }
-                if !availableChannels(settings).isEmpty {
-                    Section {
+                    if !availableChannels(settings).isEmpty {
                         ForEach(settings.kinds, id: \.self) { kind in
                             kindRow(kind, settings: settings)
                         }
-                    } footer: {
-                        if settings.kinds.contains(NotificationSettings.insight) { Text(Strings.insightHelp) }
+                    }
+                } footer: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ProfileResultText(message: viewModel.error, failed: true)
+                        ForEach(unavailableReasons(settings), id: \.self) { Text($0) }
+                        if !availableChannels(settings).isEmpty, settings.kinds.contains(NotificationSettings.insight) {
+                            Text(Strings.insightHelp)
+                        }
                     }
                 }
                 if settings.kinds.contains(NotificationSettings.expense) {
@@ -121,26 +120,9 @@ struct NotificationsView: View {
     }
 
     /// How the notifications are sent: each channel with its icon, and why it cannot be used, once for all the kinds.
-    private func channelsNotice(_ settings: NotificationSettings) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(Strings.help)
-                .font(Typography.footnote)
-            channelLegend(NotificationSettings.push, unavailable: settings.pushAvailable ? nil : Strings.pushUnavailable)
-            channelLegend(NotificationSettings.email, unavailable: emailUnavailable(settings))
-        }
-    }
-
-    private func channelLegend(_ channel: String, unavailable: String?) -> some View {
-        Label {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(channelName(channel)).font(Typography.footnote)
-                if let unavailable { Text(unavailable).font(Typography.caption).foregroundStyle(.secondary) }
-            }
-        } icon: {
-            Image(systemName: channelIcon(channel))
-                .foregroundStyle(unavailable == nil ? Color.accentColor : .secondary)
-        }
-        .accessibilityElement(children: .combine)
+    /// Why a channel cannot be used, for each one the server cannot send on.
+    private func unavailableReasons(_ settings: NotificationSettings) -> [String] {
+        [settings.pushAvailable ? nil : Strings.pushUnavailable, emailUnavailable(settings)].compactMap { $0 }
     }
 
     private func emailUnavailable(_ settings: NotificationSettings) -> String? {

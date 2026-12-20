@@ -41,13 +41,13 @@ final class LoginViewModel: ObservableObject {
     @Published private(set) var pendingServerLink: ServerLink?
 
     /// Whether biometric authentication is enabled by the user.
-    @AppStorage("biometricAuthEnabled") var isBiometricEnabled = false
+    @AppStorage(Keys.biometricEnabled) var isBiometricEnabled = false
 
     // MARK: - Properties
 
     private let networkService: CarbureNetworkService
-    private let keychainService = KeychainService.shared
-    private let biometricService = BiometricAuthService.shared
+    private let keychainService: KeychainService
+    private let biometricService: any BiometricAuthenticating
     /// Store holding the server URL and the last username.
     /// Injectable so tests run against their own suite instead of whatever the app
     /// happens to have persisted on the device.
@@ -57,6 +57,7 @@ final class LoginViewModel: ObservableObject {
 
     private enum Keys {
         static let savedUsername = "savedUsername"
+        static let biometricEnabled = "biometricAuthEnabled"
     }
 
     private enum Mfa {
@@ -126,9 +127,19 @@ final class LoginViewModel: ObservableObject {
     ///   - defaults: Store of the server URL and the last username.
     ///   - networkService: The shared service in the app, one answered by a stubbed
     ///     server in the tests.
-    init(defaults: UserDefaults = .standard, networkService: CarbureNetworkService = .shared) {
+    ///   - keychainService: Store of the credentials of the biometric login.
+    ///   - biometricService: Face ID or Touch ID of the device.
+    init(
+        defaults: UserDefaults = .standard,
+        networkService: CarbureNetworkService = .shared,
+        keychainService: KeychainService = .shared,
+        biometricService: any BiometricAuthenticating = BiometricAuthService.shared
+    ) {
         self.defaults = defaults
         self.networkService = networkService
+        self.keychainService = keychainService
+        self.biometricService = biometricService
+        _isBiometricEnabled = AppStorage(wrappedValue: false, Keys.biometricEnabled, store: defaults)
         loadServerURL()
         loadUsername()
         isAuthenticated = networkService.isAuthenticated

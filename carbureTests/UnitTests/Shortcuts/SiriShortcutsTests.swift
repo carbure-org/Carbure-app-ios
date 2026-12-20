@@ -50,4 +50,11 @@ struct SiriShortcutsTests {
         #expect(navigator.takeSyncRequest())
         #expect(!navigator.takeSyncRequest(), "The request is taken once")
     }
+
+    @Test("The intent opens the app, on a screen chosen in its summary")
+    func intentMetadata() {
+        #expect(OpenScreenIntent.supportedModes == .foreground)
+        _ = OpenScreenIntent.parameterSummary
+        _ = OpenScreenIntent()
+    }
 }

@@ -37,8 +37,16 @@ final class SettingViewModel: ObservableObject {
 
     // MARK: - Properties
 
-    private let networkService = CarbureNetworkService.shared
+    private let networkService: CarbureNetworkService
     private let deviceService = DeviceService.shared
+
+    // MARK: - Initialization
+
+    /// - Parameter networkService: The shared service in the app, one answered by a
+    ///   stubbed server in the tests.
+    init(networkService: CarbureNetworkService = .shared) {
+        self.networkService = networkService
+    }
 
     // MARK: - Constants
 

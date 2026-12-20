@@ -140,7 +140,8 @@ request et sur `main` :
 
 - tests unitaires sur le simulateur, avec la couverture de la logique dans le résumé du
   run (ViewModels, données, réseau, services et modèles, comme l'app Android ; les vues
-  SwiftUI n'y entrent pas, voir [scripts/coverage.py](scripts/coverage.py)) ;
+  SwiftUI n'y entrent pas, voir [scripts/coverage.py](scripts/coverage.py)) ; la CI
+  échoue sous 90 % ;
 - compilation Release pour les appareils (arm64e, non signée), qui révèle les erreurs que
   le simulateur ne montre pas ;
 - actions épinglées par SHA et mises à jour par Dependabot.

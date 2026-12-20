@@ -9,7 +9,7 @@ import Foundation
 import LocalAuthentication
 
 /// Service for handling biometric authentication (Face ID / Touch ID).
-final class BiometricAuthService: @unchecked Sendable {
+final class BiometricAuthService: BiometricAuthenticating, @unchecked Sendable {
 
     // MARK: - Types
 
@@ -146,4 +146,13 @@ final class BiometricAuthService: @unchecked Sendable {
             return .unknown(error)
         }
     }
+}
+
+// MARK: - Biometric Authenticating
+
+/// Biometric authentication of the device, replaced by a fake one in the tests.
+protocol BiometricAuthenticating: Sendable {
+    var biometricType: BiometricAuthService.BiometricType { get }
+    var isBiometricAvailable: Bool { get }
+    func authenticate(reason: String) async throws -> Bool
 }

@@ -25,9 +25,18 @@ final class KeychainService: @unchecked Sendable {
         static let deviceTokenAccount = "carbure_device_token"
     }
 
+    // MARK: - Properties
+
+    /// Keychain service of the items: the app's own, or one of a test.
+    private let service: String
+
     // MARK: - Initialization
 
-    private init() {}
+    /// - Parameter service: Keychain service of the items; tests use their own so that
+    ///   they never touch the credentials of the app.
+    init(service: String = Keys.service) {
+        self.service = service
+    }
 
     // MARK: - Public Methods
 
@@ -95,7 +104,7 @@ final class KeychainService: @unchecked Sendable {
 
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Keys.service,
+            kSecAttrService as String: service,
             kSecAttrAccount as String: key,
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
@@ -108,7 +117,7 @@ final class KeychainService: @unchecked Sendable {
     private func retrieve(key: String) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Keys.service,
+            kSecAttrService as String: service,
             kSecAttrAccount as String: key,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
@@ -129,7 +138,7 @@ final class KeychainService: @unchecked Sendable {
     private func delete(key: String) {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Keys.service,
+            kSecAttrService as String: service,
             kSecAttrAccount as String: key
         ]
 

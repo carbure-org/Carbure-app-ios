@@ -1,0 +1,257 @@
+# Release of a tag vX.Y.Z: unit tests, build signed for the App Store, upload to TestFlight,
+# then the GitHub release. By hand (workflow_dispatch): the same signed build, validated by
+# Apple but not uploaded. The submission to the App Store stays manual (App Store Connect).
+# Secrets:
+# - IOS_DISTRIBUTION_CERTIFICATE_BASE64 (the Apple Distribution certificate and its private
+#   key, .p12 in base64), IOS_DISTRIBUTION_CERTIFICATE_PASSWORD (password of the .p12);
+# - IOS_PROVISIONING_PROFILE_BASE64 (App Store Connect profile of org.carbure.app, created by
+#   hand with this certificate, .mobileprovision in base64; it expires after one year);
+# - APP_STORE_CONNECT_KEY_BASE64 (team API key, role Developer, .p8 in base64),
+#   APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  SIMULATOR: platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2
+  BUNDLE_ID: org.carbure.app
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The tag is v<MARKETING_VERSION> of the app in the Xcode project, with three numbers:
+      # 1.15 is released as v1.15.0
+      - name: Version
+        id: version
+        run: |
+          name="$(python3 - <<'PYTHON'
+          import re
+          project = open("carbure.xcodeproj/project.pbxproj").read()
+          settings = re.findall(r"buildSettings = \{(.*?)\n\t\t\t\};", project, re.S)
+          versions = {
+              re.search(r"MARKETING_VERSION = ([\d.]+);", block).group(1)
+              for block in settings
+              if "PRODUCT_BUNDLE_IDENTIFIER = org.carbure.app;" in block
+          }
+          if len(versions) != 1:
+              raise SystemExit(f"::error::One MARKETING_VERSION expected for the app, found: {sorted(versions)}")
+          numbers = versions.pop().split(".")
+          print(".".join(numbers + ["0"] * (3 - len(numbers))))
+          PYTHON
+          )" || { echo "$name"; exit 1; }
+          case "$GITHUB_REF" in
+            refs/tags/v*)
+              if [ "$GITHUB_REF_NAME" != "v$name" ]; then
+                echo "::error::The tag $GITHUB_REF_NAME is not v$name, the MARKETING_VERSION of the Xcode project"
+                exit 1
+              fi ;;
+          esac
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+  # A tag can be pushed on any commit: nothing is published unless its tests pass
+  test:
+    name: Unit tests
+    needs: version
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Unit tests
+        run: >
+          xcodebuild test -project carbure.xcodeproj -scheme carbure
+          -destination "$SIMULATOR" -enableCodeCoverage YES -skip-testing:carbureUITests
+          -resultBundlePath TestResults.xcresult -quiet
+
+      - name: Coverage of the logic
+        run: scripts/coverage.py TestResults.xcresult --minimum 90 >> "$GITHUB_STEP_SUMMARY"
+
+  testflight:
+    name: Signed build and TestFlight
+    needs: [version, test]
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      VERSION_NAME: ${{ needs.version.outputs.name }}
+      # Apple refuses a build number already used for the version: the number of the run,
+      # then the attempt, always go up
+      BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Signing certificate and profile
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          for name in CERTIFICATE_BASE64 CERTIFICATE_PASSWORD PROFILE_BASE64; do
+            if [ -z "${!name}" ]; then
+              echo "::error::No secret for $name (see the top of release.yml): the app would not be signed"
+              exit 1
+            fi
+          done
+
+          # A keychain of the run only, with a random password
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          keychain_password="$(openssl rand -hex 24)"
+          echo "$CERTIFICATE_BASE64" | base64 -d > "$RUNNER_TEMP/distribution.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/distribution.p12" -k "$keychain" -f pkcs12 \
+            -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/distribution.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          security find-identity -v -p codesigning "$keychain" | grep -q "Apple Distribution" \
+            || { echo "::error::The .p12 has no valid Apple Distribution certificate with its private key"; exit 1; }
+
+          profile="$RUNNER_TEMP/release.mobileprovision"
+          echo "$PROFILE_BASE64" | base64 -d > "$profile"
+          security cms -D -i "$profile" > "$RUNNER_TEMP/profile.plist"
+          value() { /usr/libexec/PlistBuddy -c "Print :$1" "$RUNNER_TEMP/profile.plist"; }
+          team="$(value TeamIdentifier:0)"
+          if [ "$(value Entitlements:application-identifier)" != "$team.$BUNDLE_ID" ]; then
+            echo "::error::The provisioning profile is not the one of $BUNDLE_ID"
+            exit 1
+          fi
+          profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$profiles"
+          mv "$profile" "$profiles/$(value UUID).mobileprovision"
+          {
+            echo "TEAM_ID=$team"
+            echo "PROFILE_UUID=$(value UUID)"
+            echo "PROFILE_FILE=$profiles/$(value UUID).mobileprovision"
+          } >> "$GITHUB_ENV"
+
+      - name: Archive
+        run: |
+          # Push notifications: the repository has the sandbox of APNs, for the app run from
+          # Xcode; TestFlight and the App Store use the production
+          /usr/libexec/PlistBuddy -c "Set :aps-environment production" carbure/carbure.entitlements
+          xcodebuild archive -project carbure.xcodeproj -scheme carbure -configuration Release \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/carbure.xcarchive" -quiet \
+            MARKETING_VERSION="$VERSION_NAME" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            DEVELOPMENT_TEAM="$TEAM_ID" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID"
+
+      - name: Export the IPA
+        run: |
+          options="$RUNNER_TEMP/export.plist"
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string export "$options"
+          plutil -insert teamID -string "$TEAM_ID" "$options"
+          plutil -insert signingStyle -string manual "$options"
+          plutil -insert signingCertificate -string "Apple Distribution" "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
+          plutil -insert uploadSymbols -bool YES "$options"
+          plutil -insert provisioningProfiles -dictionary "$options"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:$BUNDLE_ID string $PROFILE_UUID" "$options"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/carbure.xcarchive" \
+            -exportOptionsPlist "$options" -exportPath "$RUNNER_TEMP/export"
+          mv "$RUNNER_TEMP"/export/*.ipa "carbure-$VERSION_NAME.ipa"
+
+      - name: Check the signature
+        run: |
+          unzip -q "carbure-$VERSION_NAME.ipa" -d "$RUNNER_TEMP/ipa"
+          app="$RUNNER_TEMP/ipa/Payload/carbure.app"
+          codesign --verify --strict --verbose=2 "$app"
+          codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/entitlements.plist"
+          entitlement() { /usr/libexec/PlistBuddy -c "Print :$1" "$RUNNER_TEMP/entitlements.plist"; }
+          [ "$(entitlement aps-environment)" = production ] \
+            || { echo "::error::The app is not signed for the production of APNs: no push notification"; exit 1; }
+          entitlement com.apple.developer.associated-domains | grep -q "applinks:carbure.org" \
+            || { echo "::error::The app is signed without its associated domains: no Universal Links"; exit 1; }
+          info() { plutil -extract "$1" raw "$app/Info.plist"; }
+          echo "Carbure $(info CFBundleShortVersionString) ($(info CFBundleVersion))" | tee -a "$GITHUB_STEP_SUMMARY"
+          shasum -a 256 "carbure-$VERSION_NAME.ipa" > "carbure-$VERSION_NAME.ipa.sha256"
+          ditto -c -k --keepParent "$RUNNER_TEMP/carbure.xcarchive/dSYMs" "carbure-$VERSION_NAME.dSYM.zip"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: carbure-${{ env.VERSION_NAME }}-${{ env.BUILD_NUMBER }}
+          path: carbure-*
+          if-no-files-found: error
+
+      - name: App Store Connect key
+        env:
+          KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_BASE64 }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          for name in KEY_BASE64 KEY_ID ISSUER_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::No secret APP_STORE_CONNECT_$name: the app cannot be sent to Apple"
+              exit 1
+            fi
+          done
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          echo "$KEY_BASE64" | base64 -d > "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8"
+
+      - name: Validation by Apple
+        env:
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: xcrun altool --validate-app "carbure-$VERSION_NAME.ipa" --api-key "$KEY_ID" --api-issuer "$ISSUER_ID"
+
+      - name: Upload to TestFlight
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: xcrun altool --upload-package "carbure-$VERSION_NAME.ipa" --wait --api-key "$KEY_ID" --api-issuer "$ISSUER_ID"
+
+      - name: Remove the keys
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/release.keychain-db" || true
+          rm -rf "$RUNNER_TEMP/private_keys" "$RUNNER_TEMP/distribution.p12"
+          [ -z "$PROFILE_FILE" ] || rm -f "$PROFILE_FILE"
+
+  release:
+    name: GitHub release
+    needs: [version, testflight]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # No file attached: an IPA signed for the App Store only installs from TestFlight or
+      # the App Store
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          --title "Carbure iOS $VERSION_NAME"

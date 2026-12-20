@@ -34,18 +34,11 @@ struct LoginView: View {
     }
 
     private enum Layout {
-        static let appIconSize: CGFloat = 80
-        static let appIconCornerRadius: CGFloat = 18
-        static let appIconShadowOpacity: Double = 0.2
-        static let appIconShadowRadius: CGFloat = 10
-        static let appIconShadowY: CGFloat = 5
         static let biometricIconSize: CGFloat = 32
         static let fieldSpacing: CGFloat = 16
         static let fieldPadding: CGFloat = 16
         static let fieldLabelSpacing: CGFloat = 6
         static let cornerRadius: CGFloat = 12
-        static let buttonHeight: CGFloat = 50
-        static let buttonContentSpacing: CGFloat = 8
         static let buttonTopPadding: CGFloat = 8
         static let biometricButtonSize: CGFloat = 60
         static let biometricButtonOpacity: Double = 0.8
@@ -61,35 +54,17 @@ struct LoginView: View {
         static let formTopPadding: CGFloat = 40
         static let bottomSpacerMinLength: CGFloat = 40
         static let horizontalPadding: CGFloat = 24
-        static let gradientMiddleOpacity: Double = 0.8
-        static let headerSpacing: CGFloat = 16
-        static let titleSpacing: CGFloat = 8
-        static let subtitleOpacity: Double = 0.9
-        static let formPadding: CGFloat = 24
-        static let formCornerRadius: CGFloat = 24
-        static let formShadowOpacity: Double = 0.1
-        static let formShadowRadius: CGFloat = 20
-        static let formShadowY: CGFloat = 10
         /// The screen ignores the safe area (the reported bottom inset is 0), so this
         /// keeps the button clear of the home indicator on its own.
         static let demoBottomPadding: CGFloat = 48
-        static let demoHorizontalPadding: CGFloat = 14
-        static let demoVerticalPadding: CGFloat = 8
-        static let demoBackgroundOpacity: Double = 0.12
-        static let installHelpSpacing: CGFloat = 4
         static let settingsButtonSize: CGFloat = 44
         static let settingsButtonPadding: CGFloat = 12
         static let serverButtonSpacing: CGFloat = 12
-        static let serverStatusSpacing: CGFloat = 6
     }
 
     private enum Strings {
         static let appName = NSLocalizedString("Carbure", comment: "App name")
-        static let welcome = NSLocalizedString("Welcome", comment: "Welcome title")
         static let subtitle = NSLocalizedString("Sign in to access your finances", comment: "Login subtitle")
-        static let serverURL = NSLocalizedString("Server URL", comment: "Server URL field label")
-        static let serverPlaceholder = NSLocalizedString("https://api.example.com/", comment: "Server URL placeholder")
-        static let serverURLHint = NSLocalizedString("Enter the URL of your Carbure API server", comment: "Server URL field accessibility hint")
         static let username = NSLocalizedString("Username", comment: "Username field label")
         static let usernamePlaceholder = NSLocalizedString("Enter your username", comment: "Username placeholder")
         static let password = NSLocalizedString("Password", comment: "Password field label")
@@ -100,8 +75,6 @@ struct LoginView: View {
         static let orUse = NSLocalizedString("or use", comment: "Biometric separator text")
         static let biometricHint = NSLocalizedString("Use Face ID or Touch ID to quickly sign in to Carbure", comment: "Biometric auth description")
         static let dismissError = NSLocalizedString("OK", comment: "Error alert dismiss button")
-        static let tryDemo = NSLocalizedString("Try the demo", comment: "Demo mode button")
-        static let tryDemoHint = NSLocalizedString("Opens the app with sample data", comment: "Demo mode button accessibility hint")
         static let serverSettings = NSLocalizedString("Server settings", comment: "Login gear button showing the server URL field")
         static let serverSettingsHint = NSLocalizedString("Shows the server URL instead of the username and password", comment: "Login gear button accessibility hint")
         static let testServer = NSLocalizedString("Test", comment: "Button checking that the server URL answers")
@@ -109,13 +82,6 @@ struct LoginView: View {
         static let testingServer = NSLocalizedString("Testing...", comment: "Server test in progress")
         static let serverDone = NSLocalizedString("OK", comment: "Button going back from the server URL to the login form")
         static let serverDoneHint = NSLocalizedString("Goes back to the username and password", comment: "Server OK button accessibility hint")
-        static let serverReachable = NSLocalizedString("Server reachable", comment: "Server test succeeded")
-        static let serverReachableVersion = NSLocalizedString("Server reachable (version %@)", comment: "Server test succeeded, with the server version")
-        static let serverUnreachable = NSLocalizedString("Unable to reach the server. Please check the URL", comment: "Server test failed")
-        static let serverRequired = NSLocalizedString("Carbure needs your own server, installed by you or someone close to you.", comment: "Login footer explaining that the app needs a Carbure server")
-        static let installServer = NSLocalizedString("How to install a server", comment: "Link to the installation page of carbure.org")
-        static let installServerHint = NSLocalizedString("Opens the installation guide on carbure.org", comment: "Install server link accessibility hint")
-        static let serverUpdateRequired = NSLocalizedString("This server needs a newer version of Carbure. Please update the app", comment: "App update required error")
     }
 
     // MARK: - Computed Properties
@@ -145,7 +111,7 @@ struct LoginView: View {
         GeometryReader { geometry in
             scrollContent(in: geometry)
         }
-        .background(backgroundGradient)
+        .background(LoginBackground())
         .ignoresSafeArea()
         .overlay(alignment: .topTrailing) { serverSettingsButton.padding(.trailing, Layout.settingsButtonPadding) }
         .sheet(isPresented: mfaPresented) { mfaSheet }
@@ -163,7 +129,7 @@ struct LoginView: View {
     private func scrollContent(in geometry: GeometryProxy) -> some View {
         ScrollView {
             VStack(spacing: 0) {
-                headerSection
+                LoginHeader(subtitle: Strings.subtitle)
                     .padding(.top, geometry.safeAreaInsets.top + Layout.topPadding)
 
                 formSection
@@ -177,7 +143,10 @@ struct LoginView: View {
                 Spacer(minLength: Layout.bottomSpacerMinLength)
 
                 // Kept at the bottom and small: the sign-in form is the main path.
-                demoSection
+                DemoButton(isDisabled: viewModel.isLoading) {
+                    focusedField = nil
+                    Task { await viewModel.startDemo() }
+                }
                     .padding(.bottom, Layout.demoBottomPadding)
             }
             .padding(.horizontal, Layout.horizontalPadding)
@@ -193,54 +162,6 @@ struct LoginView: View {
         }
     }
 
-    private var backgroundGradient: some View {
-        LinearGradient(
-            colors: [Color.pink, Color.pink.opacity(Layout.gradientMiddleOpacity), Color(.systemBackground)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-    }
-
-    private var headerSection: some View {
-        VStack(spacing: Layout.headerSpacing) {
-            appIconView
-
-            VStack(spacing: Layout.titleSpacing) {
-                Text(Strings.welcome)
-                    .font(Typography.largeTitle)
-                    .fontWeight(.bold)
-                    .foregroundStyle(.white)
-
-                Text(Strings.subtitle)
-                    .font(Typography.subheadline)
-                    .foregroundStyle(.white.opacity(Layout.subtitleOpacity))
-                    // Longer translations wrap: keep the lines centred under the title
-                    .multilineTextAlignment(.center)
-            }
-        }
-    }
-
-    private var appIconView: some View {
-        Group {
-            if let uiImage = UIImage(named: AppData.icon()) {
-                Image(uiImage: uiImage)
-                    .resizable()
-            } else {
-                Image(systemName: "app.fill")
-                    .resizable()
-                    .foregroundStyle(.white)
-            }
-        }
-        .frame(width: Layout.appIconSize, height: Layout.appIconSize)
-        .clipShape(RoundedRectangle(cornerRadius: Layout.appIconCornerRadius))
-        .shadow(
-            color: .black.opacity(Layout.appIconShadowOpacity),
-            radius: Layout.appIconShadowRadius,
-            x: 0,
-            y: Layout.appIconShadowY
-        )
-    }
-
     private var formSection: some View {
         VStack(spacing: Layout.fieldSpacing) {
             if isServerSettingsVisible {
@@ -253,17 +174,7 @@ struct LoginView: View {
                     .padding(.top, Layout.buttonTopPadding)
             }
         }
-        .padding(Layout.formPadding)
-        .background(
-            RoundedRectangle(cornerRadius: Layout.formCornerRadius)
-                .fill(.ultraThinMaterial)
-                .shadow(
-                    color: .black.opacity(Layout.formShadowOpacity),
-                    radius: Layout.formShadowRadius,
-                    x: 0,
-                    y: Layout.formShadowY
-                )
-        )
+        .loginCard()
     }
 
     private var credentialsBlock: some View {
@@ -285,7 +196,7 @@ struct LoginView: View {
 
     private var usernameField: some View {
         VStack(alignment: .leading, spacing: Layout.fieldLabelSpacing) {
-            fieldLabel(Strings.username, icon: "person.fill")
+            LoginFieldLabel(text: Strings.username, icon: "person.fill")
 
             TextField(Strings.usernamePlaceholder, text: $viewModel.username)
                 .textFieldStyle(.plain)
@@ -302,7 +213,7 @@ struct LoginView: View {
 
     private var passwordField: some View {
         VStack(alignment: .leading, spacing: Layout.fieldLabelSpacing) {
-            fieldLabel(Strings.password, icon: "lock.fill")
+            LoginFieldLabel(text: Strings.password, icon: "lock.fill")
 
             SecureField(Strings.passwordPlaceholder, text: $viewModel.password)
                 .textFieldStyle(.plain)
@@ -340,9 +251,10 @@ struct LoginView: View {
 
     private var serverSettingsBlock: some View {
         VStack(spacing: Layout.fieldSpacing) {
-            serverURLField
+            ServerURLField(url: $viewModel.serverURL) { Task { await viewModel.testServer() } }
+                .focused($focusedField, equals: .serverURL)
 
-            serverCheckStatus
+            ServerCheckStatus(check: viewModel.serverCheck)
 
             HStack(spacing: Layout.serverButtonSpacing) {
                 testServerButton
@@ -350,60 +262,8 @@ struct LoginView: View {
             }
             .padding(.top, Layout.buttonTopPadding)
 
-            installHelpSection
+            InstallationHelp()
         }
-    }
-
-    private var serverURLField: some View {
-        fieldContainer {
-            VStack(alignment: .leading, spacing: Layout.fieldLabelSpacing) {
-                fieldLabel(Strings.serverURL, icon: "server.rack")
-
-                TextField(Strings.serverPlaceholder, text: $viewModel.serverURL)
-                    .textFieldStyle(.plain)
-                    .autocapitalization(.none)
-                    .autocorrectionDisabled()
-                    .keyboardType(.URL)
-                    .textContentType(.URL)
-                    .focused($focusedField, equals: .serverURL)
-                    .submitLabel(.done)
-                    .onSubmit { Task { await viewModel.testServer() } }
-                    .accessibilityLabel(Strings.serverURL)
-                    .accessibilityHint(Strings.serverURLHint)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var serverCheckStatus: some View {
-        switch viewModel.serverCheck {
-        case .idle, .checking:
-            EmptyView()
-        case .reachable(let version):
-            serverStatusLabel(
-                version.isEmpty ? Strings.serverReachable : String(format: Strings.serverReachableVersion, version),
-                icon: "checkmark.circle.fill",
-                color: .green
-            )
-        case .updateRequired:
-            serverStatusLabel(Strings.serverUpdateRequired, icon: "exclamationmark.triangle.fill", color: .orange)
-        case .serverTooOld:
-            serverStatusLabel(LoginError.serverTooOld.errorDescription ?? "", icon: "exclamationmark.triangle.fill", color: .orange)
-        case .unreachable:
-            serverStatusLabel(Strings.serverUnreachable, icon: "xmark.circle.fill", color: .red)
-        }
-    }
-
-    private func serverStatusLabel(_ text: String, icon: String, color: Color) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Layout.serverStatusSpacing) {
-            Image(systemName: icon)
-                .foregroundStyle(color)
-            Text(text)
-                .foregroundStyle(.primary)
-            Spacer(minLength: 0)
-        }
-        .font(Typography.caption)
-        .accessibilityElement(children: .combine)
     }
 
     private var testServerButton: some View {
@@ -411,7 +271,7 @@ struct LoginView: View {
             focusedField = nil
             Task { await viewModel.testServer() }
         } label: {
-            actionButtonLabel(
+            LoginActionLabel(
                 foreground: viewModel.isServerURLValid ? Color.pink : Color.gray,
                 fill: Color(.systemBackground)
             ) {
@@ -434,7 +294,7 @@ struct LoginView: View {
         Button {
             closeServerSettings()
         } label: {
-            actionButtonLabel(
+            LoginActionLabel(
                 foreground: .white,
                 fill: viewModel.isServerURLValid ? Color.pink : Color.gray
             ) {
@@ -452,7 +312,7 @@ struct LoginView: View {
             focusedField = nil
             Task { await viewModel.login() }
         } label: {
-            actionButtonLabel(
+            LoginActionLabel(
                 foreground: .white,
                 fill: viewModel.isFormValid ? Color.pink : Color.gray
             ) {
@@ -470,91 +330,6 @@ struct LoginView: View {
         .animation(.easeInOut(duration: Timing.validityAnimation), value: viewModel.isFormValid)
         .accessibilityLabel(viewModel.isLoading ? Strings.loggingIn : Strings.login)
         .accessibilityHint(Strings.loginHint)
-    }
-
-    /// Full-width rounded label shared by the sign-in, test and OK buttons.
-    private func actionButtonLabel<Content: View>(
-        foreground: Color,
-        fill: Color,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        HStack(spacing: Layout.buttonContentSpacing) {
-            content()
-        }
-        .font(Typography.headline)
-        .foregroundStyle(foreground)
-        .frame(maxWidth: .infinity)
-        .frame(height: Layout.buttonHeight)
-        .background(
-            RoundedRectangle(cornerRadius: Layout.cornerRadius)
-                .fill(fill)
-        )
-    }
-
-    private func fieldContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content()
-            .padding(Layout.fieldPadding)
-            .background(
-                RoundedRectangle(cornerRadius: Layout.cornerRadius)
-                    .fill(Color(.systemBackground))
-            )
-    }
-
-    private func fieldLabel(_ text: String, icon: String) -> some View {
-        Label(text, systemImage: icon)
-            .font(Typography.caption)
-            .fontWeight(.medium)
-            .foregroundStyle(.secondary)
-    }
-
-    /// A small tinted capsule at the bottom of the screen, where the gradient has
-    /// reached the system background, so pink text stays readable.
-    private var demoSection: some View {
-        Button {
-            focusedField = nil
-            Task { await viewModel.startDemo() }
-        } label: {
-            Label(Strings.tryDemo, systemImage: "play.circle.fill")
-                // Bold: pink on its light tint reaches the 3:1 contrast of large text.
-                .font(Typography.label.weight(.bold))
-                .foregroundStyle(Color.pink)
-                .padding(.horizontal, Layout.demoHorizontalPadding)
-                .padding(.vertical, Layout.demoVerticalPadding)
-                .background(Capsule().fill(Color.pink.opacity(Layout.demoBackgroundOpacity)))
-        }
-        .buttonStyle(.plain)
-        .disabled(viewModel.isLoading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Strings.tryDemo)
-        .accessibilityHint(Strings.tryDemoHint)
-        .accessibilityAddTraits(.isButton)
-    }
-
-    /// Under the server URL: tells the many users without a server that the app needs
-    /// one, and how to install it.
-    private var installHelpSection: some View {
-        VStack(spacing: Layout.installHelpSpacing) {
-            Text(Strings.serverRequired)
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.center)
-
-            Link(destination: CarbureWebsite.url(of: .installation)) {
-                // Small pink text lacks contrast on the translucent form: only the icon
-                // is pink, the underlined text keeps the primary colour.
-                Label {
-                    Text(Strings.installServer)
-                        .fontWeight(.semibold)
-                        .underline()
-                } icon: {
-                    Image(systemName: "arrow.up.right.square")
-                        .foregroundStyle(Color.pink)
-                }
-            }
-            .tint(.primary)
-            .accessibilityLabel(Strings.installServer)
-            .accessibilityHint(Strings.installServerHint)
-        }
-        .font(Typography.caption)
     }
 
     private var biometricSection: some View {

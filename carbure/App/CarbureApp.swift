@@ -11,7 +11,7 @@ import SwiftUI
 /// Entry point of the Carbure application.
 ///
 /// Responsibilities:
-/// - Show login screen if user is not authenticated.
+/// - Ask for the server at the first launch, then show login screen if user is not authenticated.
 /// - Inject shared ViewModels via `@EnvironmentObject`.
 /// - Provide the main scene (`WindowGroup`) and navigation root.
 struct CarbureApp: App {
@@ -71,8 +71,10 @@ struct CarbureApp: App {
     private var rootView: some View {
         if loginViewModel.isAuthenticated {
             SplashScreenView()
-        } else {
+        } else if loginViewModel.isServerConfigured {
             LoginView()
+        } else {
+            FirstLaunchView()
         }
     }
 }

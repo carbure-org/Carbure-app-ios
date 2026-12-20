@@ -54,6 +54,9 @@ struct SettingView: View {
         static let serverURLPlaceholder = NSLocalizedString("https://api.example.com/", comment: "Server URL placeholder")
         static let serverURLHint = NSLocalizedString("Enter the URL of your Carbure API server", comment: "Server URL field accessibility hint")
         static let serverDescription = NSLocalizedString("Enter the URL of your Carbure API server. Changes are saved automatically.", comment: "Server URL description")
+        static let testServer = NSLocalizedString("Test the connection", comment: "Button checking that the server works with the app")
+        static let testServerHint = NSLocalizedString("Checks that the server answers", comment: "Test server button accessibility hint")
+        static let testingServer = NSLocalizedString("Testing...", comment: "Server test in progress")
         static let invalidURL = NSLocalizedString("Please enter a valid URL", comment: "Invalid URL error message")
         static let saved = NSLocalizedString("Settings saved", comment: "Saved confirmation")
         static let resetTitle = NSLocalizedString("Reset", comment: "Reset section title")
@@ -177,6 +180,7 @@ struct SettingView: View {
                         .focused($isURLFieldFocused)
                         .onChange(of: editedURL) { _, newValue in
                             validateURL(newValue)
+                            viewModel.clearServerCheck()
                         }
                         .onSubmit {
                             saveIfValid()
@@ -192,6 +196,13 @@ struct SettingView: View {
                         .font(Typography.caption)
                         .foregroundStyle(.red)
                 }
+
+                InsecureServerWarning(url: editedURL)
+                ServerCheckStatus(check: viewModel.serverCheck)
+            }
+
+            if isValidURL && !editedURL.isEmpty {
+                testServerButton
             }
 
             // Save button
@@ -215,6 +226,33 @@ struct SettingView: View {
         } footer: {
             Text(Strings.serverDescription)
         }
+    }
+
+    private var testServerButton: some View {
+        let isChecking = viewModel.serverCheck == .checking
+        return Button {
+            isURLFieldFocused = false
+            Task { await viewModel.testServer(editedURL) }
+        } label: {
+            HStack(spacing: Layout.rowSpacing) {
+                Image(systemName: "network")
+                    .font(Typography.settingBody)
+                    .frame(width: Layout.iconWidth)
+
+                Text(isChecking ? Strings.testingServer : Strings.testServer)
+
+                Spacer()
+
+                if isChecking {
+                    ProgressView()
+                        .scaleEffect(Layout.progressScale)
+                }
+            }
+        }
+        .tint(.blue)
+        .disabled(isChecking)
+        .accessibilityLabel(isChecking ? Strings.testingServer : Strings.testServer)
+        .accessibilityHint(Strings.testServerHint)
     }
 
     private var currentServerSection: some View {

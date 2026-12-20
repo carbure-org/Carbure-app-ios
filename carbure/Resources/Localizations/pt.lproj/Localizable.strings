@@ -418,7 +418,6 @@
 "Checks that the server answers" = "Verifica se o servidor responde";
 "Testing..." = "A testar...";
 "Goes back to the username and password" = "Volta ao nome de utilizador e à palavra-passe";
-"Server reachable" = "Servidor acessível";
 "Server reachable (version %@)" = "Servidor acessível (versão %@)";
 "Unable to reach the server. Please check the URL" = "Não foi possível aceder ao servidor. Verifique o URL";
 
@@ -485,3 +484,10 @@
 
 /* Minimum server version */
 "This Carbure server is too old for the app. Ask its administrator to update it to version %@ or later" = "Este servidor Carbure é demasiado antigo para a app. Peça ao administrador para o atualizar para a versão %@ ou mais recente";
+
+/* First launch and server test */
+"Test the connection" = "Testar a ligação";
+"No Carbure server at this address. It usually ends with /api/" = "Nenhum servidor Carbure neste endereço. Normalmente termina em /api/";
+"The security certificate of the server is not valid" = "O certificado de segurança do servidor não é válido";
+"Connection not secured: passwords and banking data travel in clear text. Use HTTPS if the server can be reached from outside your local network." = "Ligação não segura: as palavras-passe e os dados bancários circulam sem cifra. Use HTTPS se o servidor for acessível fora da sua rede local.";
+"Carbure is self-hosted: your data stays on your own server. Enter its address to get started." = "O Carbure é auto-alojado: os seus dados ficam no seu próprio servidor. Introduza o endereço para começar.";

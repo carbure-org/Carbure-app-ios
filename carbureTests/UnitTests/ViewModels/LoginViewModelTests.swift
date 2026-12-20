@@ -264,8 +264,9 @@ final class LoginViewModelTests: XCTestCase {
     }
 
     func testServerCheck_UnreachableServerIsReported() async {
-        // The stubbed server answers 404 to any route it was not given
-        sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: StubServer().session))
+        let server = StubServer()
+        server.goOffline()
+        sut = makeSUT(server)
         sut.serverURL = Fixtures.productionServerURL
 
         await sut.testServer()

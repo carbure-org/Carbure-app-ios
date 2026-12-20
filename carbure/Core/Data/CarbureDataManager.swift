@@ -31,6 +31,8 @@ final class CarbureDataManager: ObservableObject {
     /// Budgets of the sub-categories of a single parent category.
     /// Kept apart from `budgets` so browsing a category never truncates the month list.
     @Published private(set) var subBudgets: [Budget] = []
+    /// Month without any budget, to which those of the previous month can be copied.
+    @Published private(set) var copyableMonth: Date?
     /// What the server says of itself, nil until it answered.
     @Published private(set) var server: ServerHealth?
     @Published private(set) var transactions: [Transaction] = []
@@ -110,13 +112,36 @@ final class CarbureDataManager: ObservableObject {
 
     func loadBudgets(for date: Date) async throws {
         lastLoads[.budgets] = { [weak self] in try await self?.loadBudgets(for: date) }
-        budgets = try await load(.budgets) { try await networkService.fetchBudgets(for: date) }
+        let (monthBudgets, canCopy) = try await load(.budgets) {
+            let fetched = try await networkService.fetchBudgets(for: date)
+            // The server only offers it for a month without any budget
+            let hasNone = !fetched.isEmpty && fetched.allSatisfy { $0.budget == 0 }
+            return (fetched, hasNone ? await canCopyBudgets(to: date) : false)
+        }
+        budgets = monthBudgets
+        copyableMonth = canCopy ? date : nil
     }
 
-    /// Load the budgets of the sub-categories of `category` into `subBudgets`.
+    /// False when the check failed, as on a server without the copy.
+    private func canCopyBudgets(to date: Date) async -> Bool {
+        do {
+            return try await networkService.canCopyBudgets(to: date)
+        } catch {
+            if !error.isCancellation {
+                Logger.data.notice("Copy of the budgets not checked: \(error.localizedDescription)")
+            }
+            return false
+        }
+    }
+
+    /// Load the budgets of the sub-categories of `category` into `subBudgets`, with the item
+    /// of the transactions put on `category` itself when the server has it.
     func loadSubBudgets(for date: Date, category: Int) async throws {
         lastLoads[.subBudgets] = { [weak self] in try await self?.loadSubBudgets(for: date, category: category) }
-        subBudgets = try await load(.subBudgets) { try await networkService.fetchBudgets(for: date, category: category) }
+        let own = server?.hasOwnTransactions == true
+        subBudgets = try await load(.subBudgets) {
+            try await networkService.fetchBudgets(for: date, category: category, own: own)
+        }
     }
 
     /// Load the transactions of the month and which of them are recurring.
@@ -183,9 +208,16 @@ final class CarbureDataManager: ObservableObject {
             try await networkService.createBudget(categoryId: categoryId, amount: amount, note: note, date: date)
         }
         try await loadBudgets(for: date)
-        if subBudgets.contains(where: { $0.id == categoryId }) {
+        if subBudgets.contains(where: { $0.id == categoryId && !$0.isOwn }) {
             try await lastLoads[.subBudgets]?()
         }
+    }
+
+    /// Copy the budgets of the previous month to the month of `date`, over those already set
+    /// with `overwrite`, then reload the budgets.
+    func copyBudgets(to date: Date, overwrite: Bool) async throws {
+        try await write("copy budgets") { try await networkService.copyBudgets(to: date, overwrite: overwrite) }
+        try await loadBudgets(for: date)
     }
 
     // MARK: - Changes on the Server
@@ -260,6 +292,7 @@ final class CarbureDataManager: ObservableObject {
         categories = []
         categoryLookup = [:]
         budgets = []
+        copyableMonth = nil
         subBudgets = []
         transactions = []
         recurringTransactionIds = []
@@ -320,8 +353,8 @@ final class CarbureDataManager: ObservableObject {
         }
     }
 
-    /// Apply the currency of the server (`GET /health`) and keep what it says of itself. A failed check keeps the saved one:
-    /// the amounts still show, in the currency of the last answer.
+    /// Apply the currency of the server (`GET /health`) and keep what it says of itself. A
+    /// failed check keeps the saved currency: the amounts still show, in the one of the last answer.
     private func refreshCurrency() async {
         do {
             let health = try await networkService.fetchHealth()

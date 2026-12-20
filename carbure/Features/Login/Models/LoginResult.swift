@@ -94,6 +94,8 @@ struct ServerHealth: Decodable {
     static let minimumServerVersion = "1.5.0"
     /// First version of the server with the note of the budgets.
     private static let budgetNotesVersion = "1.13.0"
+    /// First version of the server listing the transactions put on a parent category itself.
+    private static let ownTransactionsVersion = "1.13.0"
 
     // MARK: - Properties
 
@@ -131,6 +133,9 @@ struct ServerHealth: Decodable {
     /// Whether the server has the note of the budgets. An older one does not ignore a
     /// parameter it does not know: it refuses the request.
     var hasBudgetNotes: Bool { isAtLeast(Self.budgetNotesVersion) }
+
+    /// Whether the server can list, with the sub-budgets, the transactions put on the parent itself.
+    var hasOwnTransactions: Bool { isAtLeast(Self.ownTransactionsVersion) }
 
     /// A server run from its sources (`dev`, no number) is the latest; one without a version
     /// is the oldest.

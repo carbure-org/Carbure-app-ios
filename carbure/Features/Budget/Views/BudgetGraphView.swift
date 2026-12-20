@@ -149,7 +149,7 @@ struct BudgetGraphView: View {
 
             centerIcon
 
-            Text(category.name)
+            Text(BudgetViewModel.displayedName(of: budget, category: category))
                 .font(Typography.categoryName)
                 .foregroundColor(categoryColor)
 

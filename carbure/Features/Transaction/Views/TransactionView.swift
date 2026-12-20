@@ -16,6 +16,8 @@ struct TransactionView: View {
 
     @Binding var pointedFilter: Bool
     let categoryId: Int
+    /// Without the transactions of the sub-categories.
+    var ownOnly = false
     /// Set when the list is the sidebar of a split view (iPad): see `TransactionListView`.
     var selection: Binding<Int?>? = nil
     
@@ -41,13 +43,13 @@ struct TransactionView: View {
     var body: some View {
         content
             .onAppear {
-                transactionViewModel.selectedCategoryId = categoryId
+                transactionViewModel.select(categoryId: categoryId, ownOnly: ownOnly)
             }
             .onChange(of: pointedFilter) { _, value in
                 transactionViewModel.filterPointed = value
             }
             .onChange(of: categoryId) { _, newValue in
-                transactionViewModel.selectedCategoryId = newValue
+                transactionViewModel.select(categoryId: newValue, ownOnly: ownOnly)
             }
     }
     
@@ -70,6 +72,7 @@ struct TransactionView: View {
         TransactionListView(
             pointedFilter: $pointedFilter,
             categoryId: categoryId,
+            ownOnly: ownOnly,
             selection: selection
         )
         .environmentObject(transactionViewModel)

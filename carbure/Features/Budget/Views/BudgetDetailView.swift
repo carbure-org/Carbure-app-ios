@@ -10,7 +10,8 @@ import SwiftUI
 struct BudgetDetailView: View {
     // MARK: - Properties
 
-    /// Budget handed over by the presenting list: identifies which budget to show.
+    /// Budget handed over by the presenting list: identifies which budget to show, or the
+    /// transactions put on a parent category itself, which have no budget to edit.
     let selectedBudget: Budget
     @Binding var pointedFilter: Bool
     @Binding var date: Date
@@ -24,6 +25,8 @@ struct BudgetDetailView: View {
 
     @State private var showPopup = false
     @State private var graphExpanded = true
+    /// Month of the last `loadData()`.
+    @State private var loadedDate: Date?
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var userAccess = UserAccess.shared
 
@@ -74,7 +77,7 @@ struct BudgetDetailView: View {
     /// Live value for `selectedBudget`, refreshed on every reload.
     /// Falls back to the value we were handed while a reload is in flight.
     private var budget: Budget {
-        budgetViewModel.budget(for: selectedBudget.id) ?? selectedBudget
+        budgetViewModel.current(selectedBudget) ?? selectedBudget
     }
 
     private var category: Category {
@@ -86,22 +89,13 @@ struct BudgetDetailView: View {
     }
 
     private var hasSubcategories: Bool {
-        guard budget.id != 0 else { return false }
+        guard budget.id != 0, !selectedBudget.isOwn else { return false }
         return categoryViewModel.categories.contains { $0.parent_category == category.id }
     }
 
-    private var subBudgets: [Budget] {
-        budgetViewModel.subBudgets.filter { sub in
-            categoryViewModel.category(for: sub.id).parent_category == selectedBudget.id
-        }
-    }
-
-    private var sortedSubBudgets: [Budget] {
-        subBudgets.sorted { lhs, rhs in
-            if lhs.budget == 0 && rhs.budget != 0 { return false }
-            if lhs.budget != 0 && rhs.budget == 0 { return true }
-            return lhs.budget > rhs.budget
-        }
+    /// Whether the budget can be changed: not by a read-only member, and own transactions have none.
+    private var canEdit: Bool {
+        !userAccess.isReadOnly && !selectedBudget.isOwn
     }
 
     // MARK: - Body
@@ -151,11 +145,11 @@ struct BudgetDetailView: View {
                 toggleChevronInline
             }
             Spacer()
-            if userAccess.isReadOnly {
-                // Keeps the chevron centred without the editor of a read-only member
-                Color.clear.frame(width: Layout.buttonContainerSize, height: Layout.buttonContainerSize)
-            } else {
+            if canEdit {
                 gearButton
+            } else {
+                // Keeps the chevron centred without the editor
+                Color.clear.frame(width: Layout.buttonContainerSize, height: Layout.buttonContainerSize)
             }
         }
         .padding(Layout.headerPadding)
@@ -295,14 +289,14 @@ struct BudgetDetailView: View {
     }
 
     private var transactionView: some View {
-        TransactionView(pointedFilter: $pointedFilter, categoryId: budget.id)
+        TransactionView(pointedFilter: $pointedFilter, categoryId: budget.id, ownOnly: selectedBudget.isOwn)
             .environmentObject(transactionViewModel)
     }
 
     private var subBudgetsView: some View {
         ScrollView {
             LazyVStack(spacing: Layout.listSpacing) {
-                ForEach(sortedSubBudgets) { subBudget in
+                ForEach(budgetViewModel.sortedSubBudgets(of: selectedBudget.id)) { subBudget in
                     NavigationLink {
                         BudgetDetailView(
                             selectedBudget: subBudget,
@@ -337,9 +331,15 @@ struct BudgetDetailView: View {
         }
     }
 
+    /// Load the sub-budgets listed. The detail of one of them shows those already loaded, and
+    /// only loads them again once the month changed.
     private func loadData() async {
+        defer { loadedDate = date }
+        let parent = category.parent_category
         if hasSubcategories {
             await budgetViewModel.loadSubBudgets(for: date, category: selectedBudget.id)
+        } else if let loadedDate, loadedDate != date, selectedBudget.isOwn || parent != 0 {
+            await budgetViewModel.loadSubBudgets(for: date, category: selectedBudget.isOwn ? selectedBudget.id : parent)
         }
     }
 }

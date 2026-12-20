@@ -80,6 +80,12 @@
 "Without a set amount, the budget of the category is the sum of the budgets of its sub-categories." = "Without a set amount, the budget of the category is the sum of the budgets of its sub-categories.";
 "Sum of the budgets of the sub-categories" = "Sum of the budgets of the sub-categories";
 "No budget for this category" = "No budget for this category";
+"%@ (no sub-category)" = "%@ (no sub-category)";
+"Copy budgets from %@" = "Copy budgets from %@";
+"Copy the budgets" = "Copy the budgets";
+"Copies the budgets of %@ to the displayed month." = "Copies the budgets of %@ to the displayed month.";
+"Fill in only (keep the amounts already set)" = "Fill in only (keep the amounts already set)";
+"Overwrite the budgets of the displayed month" = "Overwrite the budgets of the displayed month";
 "Note" = "Note";
 "E.g. school canteen + holiday club" = "E.g. school canteen + holiday club";
 

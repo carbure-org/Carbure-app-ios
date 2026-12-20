@@ -16,6 +16,7 @@ struct BudgetListView: View {
     /// Budget line shown next to the list on iPad (regular width only).
     @Binding var selectedBudgetId: Int?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @ObservedObject private var userAccess = UserAccess.shared
 
     // MARK: - Constants
 
@@ -87,6 +88,9 @@ struct BudgetListView: View {
     private var budgetList: some View {
         ScrollView {
             LazyVStack(spacing: Layout.listSpacing) {
+                if budgetViewModel.canCopyPreviousMonth(to: date) && !userAccess.isReadOnly {
+                    BudgetCopyButton(date: date)
+                }
                 ForEach(sortedBudgets) { budget in
                     budgetRow(for: budget)
                 }

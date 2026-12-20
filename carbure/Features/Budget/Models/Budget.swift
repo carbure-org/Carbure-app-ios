@@ -36,6 +36,9 @@ struct Budget: Codable, Identifiable, Hashable {
     var children_budget: Double?
     /// Reminder of what the budget covers, nil without one (and before Carbure 1.13).
     var note: String?
+    /// True for the transactions put on a parent category itself rather than on one of its
+    /// sub-categories: no budget, and `id` is the one of the parent.
+    var own: Bool?
 
     // MARK: - Constants
 
@@ -55,6 +58,14 @@ struct Budget: Codable, Identifiable, Hashable {
         budget - consummed
     }
     
+    /// Whether this is the item of the transactions put on a parent category itself.
+    var isOwn: Bool { own == true }
+
+    /// Nothing spent this month on the parent category `parent` itself.
+    static func emptyOwn(of parent: Budget) -> Budget {
+        Budget(id: parent.id, name: parent.name, budget: 0, consummed: 0, progress: 0, type: parent.type, own: true)
+    }
+
     /// Whether `budget` is the sum of the budgets of the sub-categories, not an amount of its own.
     var isSumOfChildren: Bool {
         budget_mode == Constants.childrenMode

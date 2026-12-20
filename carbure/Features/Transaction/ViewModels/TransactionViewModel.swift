@@ -19,6 +19,8 @@ final class TransactionViewModel: ObservableObject {
     @Published var filterPointed = false
     /// Category whose transactions are shown, sub-categories included; `allCategories` for all.
     @Published var selectedCategoryId = TransactionViewModel.allCategories
+    /// With `selectedCategoryId`, not the transactions of its sub-categories.
+    @Published var ownOnly = false
     @Published private(set) var isLoading = false
     /// Error of the last load.
     @Published private(set) var error: Error?
@@ -46,14 +48,14 @@ final class TransactionViewModel: ObservableObject {
 
     var transactions: [Transaction] { dataManager.transactions }
 
-    /// Transactions of the selected category (and its sub-categories), without the
-    /// pointed ones when `filterPointed` is set.
+    /// Transactions of the selected category (and its sub-categories unless `ownOnly`),
+    /// without the pointed ones when `filterPointed` is set.
     var filteredTransactions: [Transaction] {
         transactions.filter { transaction in
             guard !filterPointed || !transaction.isPointed else { return false }
             guard selectedCategoryId != Self.allCategories,
                   transaction.category != selectedCategoryId else { return true }
-            return dataManager.category(for: transaction.category).parent_category == selectedCategoryId
+            return !ownOnly && dataManager.category(for: transaction.category).parent_category == selectedCategoryId
         }
     }
 
@@ -68,6 +70,12 @@ final class TransactionViewModel: ObservableObject {
     /// Whether the transaction belongs to a recurring series of the month.
     func isRecurring(_ transaction: Transaction) -> Bool {
         dataManager.recurringTransactionIds.contains(transaction.id)
+    }
+
+    /// Show the transactions of `categoryId`, those of its sub-categories too unless `ownOnly`.
+    func select(categoryId: Int, ownOnly: Bool) {
+        selectedCategoryId = categoryId
+        self.ownOnly = ownOnly
     }
 
     // MARK: - Loading

@@ -71,6 +71,7 @@ final class CarbureNetworkService: @unchecked Sendable {
         static let recurringTransactions = "transaction/recurring"
         static let categories = "category"
         static let budgets = "budget"
+        static let budgetCopy = "budget/copy"
         static let insights = "budget/insights"
         static let pointTransaction = "transaction/pointed"
         static let updateCategory = "transaction/category"
@@ -253,10 +254,32 @@ final class CarbureNetworkService: @unchecked Sendable {
     }
 
     /// Budgets of the month: of the top-level categories, or of the children of `category`.
-    func fetchBudgets(for date: Date, category: Int? = nil) async throws -> [Budget] {
+    /// With `own`, also an item for the transactions put on `category` itself, if any.
+    func fetchBudgets(for date: Date, category: Int? = nil, own: Bool = false) async throws -> [Budget] {
         var parameters = Self.monthParameters(of: date)
         parameters["category"] = category
+        if own { parameters["own"] = true }
         return try await get(Endpoints.budgets, parameters: parameters)
+    }
+
+    /// Whether the budgets of the previous month can be copied to the month of `date`
+    /// (Carbure ≥ 1.12).
+    func canCopyBudgets(to date: Date) async throws -> Bool {
+        let status: BudgetCopyStatus = try await get(Endpoints.budgetCopy, parameters: Self.monthParameters(of: date))
+        return status.copyable
+    }
+
+    /// Answer of `GET /budget/copy`.
+    private struct BudgetCopyStatus: Decodable {
+        let copyable: Bool
+    }
+
+    /// Copy the budgets of the previous month to the month of `date`; with `overwrite`,
+    /// over those already set.
+    func copyBudgets(to date: Date, overwrite: Bool) async throws {
+        var parameters = Self.monthParameters(of: date)
+        parameters["overwrite"] = overwrite
+        try await write(Endpoints.budgetCopy, method: .post, parameters: parameters)
     }
 
     /// Monthly totals of `months` months, the last one `offset` months before the current one.

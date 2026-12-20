@@ -61,7 +61,8 @@ struct BudgetCopyButton: View {
         }
         .buttonStyle(.bordered)
         .disabled(isCopying)
-        .confirmationDialog(Strings.title, isPresented: $isChoosing, titleVisibility: .visible) {
+        // An alert, not a confirmation dialog: on iPad the dialog is a narrow popover that cuts the long choices
+        .alert(Strings.title, isPresented: $isChoosing) {
             Button(Strings.missing) { copy(overwrite: false) }
             Button(Strings.overwrite, role: .destructive) { copy(overwrite: true) }
             Button(Strings.cancel, role: .cancel) {}

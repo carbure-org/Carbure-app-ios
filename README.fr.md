@@ -54,34 +54,34 @@ mêmes écrans.
 
 ## Fonctionnalités
 
-- **Connexion** à son serveur (adresse de l'API), avec **Face ID / Touch ID** (identifiants
+- 🔐 **Connexion** à son serveur (adresse de l'API), avec **Face ID / Touch ID** (identifiants
   dans le trousseau, limités à l'appareil), **double authentification** (code TOTP ou code
   de secours, enrôlement avec codes de secours) et **mode démo** sur
   [demo.carbure.org](https://demo.carbure.org/). Sous l'adresse du serveur, un lien vers
   [l'installation d'un serveur](https://carbure.org/installation/).
-- **Lien de connexion** (Universal Link `https://carbure.org/app/?server=…&user=…`, ou QR
+- 🔗 **Lien de connexion** (Universal Link `https://carbure.org/app/?server=…&user=…`, ou QR
   code scanné par l'appareil photo) : serveur et identifiant pré-remplis après confirmation.
-- **Contrôle de version** : avant chaque connexion, `GET /health` ; l'app refuse un serveur
+- 🛡️ **Contrôle de version** : avant chaque connexion, `GET /health` ; l'app refuse un serveur
   antérieur à la 1.5.0, ou qui exige une version plus récente de l'app
   (`min_mobile_version`).
-- **Transactions** du mois : catégorisation (arborescence des catégories), pointage, filtre
+- 💳 **Transactions** du mois : catégorisation (arborescence des catégories), pointage, filtre
   des transactions déjà pointées, badge sur les transactions récurrentes.
-- **Budgets** : progression par catégorie, anneau du budget consommé, sous-budgets,
+- 🎯 **Budgets** : progression par catégorie, anneau du budget consommé, sous-budgets,
   transactions de la catégorie, modification du montant du mois.
-- **Aperçus** : insights du serveur et graphique en carrés (dépensé, prévu, reste).
-- **Tendances** sur 24 mois (Swift Charts) : revenus, dépenses, solde, sélection d'un mois,
+- 📊 **Aperçus** : insights du serveur et graphique en carrés (dépensé, prévu, reste).
+- 📈 **Tendances** sur 24 mois (Swift Charts) : revenus, dépenses, solde, sélection d'un mois,
   synthèse (moyennes, solde cumulé, mois en dépassement).
-- **Synchronisation bancaire** avec journal en direct (SSE).
-- **Réglages** : serveur, thème système / clair / sombre (enregistré dans le profil),
+- 🔄 **Synchronisation bancaire** avec journal en direct (SSE).
+- ⚙️ **Réglages** : serveur, thème système / clair / sombre (enregistré dans le profil),
   biométrie, notification push de test.
-- **Notifications push** (APNs) : synchronisation, dépense importante, règle surveillée,
+- 🔔 **Notifications push** (APNs) : synchronisation, dépense importante, règle surveillée,
   budget atteint ; badge = transactions à vérifier.
-- **Raccourcis Siri** : ouvrir un écran de l'app (transactions, transactions à
+- 🗣️ **Raccourcis Siri** : ouvrir un écran de l'app (transactions, transactions à
   pointer, budgets, aperçus, tendances, synchronisation) à la voix ou depuis l'app Raccourcis.
-- **Partager** l'app avec ses contacts, depuis le menu.
-- **Devise** : celle réglée sur le serveur (`currency` de `GET /health`), l'euro par défaut.
-- **Membres en lecture seule** : les actions qui modifient les données sont masquées.
-- **Langues** : français, anglais, allemand, espagnol, italien et portugais, comme le
+- 📤 **Partager** l'app avec ses contacts, depuis le menu.
+- 💶 **Devise** : celle réglée sur le serveur (`currency` de `GET /health`), l'euro par défaut.
+- 👀 **Membres en lecture seule** : les actions qui modifient les données sont masquées.
+- 🌍 **Langues** : français, anglais, allemand, espagnol, italien et portugais, comme le
   portail web (celle du téléphone).
 
 ## Démarrer

@@ -54,34 +54,34 @@ same screens.
 
 ## Features
 
-- **Login** to your server (API address), with **Face ID / Touch ID** (credentials in the
+- 🔐 **Login** to your server (API address), with **Face ID / Touch ID** (credentials in the
   Keychain, limited to the device), **two-factor authentication** (TOTP code or recovery
   code, enrollment with recovery codes) and a **demo mode** on
   [demo.carbure.org](https://demo.carbure.org/). Below the server address, a link to
   [installing a server](https://carbure.org/en/installation/).
-- **Login link** (Universal Link `https://carbure.org/app/?server=…&user=…`, or a QR code
+- 🔗 **Login link** (Universal Link `https://carbure.org/app/?server=…&user=…`, or a QR code
   scanned by the camera): server and username filled in after confirmation.
-- **Version check**: before each login, `GET /health`; the app refuses a server older than
+- 🛡️ **Version check**: before each login, `GET /health`; the app refuses a server older than
   1.5.0, or one that requires a newer version of the app (`min_mobile_version`).
-- **Transactions** of the month: categorization (category tree), checking off, filter of
+- 💳 **Transactions** of the month: categorization (category tree), checking off, filter of
   the transactions already checked, badge on recurring transactions.
-- **Budgets**: progress per category, ring of the budget spent, sub-budgets, transactions
+- 🎯 **Budgets**: progress per category, ring of the budget spent, sub-budgets, transactions
   of the category, change of the amount of the month.
-- **Insights**: insights of the server and a square chart (spent, planned, left).
-- **Trends** over 24 months (Swift Charts): income, spending, balance, selection of a
+- 📊 **Insights**: insights of the server and a square chart (spent, planned, left).
+- 📈 **Trends** over 24 months (Swift Charts): income, spending, balance, selection of a
   month, summary (averages, cumulative balance, months over budget).
-- **Bank synchronization** with a live log (SSE).
-- **Settings**: server, system / light / dark theme (saved in the profile), biometrics,
+- 🔄 **Bank synchronization** with a live log (SSE).
+- ⚙️ **Settings**: server, system / light / dark theme (saved in the profile), biometrics,
   test push notification.
-- **Push notifications** (APNs): synchronization, large expense, watched rule, budget
+- 🔔 **Push notifications** (APNs): synchronization, large expense, watched rule, budget
   reached; badge = transactions to review.
-- **Siri Shortcuts**: open a screen of the app (transactions, transactions to check off,
+- 🗣️ **Siri Shortcuts**: open a screen of the app (transactions, transactions to check off,
   budgets, insights, trends, synchronization) by voice or from the Shortcuts app.
-- **Share** the app with your contacts, from the menu.
-- **Currency**: the one set on the server (`currency` of `GET /health`), the euro by
+- 📤 **Share** the app with your contacts, from the menu.
+- 💶 **Currency**: the one set on the server (`currency` of `GET /health`), the euro by
   default.
-- **Read-only members**: the actions that change data are hidden.
-- **Languages**: French, English, German, Spanish, Italian and Portuguese, like the web
+- 👀 **Read-only members**: the actions that change data are hidden.
+- 🌍 **Languages**: French, English, German, Spanish, Italian and Portuguese, like the web
   portal (the language of the phone).
 
 ## Getting started

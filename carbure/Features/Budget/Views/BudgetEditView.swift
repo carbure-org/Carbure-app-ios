@@ -41,7 +41,9 @@ struct BudgetEditView: View {
         static let labelSpacing: CGFloat = 4
         static let choiceSpacing: CGFloat = 8
         static let choiceVerticalPadding: CGFloat = 8
-        static let noteMaximumLines = 2
+        /// A text area, as in the portal: 3 lines shown, growing up to 6 (200 characters at most).
+        static let noteMinimumLines = 3
+        static let noteMaximumLines = 6
         static let buttonHorizontalPadding: CGFloat = 20
         static let buttonVerticalPadding: CGFloat = 10
         static let dismissDuration: Double = 0.2
@@ -195,7 +197,7 @@ struct BudgetEditView: View {
                 .foregroundColor(.secondary)
                 .accessibilityHidden(true)
             TextField(Strings.notePlaceholder, text: $draft.note, axis: .vertical)
-                .lineLimit(1...Layout.noteMaximumLines)
+                .lineLimit(Layout.noteMinimumLines...Layout.noteMaximumLines)
                 .padding(Layout.textFieldPadding)
                 .background(Color(UIColor.systemGray6))
                 .cornerRadius(Layout.cornerRadius)

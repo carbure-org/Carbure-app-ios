@@ -36,6 +36,10 @@ final class SettingViewModel: ObservableObject {
     /// Outcome of the last test push notification request, if any.
     @Published private(set) var pushTestResult: PushTestResult?
 
+    /// Whether the server can send push notifications: `false` when its administrator has not
+    /// configured the service, `nil` while unknown (signed out, not read yet or not readable).
+    @Published private(set) var serverPushAvailable: Bool?
+
     /// Result of the last test of the typed server, reset when it changes.
     @Published private(set) var serverCheck: ServerCheck = .idle
 
@@ -87,6 +91,16 @@ final class SettingViewModel: ObservableObject {
     func clearServerCheck() {
         testedServer = nil
         serverCheck = .idle
+    }
+
+    /// Read whether the server can send push notifications, to offer the test only then.
+    func loadServerPush() async {
+        guard networkService.isAuthenticated else { return }
+        do {
+            serverPushAvailable = try await networkService.fetchNotificationSettings().pushAvailable
+        } catch {
+            Logger.app.error("Push availability of the server not read: \(error.localizedDescription)")
+        }
     }
 
     /// Ask the server to send a test push notification to this device.

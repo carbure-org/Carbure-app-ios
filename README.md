@@ -151,6 +151,13 @@ request and on `main`:
   not;
 - actions pinned by SHA and updated by Dependabot.
 
+**Release** ([release.yml](.github/workflows/release.yml)): set `MARKETING_VERSION` in the
+Xcode project, then push the tag `vX.Y.Z` of this version (`v1.15.0` for `1.15`). The
+workflow runs the unit tests, signs the app, uploads it to TestFlight and creates the GitHub
+release; the build number is the one of the run. The submission to the App Store stays
+manual, in App Store Connect. Run by hand, the workflow signs the app and has it validated by
+Apple, without uploading it. The signing secrets are listed at the top of the file.
+
 Before a release, check the compatibility with the server (a real Carbure server in
 Docker, see [e2e/README.md](e2e/README.md)); these tests do not run in CI, as the macOS
 machines of GitHub have no Docker:

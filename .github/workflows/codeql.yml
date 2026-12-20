@@ -19,6 +19,7 @@ concurrency:
 
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  PACKAGES: .spm
 
 jobs:
   analyze:
@@ -33,6 +34,13 @@ jobs:
         with:
           persist-credentials: false
 
+      # Before CodeQL: its tracing of the build breaks the loading of the package manifests
+      # (sandbox-exec: "Bad CPU type in executable")
+      - name: Resolve the Swift packages
+        run: >
+          xcodebuild -resolvePackageDependencies -project carbure.xcodeproj -scheme carbure
+          -clonedSourcePackagesDirPath "$PACKAGES" -onlyUsePackageVersionsFromResolvedFile
+
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: swift
@@ -43,7 +51,9 @@ jobs:
       - name: Build
         run: >
           xcodebuild build -project carbure.xcodeproj -scheme carbure
-          -destination generic/platform=iOS\ Simulator CODE_SIGNING_ALLOWED=NO -quiet
+          -destination generic/platform=iOS\ Simulator -clonedSourcePackagesDirPath "$PACKAGES"
+          -disableAutomaticPackageResolution -IDEPackageSupportDisableManifestSandbox=1
+          CODE_SIGNING_ALLOWED=NO -quiet
 
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:

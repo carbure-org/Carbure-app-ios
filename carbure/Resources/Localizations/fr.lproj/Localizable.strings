@@ -75,6 +75,13 @@
 "Enter the budget amount" = "Saisissez le montant du budget";
 "Cancel budget editing" = "Annuler la modification";
 "Apply budget changes" = "Appliquer les modifications";
+"Sum of the sub-categories (%@)" = "Somme des sous-catégories (%@)";
+"Set amount" = "Montant défini";
+"Without a set amount, the budget of the category is the sum of the budgets of its sub-categories." = "Sans montant défini, le budget de la catégorie est la somme des budgets de ses sous-catégories.";
+"Sum of the budgets of the sub-categories" = "Somme des budgets des sous-catégories";
+"No budget for this category" = "Pas de budget pour cette catégorie";
+"Note" = "Note";
+"E.g. school canteen + holiday club" = "Ex. : cantine + centre de loisirs";
 
 /* ============================================
    BudgetRowView.swift

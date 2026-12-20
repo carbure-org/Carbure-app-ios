@@ -92,6 +92,8 @@ struct ServerHealth: Decodable {
     /// the app (its `mfa` parameter arrived with the two-factor login of 1.5.0). Checked
     /// against real servers by `e2e/run.sh --server-ref v1.5.0`.
     static let minimumServerVersion = "1.5.0"
+    /// First version of the server with the note of the budgets.
+    private static let budgetNotesVersion = "1.13.0"
 
     // MARK: - Properties
 
@@ -124,6 +126,17 @@ struct ServerHealth: Decodable {
     var isTooOld: Bool {
         guard let releaseVersion else { return minimumAppVersion == nil }
         return Self.compare(releaseVersion, Self.minimumServerVersion) == .orderedAscending
+    }
+
+    /// Whether the server has the note of the budgets. An older one does not ignore a
+    /// parameter it does not know: it refuses the request.
+    var hasBudgetNotes: Bool { isAtLeast(Self.budgetNotesVersion) }
+
+    /// A server run from its sources (`dev`, no number) is the latest; one without a version
+    /// is the oldest.
+    private func isAtLeast(_ minimum: String) -> Bool {
+        guard let releaseVersion else { return version?.isEmpty == false }
+        return Self.compare(releaseVersion, minimum) != .orderedAscending
     }
 
     /// The numbers of `version` ("1.13.0" of "v1.13.0-rc1"), `nil` for "dev" or no version.

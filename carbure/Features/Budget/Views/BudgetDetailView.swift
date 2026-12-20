@@ -279,6 +279,8 @@ struct BudgetDetailView: View {
                 budget: budget,
                 date: $date
             )
+            // All the height it needs, before the list under it
+            .layoutPriority(1)
             .transition(.opacity.combined(with: .scale))
         } else {
             if graphExpanded {

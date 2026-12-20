@@ -24,6 +24,8 @@ struct SystemImage {
     static let gear = "gearshape"
     static let chevronDownCircleFill = "chevron.down.circle.fill"
     static let chevronUpCircleFill = "chevron.up.circle.fill"
+    static let choiceSelected = "largecircle.fill.circle"
+    static let choiceUnselected = "circle"
 
     // MARK: - Trend
     static let trendChart = "chart.xyaxis.line"

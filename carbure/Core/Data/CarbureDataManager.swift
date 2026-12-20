@@ -31,6 +31,8 @@ final class CarbureDataManager: ObservableObject {
     /// Budgets of the sub-categories of a single parent category.
     /// Kept apart from `budgets` so browsing a category never truncates the month list.
     @Published private(set) var subBudgets: [Budget] = []
+    /// What the server says of itself, nil until it answered.
+    @Published private(set) var server: ServerHealth?
     @Published private(set) var transactions: [Transaction] = []
     /// Transactions of the month belonging to a recurring series, badged in the list.
     @Published private(set) var recurringTransactionIds: Set<Int> = []
@@ -178,12 +180,17 @@ final class CarbureDataManager: ObservableObject {
         }
     }
 
-    /// Set the budget of a category for the month of `date`, then reload the month's budgets.
-    func createBudget(categoryId: Int, amount: Double, date: Date) async throws {
+    /// Set the budget of a category for the month of `date`, then reload the budgets it
+    /// changes. With the `amount` 0, the budget is the sum of those of the sub-categories, if
+    /// any, else there is none. A nil `note` keeps the current one, an empty one removes it.
+    func createBudget(categoryId: Int, amount: Double, note: String? = nil, date: Date) async throws {
         try await write("create budget") {
-            try await networkService.createBudget(categoryId: categoryId, amount: amount, date: date)
+            try await networkService.createBudget(categoryId: categoryId, amount: amount, note: note, date: date)
         }
         try await loadBudgets(for: date)
+        if subBudgets.contains(where: { $0.id == categoryId }) {
+            try await lastLoads[.subBudgets]?()
+        }
     }
 
     // MARK: - Changes on the Server
@@ -254,6 +261,7 @@ final class CarbureDataManager: ObservableObject {
         pendingKinds = []
         // The loads still running belong to the ended session: never apply them
         for dataset in loadNumbers.keys { loadNumbers[dataset, default: 0] += 1 }
+        server = nil
         categories = []
         categoryLookup = [:]
         budgets = []
@@ -317,11 +325,13 @@ final class CarbureDataManager: ObservableObject {
         }
     }
 
-    /// Apply the currency of the server (`GET /health`). A failed check keeps the saved one:
+    /// Apply the currency of the server (`GET /health`) and keep what it says of itself. A failed check keeps the saved one:
     /// the amounts still show, in the currency of the last answer.
     private func refreshCurrency() async {
         do {
-            currency.update(to: try await networkService.fetchHealth().currency)
+            let health = try await networkService.fetchHealth()
+            currency.update(to: health.currency)
+            server = health
         } catch where !error.isCancellation {
             Logger.data.notice("Server currency not loaded: \(error.localizedDescription)")
         } catch {}

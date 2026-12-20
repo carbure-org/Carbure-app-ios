@@ -27,6 +27,15 @@ struct Budget: Codable, Identifiable, Hashable {
     var net: Double?
     /// Type of the category: `DEBIT`, `CREDIT` (income) or `HORS-BUDGET`.
     var type: String?
+    /// `own` for an amount of its own, `children` for the sum of the budgets of its
+    /// sub-categories.
+    var budget_mode: String?
+    /// Number of sub-categories.
+    var children: Int?
+    /// Sum of the budgets of the sub-categories.
+    var children_budget: Double?
+    /// Reminder of what the budget covers, nil without one (and before Carbure 1.13).
+    var note: String?
 
     // MARK: - Constants
 
@@ -35,6 +44,8 @@ struct Budget: Codable, Identifiable, Hashable {
         /// Consumption (in % of the budget) up to which an overrun is small.
         static let toleratedProgress: Double = 105
         static let incomeType = "CREDIT"
+        /// Mode of a budget that is the sum of those of its sub-categories.
+        static let childrenMode = "children"
     }
     
     // MARK: - Computed Properties
@@ -44,6 +55,11 @@ struct Budget: Codable, Identifiable, Hashable {
         budget - consummed
     }
     
+    /// Whether `budget` is the sum of the budgets of the sub-categories, not an amount of its own.
+    var isSumOfChildren: Bool {
+        budget_mode == Constants.childrenMode
+    }
+
     /// Check if budget is exceeded: only a defined budget can be (none: no overspending)
     var isExceeded: Bool {
         budget > 0 && consummed > budget

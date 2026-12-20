@@ -486,7 +486,8 @@ struct MainView: View {
         Task { await viewModel.sceneDidChange(to: phase) }
     }
 
-    /// Pull to refresh: the categories and the displayed month, loaded again.
+    /// Pull to refresh: the categories, the displayed month and the sub-budgets of the open
+    /// budget, loaded again.
     /// SwiftUI cancels the refresh task when the content changes while it runs: the reload
     /// runs in a task of its own, awaited so that the spinner stays until it ends.
     private func refresh() async {
@@ -494,7 +495,8 @@ struct MainView: View {
         let month = monthLoad
         await Task {
             async let categories: () = categoryViewModel.loadCategories()
-            _ = await (categories, month?.value)
+            async let subBudgets: () = budgetViewModel.reloadSubBudgets()
+            _ = await (categories, month?.value, subBudgets)
         }.value
     }
 

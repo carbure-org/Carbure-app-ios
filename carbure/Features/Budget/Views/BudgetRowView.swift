@@ -98,7 +98,7 @@ struct BudgetRowView: View {
 
     /// Amounts read by VoiceOver with the currency of the server, e.g. "500 francs suisses".
     private var consummedAmount: String {
-        AmountFormatter.wholeCurrency(budget.consummed)
+        AmountFormatter.signedWholeCurrency(budget.signedConsumed)
     }
 
     private var budgetAmount: String {
@@ -118,9 +118,13 @@ struct BudgetRowView: View {
         }
     }
 
-    /// Progress bar colour: the rule of every budget screen, the category colour while healthy.
+    /// Colours of the progress bar and of the texts: the rule of every budget screen.
     private var progressColor: Color {
-        BudgetViewModel.progressColor(for: budget, healthy: categoryColor)
+        BudgetViewModel.progressColor(for: budget, categoryColor: categoryColor)
+    }
+
+    private var amountColor: Color {
+        BudgetViewModel.amountColor(for: budget, categoryColor: categoryColor)
     }
 
     // MARK: - Body
@@ -162,9 +166,9 @@ struct BudgetRowView: View {
 
                 Spacer()
 
-                Text(AmountFormatter.wholeCurrency(budget.consummed))
+                Text(consummedAmount)
                     .font(Typography.budgetRowAmount)
-                    .foregroundColor(categoryColor)
+                    .foregroundColor(amountColor)
             }
 
             if hasBudget {
@@ -219,7 +223,7 @@ struct BudgetRowView: View {
             HStack {
                 Text(AmountFormatter.percent(budget.progress))
                     .font(Typography.caption2)
-                    .foregroundColor(progressColor)
+                    .foregroundColor(amountColor)
 
                 Spacer()
 

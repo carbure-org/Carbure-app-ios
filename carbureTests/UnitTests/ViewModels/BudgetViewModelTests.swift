@@ -65,24 +65,50 @@ struct BudgetViewModelTests {
         let sample = budget(amount: 500, consumed: 250.75, progress: 85.6)
 
         #expect(viewModel.formattedBudget(for: sample) == 500.0.formatted(.currency(code: "EUR")))
-        #expect(viewModel.formattedConsumed(for: sample) == 250.75.formatted(.currency(code: "EUR")))
+        #expect(viewModel.formattedConsumed(for: sample) == (-250.75).formatted(.currency(code: "EUR")))
         #expect(viewModel.formattedProgress(for: sample) == 0.856.formatted(.percent.precision(.fractionLength(0))))
     }
 
     // MARK: - Colours
 
-    @Test("Red once exceeded, orange beyond 80 %, else the healthy colour")
+    @Test("Green within the budget, orange up to 5 % over, red beyond")
     func progressColor() {
-        #expect(viewModel.progressColor(for: budget(consumed: 600, progress: 120)) == .red)
-        #expect(viewModel.progressColor(for: budget(consumed: 450, progress: 90)) == .orange)
-        #expect(viewModel.progressColor(for: budget(consumed: 250, progress: 50)) == .green)
-        #expect(BudgetViewModel.progressColor(for: budget(consumed: 250, progress: 50), healthy: .purple) == .purple)
+        func color(_ consumed: Double) -> Color {
+            BudgetViewModel.progressColor(for: budget(consumed: consumed), categoryColor: .purple)
+        }
+
+        #expect(color(500) == .green)
+        #expect(color(525) == .orange)
+        #expect(color(526) == .red)
+    }
+
+    @Test("The texts take the readable shade of the same colour")
+    func amountColor() {
+        func color(_ consumed: Double) -> Color {
+            BudgetViewModel.amountColor(for: budget(consumed: consumed), categoryColor: .purple)
+        }
+
+        #expect(color(500) == Color(uiColor: .readableGreen))
+        #expect(color(525) == Color(uiColor: .readableOrange))
+        #expect(color(526) == Color(uiColor: .readableRed))
     }
 
     @Test("Without a budget, spending is never judged")
     func noBudget() {
         let unbudgeted = budget(amount: 0, consumed: 120, progress: 0)
 
-        #expect(BudgetViewModel.progressColor(for: unbudgeted, healthy: .purple) == .purple)
+        #expect(BudgetViewModel.progressColor(for: unbudgeted, categoryColor: .purple) == .purple)
+        #expect(BudgetViewModel.amountColor(for: unbudgeted, categoryColor: .purple) == .purple)
+    }
+
+    @Test("Whole amounts carry their sign unless rounded to zero")
+    func signedWholeAmounts() {
+        let whole = { (value: Double) in AmountFormatter.wholeCurrency(value, code: "EUR") }
+
+        #expect(AmountFormatter.signedWholeCurrency(-350.4, code: "EUR") == whole(-350))
+        #expect(AmountFormatter.signedWholeCurrency(20, code: "EUR").contains("+"))
+        #expect(AmountFormatter.signedWholeCurrency(0, code: "EUR") == whole(0))
+        #expect(AmountFormatter.signedWholeCurrency(-0.3, code: "EUR") == whole(0))
+        #expect(AmountFormatter.signedCurrency(0, code: "EUR") == AmountFormatter.currency(0, code: "EUR"))
     }
 }

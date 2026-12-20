@@ -28,6 +28,16 @@ final class BudgetModelTests: XCTestCase {
         XCTAssertEqual(budget.budget, 500.0)
         XCTAssertEqual(budget.consummed, 250.0)
         XCTAssertEqual(budget.progress, 50.0)
+        XCTAssertNil(budget.net)
+    }
+
+    func testBudgetCodable_DecodesTheNetAndTheType() throws {
+        let json = #"{"id": 1, "name": "Health", "budget": 50, "consummed": 0, "progress": 0, "net": 20.5, "type": "DEBIT"}"#
+
+        let budget = try JSONDecoder().decode(Budget.self, from: Data(json.utf8))
+
+        XCTAssertEqual(budget.net, 20.5)
+        XCTAssertEqual(budget.type, "DEBIT")
     }
     
     // MARK: - Computed Properties Tests
@@ -116,7 +126,7 @@ final class BudgetModelTests: XCTestCase {
 
         // When/Then
         XCTAssertFalse(budget.isExceeded)
-        XCTAssertFalse(budget.isWarning)
+        XCTAssertNil(budget.status)
     }
 
     func testIsExceeded_WhenConsumedLessThanBudget_ReturnsFalse() {
@@ -147,64 +157,33 @@ final class BudgetModelTests: XCTestCase {
         XCTAssertFalse(budget.isExceeded)
     }
     
-    // MARK: - IsWarning Tests
-    
-    func testIsWarning_WhenProgressAbove80Percent_ReturnsTrue() {
-        // Given
-        let budget = Budget(
-            id: 1,
-            name: "Groceries",
-            budget: 500.0,
-            consummed: 450.0,
-            progress: 90.0
-        )
-        
-        // When/Then
-        XCTAssertTrue(budget.isWarning)
+    // MARK: - Status Tests
+
+    func testStatus_OverrunIsSmallUpTo5PercentOfTheBudget() {
+        func status(_ consumed: Double) -> BudgetStatus? {
+            Budget(id: 1, name: "Groceries", budget: 100, consummed: consumed, progress: consumed).status
+        }
+
+        XCTAssertEqual(status(95), .within, "No warning near the limit")
+        XCTAssertEqual(status(100), .within)
+        XCTAssertEqual(status(100.01), .slightlyOver)
+        XCTAssertEqual(status(105), .slightlyOver)
+        XCTAssertEqual(status(105.01), .over)
     }
-    
-    func testIsWarning_WhenProgressBelow80Percent_ReturnsFalse() {
-        // Given
-        let budget = Budget(
-            id: 1,
-            name: "Groceries",
-            budget: 500.0,
-            consummed: 300.0,
-            progress: 60.0
-        )
-        
-        // When/Then
-        XCTAssertFalse(budget.isWarning)
+
+    // MARK: - Signed Amount Tests
+
+    func testSignedConsumed_FollowsTheNetOfTheMonth() {
+        XCTAssertEqual(Budget(id: 1, name: "", budget: 0, consummed: 350, progress: 0, net: -350).signedConsumed, -350)
+        XCTAssertEqual(Budget(id: 1, name: "", budget: 0, consummed: 0, progress: 0, net: 20).signedConsumed, 20)
+        XCTAssertEqual(Budget(id: 1, name: "", budget: 0, consummed: 0, progress: 0, net: 0).signedConsumed, 0)
     }
-    
-    func testIsWarning_WhenProgressExactly80Percent_ReturnsFalse() {
-        // Given
-        let budget = Budget(
-            id: 1,
-            name: "Groceries",
-            budget: 500.0,
-            consummed: 400.0,
-            progress: 80.0
-        )
-        
-        // When/Then
-        XCTAssertFalse(budget.isWarning)
+
+    func testSignedConsumed_OlderServerWithoutNet_FollowsTheTypeOfTheCategory() {
+        XCTAssertEqual(Budget(id: 1, name: "", budget: 0, consummed: 350, progress: 0).signedConsumed, -350)
+        XCTAssertEqual(Budget(id: 1, name: "", budget: 0, consummed: 2000, progress: 0, type: "CREDIT").signedConsumed, 2000)
     }
-    
-    func testIsWarning_WhenExceeded_ReturnsFalse() {
-        // Given
-        let budget = Budget(
-            id: 1,
-            name: "Groceries",
-            budget: 500.0,
-            consummed: 600.0,
-            progress: 120.0
-        )
-        
-        // When/Then
-        XCTAssertFalse(budget.isWarning) // Exceeded has priority
-    }
-    
+
     // MARK: - Equality Tests
     
     func testBudgetEquality_WithSameValues_ReturnsTrue() {
@@ -304,6 +283,5 @@ final class BudgetModelTests: XCTestCase {
         // Then
         XCTAssertEqual(budget.remaining, 500000.0)
         XCTAssertFalse(budget.isExceeded)
-        XCTAssertFalse(budget.isWarning)
     }
 }

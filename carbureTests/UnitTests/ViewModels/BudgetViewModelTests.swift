@@ -18,6 +18,7 @@ struct BudgetViewModelTests {
     // MARK: - Properties
 
     private let server = StubServer()
+    private let manager: CarbureDataManager
     private let viewModel: BudgetViewModel
 
     private typealias Path = ApiFixtures.Path
@@ -25,7 +26,7 @@ struct BudgetViewModelTests {
     // MARK: - Initialization
 
     init() {
-        let manager = CarbureDataManager(networkService: CarbureNetworkService(session: server.session))
+        manager = CarbureDataManager(networkService: CarbureNetworkService(session: server.session))
         viewModel = BudgetViewModel(dataManager: manager)
     }
 
@@ -47,6 +48,19 @@ struct BudgetViewModelTests {
         #expect(viewModel.budget(for: 10)?.budget == 500)
         #expect(viewModel.budget(for: 11)?.budget == 300)
         #expect(viewModel.budget(for: 99) == nil)
+    }
+
+    @Test("The editor offers the note once the server is known to have it", arguments: [
+        ("1.12.3", false), ("", false), ("1.13.0", true), ("v1.14.2", true), ("dev", true)
+    ])
+    func notes(version: String, expected: Bool) async {
+        #expect(!viewModel.hasNotes)
+        server.on("GET", Path.categories, json: ApiFixtures.categories)
+        server.on("GET", Path.health, json: #"{"version": "\#(version)"}"#)
+
+        await CategoryViewModel(dataManager: manager).loadCategories()
+
+        #expect(viewModel.hasNotes == expected)
     }
 
     @Test("A refused budget is thrown to the editor, which then stays open")

@@ -133,7 +133,9 @@ struct BudgetEditView: View {
             if !draft.isWithoutAmount {
                 textFieldView
             }
-            noteView
+            if budgetViewModel.hasNotes {
+                noteView
+            }
             if let saveError {
                 errorLabel(saveError.localizedDescription)
             }

@@ -46,6 +46,9 @@ final class BudgetViewModel: ObservableObject {
     /// Budgets of the sub-categories of the category last passed to `loadSubBudgets(for:category:)`.
     var subBudgets: [Budget] { dataManager.subBudgets }
 
+    /// Whether the server has the note of the budgets, which the editor then offers.
+    var hasNotes: Bool { dataManager.server?.hasBudgetNotes == true }
+
     // MARK: - Loading
 
     func loadBudgets(for date: Date) async {

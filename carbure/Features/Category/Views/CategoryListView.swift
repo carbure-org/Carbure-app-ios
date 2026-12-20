@@ -20,12 +20,12 @@ struct CategoryListView: View {
     let transaction: Transaction
     /// Category whose children are listed; `rootLevel` for the top-level categories.
     let parentCategory: Int
-    /// Leaves the transaction once its new category is saved.
+    /// Closes the whole picker, every level included, once the new category is saved;
+    /// a level never dismisses itself, as one pop per level would leave the upper ones.
     let onComplete: () -> Void
 
     @EnvironmentObject private var transactionViewModel: TransactionViewModel
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
-    @Environment(\.dismiss) private var dismiss
 
     /// Refusal of the last recategorization, shown in an alert.
     @State private var actionError: Error?
@@ -57,16 +57,6 @@ struct CategoryListView: View {
     /// The category whose children are listed, itself selectable; `nil` at the top level.
     private var parent: Category? {
         parentCategory == Self.rootLevel ? nil : categoryViewModel.category(for: parentCategory)
-    }
-
-    /// Called once the category is saved: the top level pops the whole picker, the
-    /// deeper levels hand over to it.
-    private var finish: () -> Void {
-        guard parent == nil else { return onComplete }
-        return { [dismiss, onComplete] in
-            dismiss()
-            onComplete()
-        }
     }
 
     // MARK: - Body
@@ -121,7 +111,7 @@ struct CategoryListView: View {
 
     private func childrenLink(for category: Category) -> some View {
         NavigationLink {
-            CategoryListView(transaction: transaction, parentCategory: category.id, onComplete: finish)
+            CategoryListView(transaction: transaction, parentCategory: category.id, onComplete: onComplete)
         } label: {
             label(for: category)
         }
@@ -139,7 +129,7 @@ struct CategoryListView: View {
             do {
                 try await transactionViewModel.updateCategory(for: transaction, categoryId: category.id)
                 playSuccessFeedback()
-                finish()
+                onComplete()
             } catch {
                 actionError = error
             }

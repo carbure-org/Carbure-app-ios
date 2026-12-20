@@ -17,8 +17,8 @@ Le script :
 1. démarre dans Docker l'API du dépôt serveur (`php -S` avec son routeur de test
    `tests/e2e/server/router.php`, `APP_ENV=e2e`) et une base MariaDB, avec les images du
    serveur (voir [Images Docker](#images-docker)) ;
-2. lance `ServerCompatibilityTests` dans le simulateur, avec l'URL du serveur
-   (`TEST_RUNNER_CARBURE_E2E_SERVER`) ;
+2. lance dans le simulateur `ServerCompatibilityTests` et les tests d'interface
+   (`carbureUITests`), avec l'URL du serveur (`TEST_RUNNER_CARBURE_E2E_SERVER`) ;
 3. arrête le serveur. Le résultat détaillé est dans `build/ServerCompatibility.xcresult`.
 
 Avant chaque test, la base est recréée avec le jeu de données du serveur
@@ -55,6 +55,23 @@ Les tests passent par le code réseau de l'app (`CarbureNetworkService`,
 | Synchronisation | Flux SSE de `bank/sync` avec le faux woob du serveur : un compte synchronisé, un compte en erreur (`fail@bank`), fin de la synchronisation ; refus à un membre en lecture seule |
 | Notification de test | Réponse du service de push pour chaque appareil (le serveur de test n'a pas de clé : aucune notification ne part) |
 | Lecture seule | Un membre `viewer` lit le mois ; ses écritures sont refusées en `403 read_only` (serveur 1.14.0 et suivants) |
+
+### Tests d'interface
+
+`carbureUITests` pilote l'app comme un utilisateur : elle est lancée en anglais, pointée
+sur le serveur de test par ses arguments de lancement (`-serverURL`, sans identifiant
+enregistré ni Face ID), sur le jeu de données recréé avant chaque test.
+
+| Parcours | Vérification |
+|---|---|
+| Connexion | Le formulaire ouvre le mois : transactions, budgets et aperçus du jeu de données ; un mauvais mot de passe affiche l'erreur |
+| Pointage | La transaction pointée quitte la liste des transactions à vérifier, après un « tirer pour actualiser » |
+| Catégorisation | La transaction prend la sous-catégorie choisie dans l'arborescence |
+| Mois | Le mois précédent montre ses transactions |
+| Menu | Tendances, réglages, puis déconnexion jusqu'à l'écran de connexion |
+
+Sans `CARBURE_E2E_SERVER`, ces tests sont ignorés ; la CI ne les lance pas
+(`-skip-testing:carbureUITests`).
 
 ## Prérequis
 

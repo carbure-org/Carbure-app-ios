@@ -20,6 +20,10 @@ struct TransactionDetailView: View {
     /// Refusal of the last pointing, shown in an alert.
     @State private var actionError: Error?
     @State private var isSaving = false
+    /// Whether the category picker is shown; reset to close all its levels at once.
+    @State private var isCategorizing = false
+    /// Set once the new category is saved: back from the picker, the detail leaves too.
+    @State private var leavesOnReturn = false
 
     init(transaction: Transaction) {
         self.selectedTransaction = transaction
@@ -130,6 +134,8 @@ struct TransactionDetailView: View {
         .padding(.bottom, Layout.horizontalPadding + tabBarClearance)
         .background(backgroundGradient)
         .errorAlert($actionError)
+        .navigationDestination(isPresented: $isCategorizing) { categoryPicker }
+        .onAppear(perform: leaveIfCategorized)
     }
 
     // MARK: - View Components
@@ -277,16 +283,22 @@ struct TransactionDetailView: View {
     }
 
     private var categorizeButton: some View {
-        NavigationLink {
-            CategoryListView(transaction: transaction, parentCategory: CategoryListView.rootLevel) {
-                dismiss()
-            }
-        } label: {
+        Button { isCategorizing = true } label: {
             Label(Strings.categorizeButton, systemImage: SystemImage.categorize)
         }
         .buttonStyle(.glassAction(tint: categoryColor))
         .accessibilityLabel(Strings.categorizeButton)
         .accessibilityHint(Strings.categorizeHint)
+    }
+
+    /// The top level of the picker; whatever level saves the category closes the
+    /// whole picker, then leaves the transaction once shown again: SwiftUI drops a
+    /// `dismiss` made in the same update as the pop of the picker.
+    private var categoryPicker: some View {
+        CategoryListView(transaction: transaction, parentCategory: CategoryListView.rootLevel) {
+            leavesOnReturn = true
+            isCategorizing = false
+        }
     }
 
     private var pointButton: some View {
@@ -301,6 +313,13 @@ struct TransactionDetailView: View {
     }
 
     // MARK: - Actions
+
+    /// Back from the picker with a new category saved, leave the transaction.
+    private func leaveIfCategorized() {
+        guard leavesOnReturn else { return }
+        leavesOnReturn = false
+        dismiss()
+    }
 
     /// Point the transaction, and leave once the server accepted it.
     private func pointTransaction() {

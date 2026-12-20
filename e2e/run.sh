@@ -123,6 +123,7 @@ TEST_RUNNER_CARBURE_E2E_SERVER="$SERVER_URL" xcodebuild test \
     -scheme carbure \
     -destination "$DESTINATION" \
     -only-testing:carbureTests/ServerCompatibilityTests \
+    -only-testing:carbureUITests \
     -resultBundlePath "$RESULT_BUNDLE" \
     -quiet || STATUS=$?
 

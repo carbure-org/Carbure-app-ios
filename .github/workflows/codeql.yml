@@ -20,6 +20,9 @@ concurrency:
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
   PACKAGES: .spm
+  # A given simulator: the generic one builds the app for several architectures, Alamofire
+  # for one ("built for incompatible target")
+  SIMULATOR: platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2
 
 jobs:
   analyze:
@@ -51,7 +54,7 @@ jobs:
       - name: Build
         run: >
           xcodebuild build -project carbure.xcodeproj -scheme carbure
-          -destination generic/platform=iOS\ Simulator -clonedSourcePackagesDirPath "$PACKAGES"
+          -destination "$SIMULATOR" -clonedSourcePackagesDirPath "$PACKAGES"
           -disableAutomaticPackageResolution -IDEPackageSupportDisableManifestSandbox=1
           CODE_SIGNING_ALLOWED=NO -quiet
 

@@ -1,0 +1,184 @@
+# AGENTS.md
+
+Rules for coding agents and contributors on Carbure for iPhone (same conventions as
+[Carbure](https://github.com/carbure-org/Carbure/blob/main/AGENTS.md)). Pending work:
+[TODO.md](TODO.md). This file replaces `CLAUDE.md` and `.github/copilot-instructions.md`:
+Claude Code, Copilot and the other agents read `AGENTS.md`.
+
+## Project
+
+iOS app of Carbure (SwiftUI, Swift 6, strict MVVM), client of the REST API of a Carbure
+server; same screens as the Android app (`carbure-org/Carbure-app-android`). Push
+notifications by APNs through the Carbure Push relay. Xcode 26, iOS 26.0 minimum, iPhone
+only, portrait. Dependency (Swift Package Manager): Alamofire.
+
+## Specifications and documentation
+
+The specifications of Carbure (features, API of the server, data model, security, mobile
+apps) and the user documentation live in the documentation repository
+[carbure-org/Carbure-docs](https://github.com/carbure-org/Carbure-docs), published on
+[carbure.org](https://carbure.org/). Read them before changing a behavior shared with the
+server or the Android app.
+
+The screens of this app are specified on the page **Applications mobiles**
+(`docs/applications-mobiles.md` and `docs/applications-mobiles.en.md`,
+[carbure.org/applications-mobiles/](https://carbure.org/applications-mobiles/)), which
+replaces the former `/carbure/Spec/` folder. It is **protected**: never edit it on your
+own initiative. A change of behavior of the app proposes its update in a pull request of
+Carbure-docs (French and English), linked to the one of this repository, and merged only
+with the explicit approval of the maintainer. The Universal Links file
+`docs/.well-known/apple-app-site-association` lives there too.
+
+## Layout
+
+```
+carbure/
+├── App/                    # CarbureApp.swift entry point, AppDelegate (push notifications)
+├── Features/               # One module per screen (Login, Transaction, Budget, Insight, Trend…)
+│   └── {Feature}/
+│       ├── Models/         # Data models
+│       ├── ViewModels/     # Business logic
+│       └── Views/          # SwiftUI views
+├── Core/
+│   ├── Data/               # CarbureDataManager.swift (data of the month, in memory)
+│   ├── Navigation/
+│   ├── Networking/         # CarbureNetworkService.swift (Alamofire), server configuration, login links
+│   ├── Services/           # Biometrics, keychain, device
+│   └── Theme/
+├── Shared/
+│   ├── Components/         # Typography.swift, SystemImage.swift, LiquidGlassModifier.swift
+│   └── Extensions/         # Date, String, UIColor, Logger extensions
+└── Resources/
+    ├── Assets.xcassets/
+    └── Localizations/      # Base, en, fr, de, es, it, pt (the web portal's languages)
+carbureTests/               # UnitTests/ (models, ViewModels, views), ServerCompatibility/
+e2e/                        # Compatibility tests against a real Carbure server in Docker
+store/                      # App Store visuals
+```
+
+## Commands
+
+```bash
+xcodebuild build -project carbure.xcodeproj -scheme carbure
+xcodebuild test -project carbure.xcodeproj -scheme carbure -configuration Debug   # Xcode: ⌘U
+e2e/run.sh   # before a release: against a real server (../Carbure)
+```
+
+## Local environment
+
+- macOS with Xcode 26; LF line endings.
+- Machine-specific notes (Xcode path, simulators, signing) go in an untracked
+  `CLAUDE.local.md`, not here.
+
+## Architecture
+
+### MVVM (mandatory)
+
+```
+View (declarative, passive) → ViewModel (@Published state) → CarbureDataManager → CarbureNetworkService
+```
+
+- **Views**: passive and declarative, no business logic.
+- **ViewModels**: all UI logic; created with `@StateObject`, state in `@Published`.
+- Subviews that change a state receive it as `@Binding`.
+- A feature added to one app is added to the other (Android).
+
+### Data flow
+
+1. User interaction triggers the View.
+2. The View calls a ViewModel method.
+3. The ViewModel calls `CarbureDataManager`, which calls `CarbureNetworkService`.
+4. Response decoded → ViewModel `@Published` properties update → View re-renders.
+
+## Coding rules
+
+### No magic numbers
+
+```swift
+// BAD
+.padding(16)
+
+// GOOD
+private enum Layout { static let padding: CGFloat = 16 }
+.padding(Layout.padding)
+```
+
+Constants (`Layout`, `Strings`, `Typography`) are enums at the top of the view file.
+
+### Typography tokens
+
+Always use `Typography.<token>` from `Shared/Components/Typography.swift`; never
+`Font.custom()` in views. A new token goes in that file, with a name that says its usage
+(`Typography.cellAmount`).
+
+### Localization
+
+Every user-facing string uses `NSLocalizedString("EnglishKey", comment: "…")`, with its
+key in `Base.lproj/Localizable.strings` and its translation in each `.lproj` (6 languages,
+as the portal). No concatenation of localized texts: `String(format:)` with a localized
+format.
+
+### Accessibility
+
+`.accessibilityLabel()` and `.accessibilityHint()` on interactive and informative
+elements, `.accessibilityAddTraits()` where it applies (headers, buttons); WCAG 2.2 AA
+contrast.
+
+### SwiftUI view structure
+
+```swift
+// MARK: - Properties
+// MARK: - Constants (enum Layout, Typography, Strings)
+// MARK: - Computed Properties
+// MARK: - Initialization (if needed)
+// MARK: - Body (keep < 15 lines, extract subviews if longer)
+// MARK: - View Components (private subviews)
+// MARK: - Actions (private methods)
+// MARK: - Preview (a working preview for every view shown in the app)
+```
+
+### Naming
+
+- Views `{Feature}{Type}View.swift` (`BudgetDetailView.swift`), ViewModels
+  `{Feature}ViewModel.swift`, models `{Entity}.swift`, services `{Service}.swift`.
+- Private subviews end with `View` (`headerView`); actions are English verbs
+  (`applyChanges()`).
+- DocC comments `///` on types, ViewModels and methods with side effects; all comments in
+  English.
+
+### Compatibility with the server
+
+The server is not updated with the app: it only adds routes and optional fields, and
+publishes the oldest app it supports in `GET /health` (`min_mobile_version`). Decode new
+fields as optional so that the app keeps working with an older server; never rely on an
+unreleased route.
+
+### Secrets
+
+Credentials stay in the keychain (device only); never log a password, a token or a push
+token; nothing secret in the repository (signing, keys).
+
+## Issues, branches, PRs and commits
+
+- Every change starts from an issue; the PR says `Closes #<n>`.
+- Never push to `main`: branch from `origin/main` as `<type>/<issue>-<short-topic>`.
+- PRs are squash-merged and the **PR title becomes the commit of `main`**: it follows
+  [Conventional Commits](https://www.conventionalcommits.org/), checked by CI:
+  `type(scope): description`
+  — English, imperative, lowercase start, no final period (types `feat`, `fix`,
+  `security`, `perf`, `refactor`, `docs`, `test`, `ci`, `chore`, `build`, `revert`;
+  breaking change `type(scope)!: …`).
+- Commit messages inside a branch: same format; body = bullet list of changes.
+- A PR that takes up someone else's work credits them: the squash commit ends with
+  `Co-authored-by: Name <id+login@users.noreply.github.com>`, and the PR body says where
+  the work comes from.
+- Label the PR with its kind (`enhancement`, `bug`, `documentation`…).
+- README in French; code, comments, commits in English.
+
+## Definition of done
+
+- Build and unit tests green; new logic tested (models, ViewModels).
+- Change of an API call: `e2e/run.sh` green against the current server.
+- `TODO.md` updated (a finished task is removed), `README.md` updated if behavior changes,
+  and the update of the page **Applications mobiles** proposed in Carbure-docs (French
+  **and** English, see above).

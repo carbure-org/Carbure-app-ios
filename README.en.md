@@ -131,7 +131,7 @@ Strict **MVVM** architecture (SwiftUI + Combine): passive View → ViewModel (`@
 | `store/` | App Store visuals |
 
 The coding rules (no magic numbers, typography tokens, localized strings, accessibility,
-view structure) are in [CLAUDE.md](CLAUDE.md).
+view structure) are in [AGENTS.md](AGENTS.md).
 
 ## Configuration
 

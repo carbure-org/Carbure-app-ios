@@ -491,7 +491,7 @@ final class LoginViewModel: ObservableObject {
             errorMessage = Self.message(for: serverError)
         default:
             // No answer of the server: unreachable, or an answer the app cannot read
-            if case .sessionTaskFailed = error.asAFError {
+            if error is URLError {
                 errorMessage = NSLocalizedString("Unable to connect to server. Please check the URL and your connection", comment: "Connection failed error")
             } else {
                 errorMessage = error.localizedDescription

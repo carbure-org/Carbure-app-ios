@@ -21,6 +21,5 @@ DerivedData/
 # Machine-specific notes of the coding agents (see AGENTS.md)
 CLAUDE.local.md
 
-# Swift packages and test results of the CI
-.spm/
+# Test results of the CI
 TestResults.xcresult/

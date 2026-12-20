@@ -65,6 +65,19 @@ final class LoginViewModelTests: XCTestCase {
         XCTAssertTrue(server.requests().isEmpty)
     }
 
+    func testLogin_ToAnUnreachableServerSaysSo() async {
+        let server = StubServer()
+        server.goOffline()
+        sut = LoginViewModel(defaults: defaults, networkService: CarbureNetworkService(session: server.session))
+        sut.username = "alice"
+        sut.password = "secret"
+
+        await sut.login()
+
+        XCTAssertFalse(sut.isAuthenticated)
+        XCTAssertEqual(sut.errorMessage, NSLocalizedString("Unable to connect to server. Please check the URL and your connection", comment: ""))
+    }
+
     func testLogin_OpensTheSession() async {
         let server = StubServer()
         server.on("GET", ApiFixtures.Path.health, json: ApiFixtures.health)

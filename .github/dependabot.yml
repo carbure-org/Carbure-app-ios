@@ -1,6 +1,5 @@
-# Updates of the actions of the workflows, pinned by commit. The Swift packages of an
-# Xcode project (no Package.swift) are not supported by Dependabot: Alamofire is updated
-# from Xcode (File > Packages > Update to Latest Package Versions).
+# Updates of the actions of the workflows, pinned by commit (the app has no other
+# dependency).
 version: 2
 updates:
   - package-ecosystem: github-actions

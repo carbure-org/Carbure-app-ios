@@ -48,6 +48,8 @@ struct NotificationsView: View {
         static let all = NSLocalizedString("All the budgets", comment: "Budget alert threshold of all the budgets")
         static let addCategory = NSLocalizedString("Add a threshold for a category", comment: "Add a budget alert threshold of a category")
         static let delete = NSLocalizedString("Delete", comment: "Delete button")
+        static let on = NSLocalizedString("On", comment: "State of a switch")
+        static let off = NSLocalizedString("Off", comment: "State of a switch")
 
         static func kind(_ kind: String) -> String {
             switch kind {
@@ -89,8 +91,24 @@ struct NotificationsView: View {
                 } footer: {
                     ProfileResultText(message: viewModel.error, failed: true)
                 }
-                ForEach(settings.kinds, id: \.self) { kind in
-                    kindSection(kind, settings: settings)
+                if !availableChannels(settings).isEmpty {
+                    Section {
+                        ForEach(settings.kinds, id: \.self) { kind in
+                            kindRow(kind, settings: settings)
+                        }
+                    } footer: {
+                        if settings.kinds.contains(NotificationSettings.insight) { Text(Strings.insightHelp) }
+                    }
+                }
+                if settings.kinds.contains(NotificationSettings.expense) {
+                    Section(Strings.kind(NotificationSettings.expense)) {
+                        valueRow(Strings.from, value: settings.alertThreshold.map { AmountFormatter.currency($0) } ?? Strings.disabled) {
+                            editing = .expense
+                        }
+                    }
+                }
+                if settings.kinds.contains(NotificationSettings.budget) {
+                    Section(Strings.kind(NotificationSettings.budget)) { budgetRows(settings) }
                 }
             }
             .listStyle(.insetGrouped)
@@ -102,14 +120,27 @@ struct NotificationsView: View {
         }
     }
 
-    /// How the notifications are sent, and the channels the server cannot use, once for all the kinds.
+    /// How the notifications are sent: each channel with its icon, and why it cannot be used, once for all the kinds.
     private func channelsNotice(_ settings: NotificationSettings) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(Strings.help)
-            if !settings.pushAvailable { Text(Strings.pushUnavailable).foregroundStyle(.secondary) }
-            if let emailUnavailable = emailUnavailable(settings) { Text(emailUnavailable).foregroundStyle(.secondary) }
+                .font(Typography.footnote)
+            channelLegend(NotificationSettings.push, unavailable: settings.pushAvailable ? nil : Strings.pushUnavailable)
+            channelLegend(NotificationSettings.email, unavailable: emailUnavailable(settings))
         }
-        .font(Typography.footnote)
+    }
+
+    private func channelLegend(_ channel: String, unavailable: String?) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(channelName(channel)).font(Typography.footnote)
+                if let unavailable { Text(unavailable).font(Typography.caption).foregroundStyle(.secondary) }
+            }
+        } icon: {
+            Image(systemName: channelIcon(channel))
+                .foregroundStyle(unavailable == nil ? Color.accentColor : .secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func emailUnavailable(_ settings: NotificationSettings) -> String? {
@@ -117,33 +148,49 @@ struct NotificationsView: View {
         return settings.smtp ? Strings.noAddress : Strings.noSmtp
     }
 
-    private func kindSection(_ kind: String, settings: NotificationSettings) -> some View {
-        Section {
-            channelToggle(kind, channel: NotificationSettings.push, available: settings.pushAvailable, settings: settings)
-            channelToggle(kind, channel: NotificationSettings.email, available: settings.emailAvailable, settings: settings)
-            if kind == NotificationSettings.expense {
-                valueRow(Strings.from, value: settings.alertThreshold.map { AmountFormatter.currency($0) } ?? Strings.disabled) {
-                    editing = .expense
-                }
-            }
-            if kind == NotificationSettings.budget { budgetRows(settings) }
-        } header: {
+    /// The channels the server can send on: an unavailable one is said once in the notice, not on every kind.
+    private func availableChannels(_ settings: NotificationSettings) -> [String] {
+        [
+            settings.pushAvailable ? NotificationSettings.push : nil,
+            settings.emailAvailable ? NotificationSettings.email : nil
+        ].compactMap { $0 }
+    }
+
+    private func channelName(_ channel: String) -> String {
+        channel == NotificationSettings.email ? Strings.email : Strings.push
+    }
+
+    private func channelIcon(_ channel: String) -> String {
+        channel == NotificationSettings.email ? "envelope.fill" : "iphone"
+    }
+
+    /// A kind on one line, with a button for each channel the server can send on.
+    private func kindRow(_ kind: String, settings: NotificationSettings) -> some View {
+        HStack(spacing: 8) {
             Text(Strings.kind(kind))
-        } footer: {
-            if kind == NotificationSettings.insight { Text(Strings.insightHelp) }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(availableChannels(settings), id: \.self) { channel in
+                channelButton(kind, channel: channel, settings: settings)
+            }
         }
     }
 
-    private func channelToggle(_ kind: String, channel: String, available: Bool, settings: NotificationSettings) -> some View {
+    private func channelButton(_ kind: String, channel: String, settings: NotificationSettings) -> some View {
         let channels = settings.preferences[kind] ?? NotificationChannels()
         let isOn = channel == NotificationSettings.email ? channels.email : channels.push
-        let name = channel == NotificationSettings.email ? Strings.email : Strings.push
-        return Toggle(name, isOn: Binding(
-            get: { available && isOn },
-            set: { on in Task { await viewModel.setChannel(kind: kind, channel: channel, on: on) } }
-        ))
-        .disabled(!available)
-        .accessibilityLabel(String(format: Strings.toggle, name, Strings.kind(kind)))
+        return Button {
+            Task { await viewModel.setChannel(kind: kind, channel: channel, on: !isOn) }
+        } label: {
+            Image(systemName: channelIcon(channel))
+                .frame(width: 22, height: 22)
+                .padding(8)
+                .foregroundStyle(isOn ? Color.white : Color.secondary)
+                .background(isOn ? Color.accentColor : Color(.tertiarySystemFill), in: Circle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(String(format: Strings.toggle, channelName(channel), Strings.kind(kind)))
+        .accessibilityValue(isOn ? Strings.on : Strings.off)
+        .accessibilityAddTraits(.isToggle)
     }
 
     @ViewBuilder

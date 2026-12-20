@@ -24,6 +24,7 @@ struct SystemImage {
     static let gear = "gearshape"
     static let chevronDownCircleFill = "chevron.down.circle.fill"
     static let chevronUpCircleFill = "chevron.up.circle.fill"
+    static let copy = "doc.on.doc"
     static let choiceSelected = "largecircle.fill.circle"
     static let choiceUnselected = "circle"
 

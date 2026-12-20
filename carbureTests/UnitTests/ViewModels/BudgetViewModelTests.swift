@@ -63,6 +63,49 @@ struct BudgetViewModelTests {
         #expect(viewModel.hasNotes == expected)
     }
 
+    @Test("The transactions put on a parent itself are listed with its sub-budgets")
+    func ownTransactions() async throws {
+        server.on("GET", Path.categories, json: ApiFixtures.categories)
+        server.on("GET", Path.budgets, json: ApiFixtures.budgets)
+        await CategoryViewModel(dataManager: manager).loadCategories()
+        await viewModel.loadBudgets(for: Date())
+        server.on("GET", Path.budgets, json: #"""
+        [{"id":10,"name":"Courses","budget":0,"consummed":12,"progress":0,"own":true},
+         {"id":11,"name":"Supermarché","budget":300,"consummed":200,"progress":66}]
+        """#)
+        await viewModel.loadSubBudgets(for: Date(), category: 10)
+
+        let listed = viewModel.sortedSubBudgets(of: 10)
+        #expect(listed.map(\.id) == [11, 10])
+        let own = try #require(listed.last)
+        #expect(own.isOwn)
+        #expect(viewModel.current(own)?.consummed == 12)
+        #expect(viewModel.budget(for: 10)?.budget == 500, "The budget of the parent")
+        let name = BudgetViewModel.displayedName(of: own, category: manager.category(for: 10))
+        #expect(name != manager.category(for: 10).name)
+
+        // Nothing spent on the parent itself in another month
+        server.on("GET", Path.budgets, json: ApiFixtures.subBudgets)
+        await viewModel.loadSubBudgets(for: Date(), category: 10)
+        #expect(viewModel.current(own)?.consummed == 0)
+    }
+
+    @Test("The copy is offered for the month it was checked for")
+    func copyPreviousMonth() async throws {
+        server.on("GET", Path.budgets, json: #"[{"id":10,"name":"Courses","budget":0,"consummed":0,"progress":0}]"#)
+        server.on("GET", Path.budgetCopy, json: #"{"copyable":true}"#)
+        let date = Date()
+        await viewModel.loadBudgets(for: date)
+
+        #expect(viewModel.canCopyPreviousMonth(to: date))
+        #expect(!viewModel.canCopyPreviousMonth(to: date.previousMonth))
+
+        server.on("POST", Path.budgetCopy, status: 500, json: ApiFixtures.serverFailure)
+        await #expect(throws: ServerError.self) {
+            try await viewModel.copyPreviousMonth(to: date, overwrite: false)
+        }
+    }
+
     @Test("The refresh loads the last sub-budgets again, and none before")
     func reloadSubBudgets() async {
         server.on("GET", Path.budgets, json: ApiFixtures.subBudgets)

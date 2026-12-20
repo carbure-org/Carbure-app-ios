@@ -22,6 +22,7 @@ enum ApiFixtures {
         static let updateCategory = "transaction/category"
         static let categories = "category"
         static let budgets = "budget"
+        static let budgetCopy = "budget/copy"
         static let insights = "budget/insights"
         static let trends = "budget/trends"
         static let testPush = "device/push"

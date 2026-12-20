@@ -80,6 +80,12 @@
 "Without a set amount, the budget of the category is the sum of the budgets of its sub-categories." = "Sans montant défini, le budget de la catégorie est la somme des budgets de ses sous-catégories.";
 "Sum of the budgets of the sub-categories" = "Somme des budgets des sous-catégories";
 "No budget for this category" = "Pas de budget pour cette catégorie";
+"%@ (no sub-category)" = "%@ (hors sous-catégories)";
+"Copy budgets from %@" = "Recopier les budgets du mois précédent (%@)";
+"Copy the budgets" = "Recopier les budgets";
+"Copies the budgets of %@ to the displayed month." = "Recopie les budgets du mois précédent (%@) vers le mois affiché.";
+"Fill in only (keep the amounts already set)" = "Compléter seulement (garder les montants déjà saisis)";
+"Overwrite the budgets of the displayed month" = "Écraser les budgets du mois affiché";
 "Note" = "Note";
 "E.g. school canteen + holiday club" = "Ex. : cantine + centre de loisirs";
 

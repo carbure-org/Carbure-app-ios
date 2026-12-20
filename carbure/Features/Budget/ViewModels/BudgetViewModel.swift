@@ -34,6 +34,9 @@ final class BudgetViewModel: ObservableObject {
         dataManager.$budgets
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
+        dataManager.$copyableMonth
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
         dataManager.$subBudgets
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
@@ -48,6 +51,12 @@ final class BudgetViewModel: ObservableObject {
 
     /// Whether the server has the note of the budgets, which the editor then offers.
     var hasNotes: Bool { dataManager.server?.hasBudgetNotes == true }
+
+    /// Whether the budgets of the previous month can be copied to the month of `date`.
+    func canCopyPreviousMonth(to date: Date) -> Bool {
+        guard let month = dataManager.copyableMonth else { return false }
+        return Calendar.gregorian.isDate(month, equalTo: date, toGranularity: .month)
+    }
 
     // MARK: - Loading
 
@@ -75,14 +84,47 @@ final class BudgetViewModel: ObservableObject {
         try await dataManager.createBudget(categoryId: categoryId, amount: amount, note: note, date: date)
     }
 
+    /// Copy the budgets of the previous month to the month of `date`, over those already set
+    /// with `overwrite`.
+    /// - Throws: The refusal of the server, to show to the user.
+    func copyPreviousMonth(to date: Date, overwrite: Bool) async throws {
+        try await dataManager.copyBudgets(to: date, overwrite: overwrite)
+    }
+
     // MARK: - Lookups
 
     /// The budget of a category, from the month list or the loaded sub-budgets.
     func budget(for categoryId: Int) -> Budget? {
-        budgets.first { $0.id == categoryId } ?? subBudgets.first { $0.id == categoryId }
+        budgets.first { $0.id == categoryId } ?? subBudgets.first { $0.id == categoryId && !$0.isOwn }
+    }
+
+    /// The up-to-date value of `budget`, nil while it is not loaded.
+    func current(_ budget: Budget) -> Budget? {
+        guard budget.isOwn else { return self.budget(for: budget.id) }
+        // The server sends no item when nothing was spent on the parent itself
+        return subBudgets.first { $0.id == budget.id && $0.isOwn } ?? .emptyOwn(of: budget)
+    }
+
+    /// Sub-budgets of the category `parentId` and its own transactions, largest budget first
+    /// and those without a budget last.
+    func sortedSubBudgets(of parentId: Int) -> [Budget] {
+        subBudgets
+            .filter { $0.isOwn ? $0.id == parentId : dataManager.category(for: $0.id).parent_category == parentId }
+            .sorted { lhs, rhs in
+                if lhs.budget == 0 && rhs.budget != 0 { return false }
+                if lhs.budget != 0 && rhs.budget == 0 { return true }
+                return lhs.budget > rhs.budget
+            }
     }
 
     // MARK: - Formatting
+
+    /// Name of the budget: the one of its category, with a mention for the transactions put
+    /// on a parent category itself.
+    static func displayedName(of budget: Budget, category: Category) -> String {
+        guard budget.isOwn else { return category.name }
+        return String(format: NSLocalizedString("%@ (no sub-category)", comment: "Transactions put on a parent category itself"), category.name)
+    }
 
     func formattedBudget(for budget: Budget) -> String { Self.displayedAmount(of: budget) { AmountFormatter.currency($0) } }
     func formattedConsumed(for budget: Budget) -> String { AmountFormatter.signedCurrency(budget.signedConsumed) }

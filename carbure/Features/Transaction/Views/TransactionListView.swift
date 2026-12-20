@@ -13,6 +13,8 @@ struct TransactionListView: View {
     @EnvironmentObject private var categoryViewModel: CategoryViewModel
     @Binding var pointedFilter: Bool
     let categoryId: Int
+    /// Without the transactions of the sub-categories.
+    var ownOnly = false
     /// Set when the list is the sidebar of a split view (iPad): rows then select the
     /// transaction shown in the detail column instead of pushing it.
     var selection: Binding<Int?>? = nil
@@ -45,8 +47,8 @@ struct TransactionListView: View {
     
     var body: some View {
         masterContent
-            .onAppear { transactionViewModel.selectedCategoryId = categoryId }
-            .onChange(of: categoryId) { _, newValue in transactionViewModel.selectedCategoryId = newValue }
+            .onAppear { transactionViewModel.select(categoryId: categoryId, ownOnly: ownOnly) }
+            .onChange(of: categoryId) { _, newValue in transactionViewModel.select(categoryId: newValue, ownOnly: ownOnly) }
     }
     
     // MARK: - View Components

@@ -71,6 +71,10 @@ struct BudgetRowView: View {
         categoryViewModel.category(for: budget.id)
     }
 
+    private var name: String {
+        BudgetViewModel.displayedName(of: budget, category: category)
+    }
+
     private var categoryColor: Color {
         categoryViewModel.swiftUIColor(for: category)
     }
@@ -109,13 +113,13 @@ struct BudgetRowView: View {
     private var accessibilityLabel: String {
         if hasBudget {
             return Strings.accessibilityWithBudget(
-                category.name,
+                name,
                 consummedAmount,
                 budgetAmount,
                 progressPercentage
             )
         } else {
-            return Strings.accessibilityWithoutBudget(category.name, consummedAmount)
+            return Strings.accessibilityWithoutBudget(name, consummedAmount)
         }
     }
 
@@ -162,7 +166,7 @@ struct BudgetRowView: View {
     private var contentView: some View {
         VStack(alignment: .leading, spacing: Layout.contentSpacing) {
             HStack {
-                Text(category.name)
+                Text(name)
                     .font(Typography.budgetRowName)
                     .foregroundColor(.primary)
 

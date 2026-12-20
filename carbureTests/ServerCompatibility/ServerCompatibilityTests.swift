@@ -281,6 +281,37 @@ struct ServerCompatibilityTests {
         #expect(own.budget == Values.newBudget)
     }
 
+    @Test("The budgets of a month are copied to the next one")
+    func copyBudgets() async throws {
+        try await signIn()
+        let nextMonth = try #require(Calendar.gregorian.date(byAdding: .month, value: 1, to: Date()))
+        try await manager.createBudget(categoryId: DataSet.restaurant, amount: Values.newBudget, date: Date())
+        try await manager.loadBudgets(for: nextMonth)
+        #expect(manager.copyableMonth == nextMonth)
+
+        try await manager.copyBudgets(to: nextMonth, overwrite: false)
+
+        #expect(manager.copyableMonth == nil)
+        try await manager.loadSubBudgets(for: nextMonth, category: DataSet.food)
+        #expect(manager.subBudgets.first { $0.id == DataSet.restaurant }?.budget == Values.newBudget)
+    }
+
+    @Test("The transactions put on a parent category itself are listed with its sub-budgets")
+    func ownTransactions() async throws {
+        try await signIn()
+        try await manager.loadCategories()
+        guard manager.server?.hasOwnTransactions == true else { return }
+        try await manager.loadTransactions(for: Date())
+        let moved = try transaction(labeled: DataSet.uncategorizedLabel)
+        try await manager.updateTransactionCategory(moved, categoryId: DataSet.food)
+
+        try await manager.loadSubBudgets(for: Date(), category: DataSet.food)
+
+        let own = try #require(manager.subBudgets.first { $0.isOwn })
+        #expect(own.id == DataSet.food)
+        #expect(own.consummed > 0)
+    }
+
     @Test("Every response tells the versions of the data, and a write the kinds it bumped")
     func dataChanges() async throws {
         let reports = ReportRecorder()

@@ -47,6 +47,18 @@ struct TransactionViewModelTests {
         #expect(viewModel.filteredTransactions.map(\.id) == [1, 2])
     }
 
+    @Test("The transactions of a category itself leave out those of its sub-categories")
+    func ownFilter() {
+        viewModel.select(categoryId: 10, ownOnly: true)
+        #expect(viewModel.filteredTransactions.isEmpty)
+
+        viewModel.select(categoryId: viewModel.transactions[0].category, ownOnly: true)
+        #expect(viewModel.filteredTransactions.map(\.id) == [1])
+
+        viewModel.select(categoryId: TransactionViewModel.allCategories, ownOnly: false)
+        #expect(viewModel.filteredTransactions.map(\.id) == [1, 2])
+    }
+
     @Test("The pointed filter hides the pointed transactions")
     func pointedFilter() {
         viewModel.filterPointed = true

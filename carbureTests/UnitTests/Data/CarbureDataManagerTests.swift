@@ -256,6 +256,53 @@ struct CarbureDataManagerTests {
         #expect(requests.last?.query["category"] == "10")
     }
 
+    @Test("The copy of the previous month is offered only for a month without any budget")
+    func copyableMonth() async throws {
+        let noBudget = #"[{"id":10,"name":"Courses","budget":0,"consummed":0,"progress":0}]"#
+        server.on("GET", Path.budgetCopy, json: #"{"copyable":true}"#)
+        server.on("GET", Path.budgets, json: ApiFixtures.budgets)
+        try await manager.loadBudgets(for: Fixtures.date)
+        #expect(manager.copyableMonth == nil)
+        #expect(server.requests(to: Path.budgetCopy).isEmpty)
+
+        server.on("GET", Path.budgets, json: noBudget)
+        try await manager.loadBudgets(for: Fixtures.date)
+        #expect(manager.copyableMonth == Fixtures.date)
+
+        // A server without the copy
+        server.on("GET", Path.budgetCopy, status: 404, json: ApiFixtures.serverFailure)
+        try await manager.loadBudgets(for: Fixtures.date)
+        #expect(manager.copyableMonth == nil)
+        #expect(manager.budgets.map(\.id) == [10])
+    }
+
+    @Test("The copied budgets are loaded")
+    func copyBudgets() async throws {
+        server.on("POST", Path.budgetCopy)
+        server.on("GET", Path.budgets, json: ApiFixtures.budgets)
+
+        try await manager.copyBudgets(to: Fixtures.date, overwrite: true)
+
+        let request = try #require(server.requests(to: Path.budgetCopy).first)
+        #expect(request.method == "POST")
+        #expect(request.query["overwrite"] == "true")
+        #expect(manager.budgets.map(\.id) == [10, 20])
+    }
+
+    @Test("The transactions put on a parent itself are asked to a server that has them", arguments: [
+        ("1.12.3", nil), ("1.13.0", "true")
+    ] as [(String, String?)])
+    func ownTransactions(version: String, own: String?) async throws {
+        server.on("GET", Path.categories, json: ApiFixtures.categories)
+        server.on("GET", Path.health, json: #"{"version": "\#(version)"}"#)
+        server.on("GET", Path.budgets, json: ApiFixtures.subBudgets)
+        try await manager.loadCategories()
+
+        try await manager.loadSubBudgets(for: Fixtures.date, category: 10)
+
+        #expect(server.requests(to: Path.budgets).last?.query["own"] == own)
+    }
+
     @Test("A refused budget throws and nothing is reloaded")
     func createBudgetRefused() async {
         server.on("POST", Path.budgets, status: 500, json: ApiFixtures.serverFailure)

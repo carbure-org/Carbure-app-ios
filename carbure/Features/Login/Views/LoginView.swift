@@ -63,6 +63,7 @@ struct LoginView: View {
     }
 
     private enum Strings {
+        static let recoveryDoneHint = NSLocalizedString("Opens the app", comment: "Recovery codes kept accessibility hint")
         static let appName = NSLocalizedString("Carbure", comment: "App name")
         static let subtitle = NSLocalizedString("Sign in to access your finances", comment: "Login subtitle")
         static let username = NSLocalizedString("Username", comment: "Username field label")
@@ -115,7 +116,9 @@ struct LoginView: View {
         .ignoresSafeArea()
         .overlay(alignment: .topTrailing) { serverSettingsButton.padding(.trailing, Layout.settingsButtonPadding) }
         .sheet(isPresented: mfaPresented) { mfaSheet }
-        .sheet(isPresented: .constant(viewModel.hasRecoveryCodes)) { RecoveryCodesView() }
+        .sheet(isPresented: .constant(viewModel.hasRecoveryCodes)) {
+            RecoveryCodesView(codes: viewModel.recoveryCodes, doneHint: Strings.recoveryDoneHint, onDone: viewModel.acknowledgeRecoveryCodes)
+        }
         .alert(Strings.appName, isPresented: errorPresented) {
             Button(Strings.dismissError) { viewModel.clearError() }
         } message: {

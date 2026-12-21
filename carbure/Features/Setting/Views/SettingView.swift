@@ -49,6 +49,10 @@ struct SettingView: View {
 
     private enum Strings {
         static let title = NSLocalizedString("Settings", comment: "Settings screen title")
+        static let pushUnavailableOnServer = NSLocalizedString(
+            "Push unavailable: the administrator has not configured the push notification service.",
+            comment: "Push notifications unavailable"
+        )
         static let serverSection = NSLocalizedString("Server Configuration", comment: "Server section title")
         static let serverURL = NSLocalizedString("Server URL", comment: "Server URL label")
         static let serverURLPlaceholder = NSLocalizedString("https://api.example.com/", comment: "Server URL placeholder")
@@ -132,6 +136,7 @@ struct SettingView: View {
             .navigationTitle(Strings.title)
             .navigationBarTitleDisplayMode(.large)
             .onAppear { editedURL = serverURL }
+            .task { await viewModel.loadServerPush() }
             .overlay(alignment: .bottom) { saveConfirmationOverlay }
             .alert(Strings.changeServerTitle, isPresented: isConfirmingServer, presenting: pendingServerURL) { url in
                 Button(Strings.changeServerConfirm, role: .destructive) { applyServer(url) }
@@ -146,8 +151,6 @@ struct SettingView: View {
     private var settingsList: some View {
         List {
             serverSection
-            currentServerSection
-            AppearanceSection()
             biometricSection
             notificationsSection
             resetSection
@@ -187,6 +190,14 @@ struct SettingView: View {
                         }
                         .accessibilityLabel(Strings.serverURL)
                         .accessibilityHint(Strings.serverURLHint)
+
+                    // The address in the field is the one in use
+                    if isCurrentServer {
+                        Circle()
+                            .fill(.green)
+                            .frame(width: Layout.statusDotSize, height: Layout.statusDotSize)
+                            .accessibilityLabel(Strings.currentServer)
+                    }
                 }
                 .padding(.vertical, Layout.fieldVerticalPadding)
 
@@ -224,9 +235,22 @@ struct SettingView: View {
         } header: {
             Text(Strings.serverSection)
         } footer: {
-            Text(Strings.serverDescription)
+            VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+                Text(Strings.serverDescription)
+                // While another address is typed, the one in use stays in sight
+                if !isCurrentServer {
+                    VStack(alignment: .leading) {
+                        Text(Strings.currentServer).fontWeight(.semibold)
+                        Text(serverURL).lineLimit(1).truncationMode(.middle)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
         }
     }
+
+    /// The field holds the address of the server in use.
+    private var isCurrentServer: Bool { !hasChanges }
 
     private var testServerButton: some View {
         let isChecking = viewModel.serverCheck == .checking
@@ -253,31 +277,6 @@ struct SettingView: View {
         .disabled(isChecking)
         .accessibilityLabel(isChecking ? Strings.testingServer : Strings.testServer)
         .accessibilityHint(Strings.testServerHint)
-    }
-
-    private var currentServerSection: some View {
-        Section {
-            HStack {
-                VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                    Text(Strings.currentServer)
-                        .font(Typography.subheadline)
-                        .foregroundStyle(.secondary)
-
-                    Text(serverURL)
-                        .font(Typography.footnote)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-
-                Spacer()
-
-                // Connection status indicator
-                Circle()
-                    .fill(.green)
-                    .frame(width: Layout.statusDotSize, height: Layout.statusDotSize)
-            }
-        }
     }
 
     private var biometricSection: some View {
@@ -347,9 +346,18 @@ struct SettingView: View {
         } header: {
             Text(Strings.notificationsSection)
         } footer: {
-            Text(hasDeviceToken ? Strings.testPushDescription : Strings.pushNotAvailableDescription)
+            if !hasDeviceToken {
+                Text(Strings.pushNotAvailableDescription)
+            } else if serverSendsPush {
+                Text(Strings.testPushDescription)
+            } else {
+                Text(Strings.pushUnavailableOnServer)
+            }
         }
     }
+
+    /// The test is offered unless the server is known not to send push notifications.
+    private var serverSendsPush: Bool { viewModel.serverPushAvailable != false }
 
     private var testPushButton: some View {
         Button {
@@ -360,13 +368,13 @@ struct SettingView: View {
             HStack(spacing: Layout.rowSpacing) {
                 Image(systemName: "bell.badge.fill")
                     .font(Typography.settingBody)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(serverSendsPush ? .orange : .secondary)
                     .frame(width: Layout.iconWidth)
 
                 VStack(alignment: .leading, spacing: Layout.labelSpacing) {
                     Text(Strings.testPush)
                         .font(Typography.body)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(serverSendsPush ? .primary : .secondary)
 
                     pushStatusLabel
                 }
@@ -379,7 +387,7 @@ struct SettingView: View {
                 }
             }
         }
-        .disabled(viewModel.isSendingPush)
+        .disabled(viewModel.isSendingPush || !serverSendsPush)
         .onChange(of: viewModel.pushTestResult) { _, result in
             guard result == .success else { return }
             UINotificationFeedbackGenerator().notificationOccurred(.success)

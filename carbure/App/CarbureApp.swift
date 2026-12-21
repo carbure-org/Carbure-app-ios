@@ -57,10 +57,12 @@ struct CarbureApp: App {
         if loginViewModel.isAuthenticated {
             if let profile = await themeViewModel.refresh() {
                 UserAccess.shared.update(role: profile.role)
+                ProfileStore.shared.loaded(profile)
             }
         } else {
             themeViewModel.sessionEnded()
             UserAccess.shared.sessionEnded()
+            ProfileStore.shared.sessionEnded()
             CarbureDataManager.shared.reset()
         }
     }

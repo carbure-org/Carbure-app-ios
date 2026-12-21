@@ -27,6 +27,8 @@ struct ServerError: LocalizedError, Equatable {
     let message: String?
     /// Stable code of the error (snake_case, e.g. `read_only`), `nil` on older servers.
     let code: String?
+    /// Numbers of the message (e.g. `min` of `password_too_short`), empty when none.
+    let params: [String: Int]
 
     /// Code of a write refused to a read-only member (role viewer).
     static let readOnlyCode = "read_only"
@@ -42,20 +44,42 @@ struct ServerError: LocalizedError, Equatable {
 
     // MARK: - Initialization
 
-    init(statusCode: Int, message: String? = nil, code: String? = nil) {
+    init(statusCode: Int, message: String? = nil, code: String? = nil, params: [String: Int] = [:]) {
         self.statusCode = statusCode
         self.message = message
         self.code = code
+        self.params = params
     }
 
     /// The error of a failed HTTP response, `nil` when the server did not answer.
     init?(response: HTTPURLResponse?, data: Data?) {
         guard let response, !(200..<300).contains(response.statusCode) else { return nil }
         let body = data.flatMap { try? JSONDecoder().decode(Body.self, from: $0) }
-        self.init(statusCode: response.statusCode, message: body?.error, code: body?.errorCode)
+        let params = data.flatMap { try? JSONDecoder().decode(ParamsBody.self, from: $0) }?.numbers ?? [:]
+        self.init(statusCode: response.statusCode, message: body?.error, code: body?.errorCode, params: params)
     }
 
     // MARK: - Body
+
+    /// `params` of the body, its numbers only: a value of another kind is left out.
+    private struct ParamsBody: Decodable {
+        let params: [String: Number]?
+
+        var numbers: [String: Int] { (params ?? [:]).compactMapValues(\.value) }
+
+        struct Number: Decodable {
+            let value: Int?
+
+            init(from decoder: Decoder) throws {
+                let container = try decoder.singleValueContainer()
+                if let integer = try? container.decode(Int.self) {
+                    value = integer
+                } else {
+                    value = (try? container.decode(String.self)).flatMap { Int($0) }
+                }
+            }
+        }
+    }
 
     private struct Body: Decodable {
         let error: String?

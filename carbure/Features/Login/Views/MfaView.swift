@@ -179,12 +179,16 @@ struct MfaView: View {
 
 // MARK: - Recovery Codes
 
-/// Recovery codes given once when the authenticator was registered at login.
+/// Recovery codes given once, when an authenticator was registered (at login or in My
+/// profile) or when they were renewed.
 struct RecoveryCodesView: View {
 
     // MARK: - Properties
 
-    @EnvironmentObject private var viewModel: LoginViewModel
+    let codes: [String]
+    /// What the button "I have kept them" does, e.g. opens the app after a login.
+    var doneHint: String?
+    let onDone: () -> Void
 
     // MARK: - Constants
 
@@ -202,7 +206,6 @@ struct RecoveryCodesView: View {
         static let copy = NSLocalizedString("Copy the codes", comment: "Copy the recovery codes")
         static let copyHint = NSLocalizedString("Copies the codes to the clipboard", comment: "Copy the recovery codes accessibility hint")
         static let done = NSLocalizedString("I have kept them", comment: "Recovery codes kept button")
-        static let doneHint = NSLocalizedString("Opens the app", comment: "Recovery codes kept accessibility hint")
     }
 
     // MARK: - Body
@@ -233,14 +236,14 @@ struct RecoveryCodesView: View {
     }
 
     private var copyButton: some View {
-        Button(Strings.copy) { UIPasteboard.general.string = viewModel.recoveryCodes.joined(separator: "\n") }
+        Button(Strings.copy) { UIPasteboard.general.string = codes.joined(separator: "\n") }
             .accessibilityLabel(Strings.copy)
             .accessibilityHint(Strings.copyHint)
     }
 
     private var codesList: some View {
         VStack(spacing: Layout.codeSpacing) {
-            ForEach(viewModel.recoveryCodes, id: \.self) { code in
+            ForEach(codes, id: \.self) { code in
                 Text(code)
                     .font(Typography.body.monospaced())
                     .textSelection(.enabled)
@@ -252,7 +255,7 @@ struct RecoveryCodesView: View {
     }
 
     private var doneButton: some View {
-        Button(action: viewModel.acknowledgeRecoveryCodes) {
+        Button(action: onDone) {
             Text(Strings.done)
                 .font(Typography.headline)
                 .foregroundStyle(.white)
@@ -261,6 +264,6 @@ struct RecoveryCodesView: View {
                 .background(RoundedRectangle(cornerRadius: Layout.cornerRadius).fill(Color.pink))
         }
         .accessibilityLabel(Strings.done)
-        .accessibilityHint(Strings.doneHint)
+        .accessibilityHint(doneHint ?? "")
     }
 }

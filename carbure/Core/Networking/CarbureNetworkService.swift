@@ -53,10 +53,11 @@ final class CarbureNetworkService: @unchecked Sendable {
     }
 
     /// HTTP methods of the API.
-    private enum Method: String {
+    enum Method: String {
         case get = "GET"
         case post = "POST"
         case put = "PUT"
+        case delete = "DELETE"
     }
 
     /// Parameters of the query string: numbers and texts, written with `description`.
@@ -359,14 +360,14 @@ final class CarbureNetworkService: @unchecked Sendable {
     // MARK: - Requests
 
     /// GET an authenticated route and decode its answer.
-    private func get<Response: Decodable>(_ endpoint: String, parameters: Parameters? = nil) async throws -> Response {
+    func get<Response: Decodable>(_ endpoint: String, parameters: Parameters? = nil) async throws -> Response {
         let request = try makeRequest(endpoint, method: .get, parameters: parameters)
         return try Self.decode(await send(request, endpoint: endpoint), endpoint: endpoint)
     }
 
     /// Send a write to an authenticated route, its parameters in the query string as the
     /// API expects. Its answer, possibly empty, is not read.
-    private func write(_ endpoint: String, method: Method, parameters: Parameters) async throws {
+    func write(_ endpoint: String, method: Method, parameters: Parameters) async throws {
         _ = try await send(makeRequest(endpoint, method: method, parameters: parameters), endpoint: endpoint)
     }
 
@@ -380,9 +381,24 @@ final class CarbureNetworkService: @unchecked Sendable {
         return try Self.decode(await send(request, endpoint: endpoint), endpoint: endpoint)
     }
 
+    /// Send `body` as JSON to an authenticated route, with `parameters` in the query string,
+    /// and return the body of the answer: the routes of the account, whose passwords and codes
+    /// must not appear in an address.
+    func sendJSON<Body: Encodable>(
+        _ endpoint: String,
+        method: Method,
+        parameters: Parameters? = nil,
+        body: Body
+    ) async throws -> Data {
+        var request = try makeRequest(endpoint, method: method, parameters: parameters)
+        request.setValue(Configuration.jsonContentType, forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+        return try await send(request, endpoint: endpoint)
+    }
+
     /// The request of `endpoint` on `base` (the current server by default), its parameters
     /// in the query string in a stable order, with the session token when `authenticated`.
-    private func makeRequest(
+    func makeRequest(
         _ endpoint: String,
         method: Method,
         parameters: Parameters? = nil,
@@ -406,7 +422,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     /// Send `request` and return the body of its answer.
     /// - Throws: `CancellationError` when the task was cancelled, the server's `ServerError`
     ///   when it refused (status outside 2xx), else the `URLError` of the connection.
-    private func send(_ request: URLRequest, endpoint: String) async throws -> Data {
+    func send(_ request: URLRequest, endpoint: String) async throws -> Data {
         try Task.checkCancellation()
         let data: Data
         let response: URLResponse
@@ -429,7 +445,7 @@ final class CarbureNetworkService: @unchecked Sendable {
     }
 
     /// The JSON answer of `endpoint` decoded, or `NetworkError.unexpectedResponse`.
-    private static func decode<Response: Decodable>(_ data: Data, endpoint: String) throws -> Response {
+    static func decode<Response: Decodable>(_ data: Data, endpoint: String) throws -> Response {
         do {
             return try JSONDecoder().decode(Response.self, from: data)
         } catch {

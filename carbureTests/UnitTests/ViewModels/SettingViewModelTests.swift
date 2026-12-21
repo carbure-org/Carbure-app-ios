@@ -31,6 +31,23 @@ final class SettingViewModelTests: XCTestCase {
 
     // MARK: - Tests
 
+    func testServerPush_IsReadFromTheNotificationSettingsWhenSignedIn() async {
+        let server = StubServer()
+        server.on("GET", "user/notifications", json: #"{"preferences":{},"push_available":false}"#)
+        let sut = makeSUT(server)
+
+        await sut.loadServerPush()
+        XCTAssertEqual(sut.serverPushAvailable, false)
+
+        let signedOut = makeSUT(server, signedIn: false)
+        await signedOut.loadServerPush()
+        XCTAssertNil(signedOut.serverPushAvailable)
+
+        let unreadable = makeSUT(StubServer())
+        await unreadable.loadServerPush()
+        XCTAssertNil(unreadable.serverPushAvailable)
+    }
+
     func testPush_DeliveredSucceeds() async {
         let server = StubServer()
         server.on("POST", ApiFixtures.Path.testPush, json: Fixtures.delivered)

@@ -11,8 +11,8 @@ import AudioToolbox
 /// Category picker recategorizing a transaction.
 ///
 /// One level of the category tree per screen: a category with sub-categories opens
-/// them on a new screen (Back returns to its level), where the category itself can be
-/// picked too.
+/// them on a new screen (Back returns to its level). Only a category without
+/// sub-categories can be picked, as on Android and the web portal (Carbure#609).
 struct CategoryListView: View {
 
     // MARK: - Properties
@@ -54,7 +54,7 @@ struct CategoryListView: View {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    /// The category whose children are listed, itself selectable; `nil` at the top level.
+    /// The category whose children are listed (not selectable); `nil` at the top level.
     private var parent: Category? {
         parentCategory == Self.rootLevel ? nil : categoryViewModel.category(for: parentCategory)
     }
@@ -78,9 +78,6 @@ struct CategoryListView: View {
 
     private var categoryList: some View {
         List {
-            if let parent {
-                selectButton(for: parent)
-            }
             ForEach(categories) { category in
                 if categoryViewModel.hasChildren(category) {
                     childrenLink(for: category)

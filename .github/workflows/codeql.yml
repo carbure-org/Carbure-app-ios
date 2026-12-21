@@ -44,10 +44,11 @@ jobs:
           queries: security-and-quality
 
       # CodeQL reads the Swift code while it compiles: a simulator build, unsigned, for one
-      # architecture
+      # architecture. build-for-testing also compiles the unit and UI test targets, so their
+      # Swift files are scanned too.
       - name: Build
         run: >
-          xcodebuild build -project carbure.xcodeproj -scheme carbure
+          xcodebuild build-for-testing -project carbure.xcodeproj -scheme carbure
           -destination 'generic/platform=iOS Simulator' ARCHS=arm64
           CODE_SIGNING_ALLOWED=NO -quiet
 

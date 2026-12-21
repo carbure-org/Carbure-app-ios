@@ -89,6 +89,8 @@ final class AppScreensUITests: XCTestCase {
         sut.expect(sut.app.navigationBars[DataSet.parentCategory], "The sub-categories are not shown")
         let subCategory = sut.expect(sut.app.buttons[DataSet.category], "No sub-category")
         XCTAssertTrue(subCategory.waitForHittable(), "The sub-category cannot be tapped")
+        // Only a category without sub-categories can be picked (Carbure#609)
+        XCTAssertFalse(sut.app.collectionViews.buttons[DataSet.parentCategory].exists, "The parent category can be picked")
         subCategory.tap()
 
         // Saved, the detail closes: opened again, it shows the new category
